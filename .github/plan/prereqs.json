@@ -603,6 +603,7 @@
     "who": "owner",
     "how": "https://koinly.io → Sign up (start on Free; M0-06 records whether Custom Prices needs a paid plan). Confirm to flip `status`",
     "lands_in": "owner account; never used by agents",
+    "status": "done",
     "required": true
   },
   {
