@@ -5,7 +5,7 @@ labels: ["backend", "chain", "critical"]
 blocked_by: ["M1-GATE"]
 estimate: "7h"
 resources: ["HELIUS"]
-needs: []
+needs: ["P-01", "P-02", "P-03", "P-06", "P-10", "P-15"]
 ---
 
 ## Context

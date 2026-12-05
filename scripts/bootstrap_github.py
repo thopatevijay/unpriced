@@ -196,7 +196,9 @@ def main() -> None:
         tid, title = t["ticket_id"], t["title"]
         body = (f"<!-- ticket:{tid} source:{t['file']} -->\n\n"
                 f"**Ticket** `{tid}` · **Milestone** {t['milestone']} · "
-                f"**Estimate** {t.get('estimate','—')}\n\n{t['body']}\n")
+                f"**Estimate** {t.get('estimate','—')} · "
+                f"**Needs** {', '.join(t.get('needs', [])) or 'none'} "
+                f"(`python3 scripts/check-prereqs.py --ticket {tid}`)\n\n{t['body']}\n")
         labels = t.get("labels", [])
         if tid in have:
             num = have[tid]["number"]

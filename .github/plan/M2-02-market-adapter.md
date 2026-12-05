@@ -5,7 +5,7 @@ labels: ["backend", "blocker-risk"]
 blocked_by: ["M1-GATE"]
 estimate: "6h"
 resources: ["COINGECKO"]
-needs: []
+needs: ["P-01", "P-02", "P-03", "P-04", "P-06", "P-10", "P-14"]
 ---
 
 ## Context

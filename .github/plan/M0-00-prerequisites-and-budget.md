@@ -5,7 +5,7 @@ labels: ["meta", "owner"]
 blocked_by: []
 estimate: "2h"
 resources: []
-needs: []
+needs: ["P-03", "P-06", "P-10"]
 ---
 
 ## Context

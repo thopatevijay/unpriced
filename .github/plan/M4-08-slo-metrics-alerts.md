@@ -5,7 +5,7 @@ labels: ["infra"]
 blocked_by: ["M3-GATE"]
 estimate: "2h"
 resources: []
-needs: []
+needs: ["P-01", "P-02", "P-03", "P-06", "P-10", "P-16", "P-17", "P-18", "P-29", "P-34"]
 ---
 
 ## Context

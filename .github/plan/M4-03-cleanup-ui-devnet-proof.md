@@ -5,7 +5,7 @@ labels: ["frontend", "chain"]
 blocked_by: ["M4-02"]
 estimate: "5h"
 resources: []
-needs: []
+needs: ["P-01", "P-02", "P-03", "P-06", "P-07", "P-08", "P-10", "P-25", "P-32"]
 ---
 
 ## Context

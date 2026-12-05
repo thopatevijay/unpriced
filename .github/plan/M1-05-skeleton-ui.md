@@ -5,7 +5,7 @@ labels: ["frontend"]
 blocked_by: ["M1-02", "M1-03", "M1-04"]
 estimate: "4h"
 resources: ["DEPLOY"]
-needs: []
+needs: ["P-01", "P-02", "P-03", "P-06", "P-07", "P-10", "P-11", "P-19", "P-32"]
 ---
 
 ## Context

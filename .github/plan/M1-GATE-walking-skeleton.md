@@ -5,7 +5,7 @@ labels: ["gate"]
 blocked_by: ["M1-01", "M1-02", "M1-03", "M1-04", "M1-05", "M1-06"]
 estimate: "1h"
 resources: []
-needs: []
+needs: ["P-01", "P-02", "P-03", "P-04", "P-05", "P-06", "P-07", "P-10", "P-14", "P-15", "P-19", "P-20"]
 ---
 
 ## Context

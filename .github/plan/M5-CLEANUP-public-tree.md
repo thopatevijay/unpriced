@@ -5,7 +5,7 @@ labels: ["infra"]
 blocked_by: ["M5-01", "M5-02", "M5-03", "M5-04", "M5-05"]
 estimate: "1h"
 resources: []
-needs: []
+needs: ["P-01", "P-02", "P-03", "P-05", "P-06", "P-10"]
 ---
 
 ## Context

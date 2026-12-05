@@ -1,0 +1,82 @@
+# Budget
+
+Owner decisions of 2026-12-05 (issue #2, ticket M0-00). Prerequisites live in
+`.github/plan/prereqs.json` (`docs/PREREQS.md`). This file never holds a credential value.
+
+## Decisions
+
+| Decision | Value | Prereq |
+|---|---|---|
+| Approved ceiling | **$69 / month**, spent only when a trigger below fires. Expected spend: **$0** | P-27 |
+| Helius Developer ($49/mo) | Buy **only if** M0-03 shows `getTransactionsForAddress` is not callable on Free. Owner note 2026-12-05: full mode works on the Free key (with `maxSupportedTransactionVersion: 1`), so the expected answer is "don't buy" | P-28 |
+| Vercel Pro ($20/mo) | Buy **only if** Workflow events reach 80% of Hobby's 50k in the billing cycle (≥ 40k) | P-29 |
+| Global daily scan cap | `SCAN_DAILY_CAP = 100` uncached scans/day (cached wallets and the demo wallet don't count) | P-30 |
+| Uptime | Hosted app, Sentry alerts and the CoinGecko budget guard stay live through **22 Dec 2026 12:00 UTC** (results) | P-31 |
+| Not bought | Neon Launch, Sentry Team, any other RPC, any paid CoinGecko plan before 31 Dec | — |
+
+## Plans and limits
+
+| Service | Plan | Price now | Limit that matters | Source |
+|---|---|---|---|---|
+| CoinGecko API | Analyst (free hackathon key) | $0 until 31 Dec 2026 | 500k calls/month, 500 RPM | track page; `docs/research/notes/kickoff-cg-api.md` |
+| Helius | Free | $0 | 1M credits/month, 10 RPS; gTFA full = 10 credits per 100 tx | `docs/research/notes/kickoff-stack.md` §2 |
+| Vercel | Hobby | $0 | 50k Workflow events/month, 300 s per step, non-commercial | same, §3 |
+| Neon | Free | $0 | 1 GB storage, 100 CU-hours/month per project, scale-to-zero after 5 min, 10 branches | same, §3 |
+| Sentry | Developer | $0 | free-plan event quota (not re-checked at M0-00; usage below is far under any plan quota) | — |
+
+## Assumptions
+
+Every per-scan number here is an **estimate** until measured: calls per scan in M0-04, events per scan in M1-03, wallet sizes in M0-03. Update this file when they land.
+
+| # | Assumption | Value | Measured in |
+|---|---|---|---|
+| A1 | CoinGecko calls per uncached median scan | 150 (architecture §1) | M0-04 |
+| A2 | Helius credits per scan, averaged over wallet sizes | 150 (median 500 tx ≈ 60; p95 5k tx ≈ 510) | M0-03 |
+| A3 | Workflow events per scan | 35 (≤ 10 steps × ~3 + run + retries; architecture says ≈ 30) | M1-03 |
+| A4 | Live scans during development (5–15 Dec, 11 days) | 40/day ≈ 440 (tests replay fixtures and make no live calls) | — |
+| A5 | One-off spikes and fixture recording (M0-03/04/05, M2-08) | CoinGecko 20k calls, Helius 50k credits | M0-03, M0-04 |
+| A6 | Judging window (15 Dec 23:59 → 22 Dec 12:00, 7 days): expected | 50 uncached scans/day (architecture launch load) = 350 | M4-08 metrics |
+| A7 | Judging window: worst case | the cap, 100/day = 700 uncached scans | — |
+| A8 | Cache hit rate during judging (worst case) | 20% for CoinGecko (repeat mints, FX hours) | M4-05 |
+| A9 | Neon active compute | 0.25 CU; development ~10 h/day; judging worst case 24 h/day | Neon console |
+| A10 | Daily crons (retention, demo warm, SLO check) | ~3 runs/day × ~3 events | M4-04/05/08 |
+| A11 | The Vercel billing cycle lines up with December | not verified; check Vercel → Usage for the real cycle dates | owner |
+
+## Usage and cost
+
+| Resource | Development (A4 + A5) | Judging expected (A6) | Judging worst (A7) | December worst total | % of limit |
+|---|---|---|---|---|---|
+| CoinGecko calls | 440 × 150 + 20k ≈ **86k** | 350 × 150 ≈ **53k** | 700 × 150 × 0.8 + 1k `/key` ≈ **85k** | ≈ **171k** | 34% of 500k |
+| Helius credits | 440 × 150 + 50k ≈ **116k** | 350 × 150 ≈ **53k** | 700 × 150 ≈ **105k** | ≈ **221k** | 22% of 1M |
+| Workflow events | 440 × 35 + 0.6k ≈ **16k** | 350 × 35 + 0.2k ≈ **12.5k** | 700 × 35 + 0.2k ≈ **24.7k** | ≈ **40.7k** | **81% of 50k** (Pro trigger) |
+| Neon CU-hours | 11 × 10 h × 0.25 ≈ **28** | ≈ **21** (12 h/day) | 7 × 24 h × 0.25 ≈ **42** | ≈ **70** | 70% of 100 |
+| Sentry events | < 300 | < 200 | < 500 | < 1k | well under quota |
+| **Dollars** | **$0** | **$0** | **$0–20** (Vercel Pro if events pass 40k) | **$0 expected, $69 max** | ceiling $69 |
+
+**Totals.** Development: **$0**. Judging window: **$0 expected; $20 worst case** (Workflow events push Hobby past
+80% only if every judging day hits the cap). Helius $49 only if gTFA is blocked on Free. The worst-case
+December spend is **$69**, equal to the approved ceiling.
+
+The binding limit is **Vercel Workflow events**, not CoinGecko: a capped judging week plus development
+gets close to the Hobby limit. CoinGecko and Helius stay below 35%.
+
+## After 31 Dec 2026
+
+The free Analyst key ends on 31 Dec 2026. To keep the app running afterwards you need a paid
+CoinGecko plan (**Analyst $129/month**), unless a prize plan applies (Consumer 1st–3rd: one-year Lite
+plan; 4th–5th: Analyst plan). Helius, Vercel, Neon and Sentry stay on $0. The owner decides after
+results on 22 Dec. Until then nothing here is bought.
+
+## Guards that enforce this
+
+| Guard | Protects | Ticket |
+|---|---|---|
+| Per-scan CoinGecko call cap `SCAN_MAX_CG_CALLS` and circuit breaker | CoinGecko calls per scan | M2-02 (verified M4-04) |
+| Per-scan transaction cap `SCAN_MAX_TRANSACTIONS` + pre-flight count before any CoinGecko call | Helius credits, oversized wallets | M1-03 |
+| Shared Postgres token buckets (CoinGecko 450 RPM, Helius 9 RPS) | rate limits across workers and scans | M1-03, M2-02 |
+| Ledger-driven CoinGecko windows (≤ 30 days, only windows with events) + normalised cache | CoinGecko calls | M2-06 |
+| Global daily scan cap `SCAN_DAILY_CAP = 100` → 503 `daily_cap` | Workflow events, CoinGecko, Helius | M4-05 |
+| 24 h per-wallet result cache; the demo wallet served from cache (zero live CoinGecko calls) | repeat judge scans | M4-05 |
+| Credit alerts at 50% and 80% via `GET /key` → Sentry message → owner email | CoinGecko monthly calls | M4-05, M4-08 |
+| Per-IP limit + BotID on `POST /api/scans` | scripted abuse | M1-02 |
+| Workflow events check: owner looks at Vercel → Usage at each milestone gate; ≥ 40k triggers the Pro decision (P-29) | Vercel Hobby events | owner, at each `/gate` |

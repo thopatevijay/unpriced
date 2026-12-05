@@ -5,7 +5,7 @@ labels: ["backend"]
 blocked_by: ["M3-GATE"]
 estimate: "3h"
 resources: ["COINGECKO"]
-needs: []
+needs: ["P-01", "P-02", "P-03", "P-06", "P-10", "P-14", "P-16", "P-18", "P-27", "P-29", "P-30"]
 ---
 
 ## Context

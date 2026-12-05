@@ -54,7 +54,15 @@ Build to `docs/design/`. Every `frontend` ticket passes `ui-reviewer` (never the
 State only what was measured. Accuracy numbers come from the ground-truth eval (`docs/evidence/`). Coverage gaps are shown to users, never hidden.
 
 ## Standing approvals
-To be filled by M0-00 once the owner confirms them. Until then, ask.
+Decided by the owner on 2026-12-05 (M0-00, issue #2). Allow rules are in `.claude/settings.json`. Anything not on this list: ask.
+1. Merge a PR whose CI is green and whose review passed (`gh pr merge --squash`)
+2. Vercel preview deploys (one per PR)
+3. Production deploy of `main`, one at a time (resource `DEPLOY`)
+4. Drizzle migrations on Neon **dev branches**. Production migrations run only in the production deploy pipeline, never by hand
+5. Devnet transactions with test keypairs (M4-03 proof), keypairs outside the repo
+- **Mainnet signing or sending by any agent: never.** Only users sign, in their own wallet. Denied in `.claude/settings.json`.
+
+Budget: ceiling $69/month, spent only on trigger (Helius Developer $49 if gTFA is blocked on Free; Vercel Pro $20 if Workflow events ≥ 40k). `SCAN_DAILY_CAP = 100`. App live through 22 Dec 12:00 UTC. See `docs/budget.md`.
 
 ## .env STRICT RULE
 Never read, print, cat, grep or echo `.env` or any secret value. Check presence only with `scripts/check-prereqs.py`. Secrets never go in tickets, issues, commits, logs or chat.

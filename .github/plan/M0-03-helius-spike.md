@@ -5,7 +5,7 @@ labels: ["recon", "blocker-risk", "chain"]
 blocked_by: ["M0-00"]
 estimate: "4h"
 resources: ["HELIUS"]
-needs: []
+needs: ["P-01", "P-02", "P-03", "P-06", "P-10", "P-15", "P-28"]
 ---
 
 ## Context
