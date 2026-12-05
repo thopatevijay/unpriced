@@ -96,6 +96,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/).
 | @tanstack/react-query | 5.108.4 | polling, cache |
 | next-intl | 4.16.3 | i18n |
 | pino | 10.4.0 | structured logs |
+| @sentry/nextjs | 11.23.0 | error tracking, source maps (manual setup; `withSentryConfig` is imported from `@sentry/nextjs/config` in v11) |
 | vitest / playwright | 5.1.2 / 1.65.2 | unit / e2e |
 | Node / pnpm | 24.22.1 / 10.29.3 | runtime / package manager (lockfile) |
 

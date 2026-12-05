@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { withWorkflow } from "workflow/next";
 
 const nextConfig: NextConfig = {
@@ -8,7 +9,26 @@ const nextConfig: NextConfig = {
   // agent instructions live in CLAUDE.md.
   agentRules: false,
   experimental: { agentUpgrade: false },
+  // Browser Sentry (src/instrumentation-client.ts). The DSN is public by design; nothing secret goes here.
+  env: {
+    NEXT_PUBLIC_SENTRY_DSN: process.env.SENTRY_DSN ?? "",
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.VERCEL_ENV ?? "development",
+  },
 };
 
-// Vercel Workflow (ADR 0002): compiles "use workflow" / "use step" and emits the flow routes.
-export default withWorkflow(nextConfig);
+// Source maps are uploaded only when the build has all three Sentry settings (Vercel Production). Preview
+// and local builds have no token, so the upload is switched off instead of failing the build. The token
+// is read here, at build time, and never reaches a bundle.
+const uploadSourceMaps = Boolean(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT);
+
+// Vercel Workflow (ADR 0002) compiles "use workflow" / "use step" and emits the flow routes; Sentry wraps
+// the result.
+export default withSentryConfig(withWorkflow(nextConfig), {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  sourcemaps: { disable: !uploadSourceMaps },
+  widenClientFileUpload: true,
+  telemetry: false,
+  silent: !process.env.CI,
+});
