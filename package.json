@@ -12,6 +12,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:vercel": "bash scripts/vercel-build.sh",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "test -n \"$DATABASE_URL_UNPOOLED\" || { echo 'db:migrate: DATABASE_URL_UNPOOLED is not set' >&2; exit 1; }; drizzle-kit migrate",
+    "setup": "bash scripts/setup.sh",
     "start": "next start",
     "lint": "eslint --max-warnings=0 .",
     "typecheck": "tsc --noEmit",
@@ -39,12 +43,14 @@
   "devDependencies": {
     "@playwright/test": "1.65.2",
     "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.0",
     "litesvm": "1.6.3",
+    "pg": "8.23.1",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

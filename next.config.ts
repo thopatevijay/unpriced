@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withWorkflow } from "workflow/next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -9,4 +10,5 @@ const nextConfig: NextConfig = {
   experimental: { agentUpgrade: false },
 };
 
-export default nextConfig;
+// Vercel Workflow (ADR 0002): compiles "use workflow" / "use step" and emits the flow routes.
+export default withWorkflow(nextConfig);

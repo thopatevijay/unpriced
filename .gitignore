@@ -41,3 +41,4 @@ next-env.d.ts
 data/raw/
 .claude/.cc-writes/
 .kickoff-ticket-brief.md
+/.swc

@@ -789,8 +789,27 @@
       "M0-07"
     ],
     "who": "claude",
-    "how": "expected code-only (`workflow` 5.9 + withWorkflow in next.config.ts). M0-07 confirms on the first production deploy and records the answer in docs/recon/infra.md; if a toggle is needed, add its console path here and mark it required",
+    "how": "Confirmed by M0-07 on 2026-12-05: no toggle needed. Code-only (`workflow` 5.9 + withWorkflow in next.config.ts); a production run completed on the first deploy. Workflow depends on two project settings that were already on: Settings → Environment Variables → 'Enable access to System Environment Variables' (autoExposeSystemEnvs, default for new projects; without it every run fails in the Local World) and Fluid compute (resourceConfig.fluid). Recorded in docs/recon/infra.md",
     "lands_in": "Vercel project unpriced",
+    "verify": "vercel api \"/v9/projects/$(jq -r .projectId .vercel/project.json)\" 2>/dev/null | jq -e '.autoExposeSystemEnvs == true and .resourceConfig.fluid == true'",
     "required": false
+  },
+  {
+    "id": "P-36",
+    "what": "Vercel Production DATABASE_URL / DATABASE_URL_UNPOOLED point at the Neon `production` branch (not `dev`)",
+    "kind": "credential",
+    "needed_by": [
+      "M0-07"
+    ],
+    "who": "owner",
+    "how": "DONE 2026-12-05 (owner overwrote both vars; M0-07 redeploy migrated ep-broad-star…, verify ok). Found by M0-07 on 2026-12-05: the production build's db:migrate and the production hello run both wrote to the `dev` branch (ep-shy-leaf…), and the `production` branch (ep-broad-star…) has no tables. Fix without echoing a value: `neonctl connection-string production --project-id misty-block-75088244 --pooled | tr -d '\\n' | vercel env add DATABASE_URL production --sensitive --force --yes --non-interactive` and `neonctl connection-string production --project-id misty-block-75088244 | tr -d '\\n' | vercel env add DATABASE_URL_UNPOOLED production --sensitive --force --yes --non-interactive`, then redeploy production (Vercel → Deployments → Redeploy, or merge to main). Verify passes once that deploy has migrated the production branch",
+    "lands_in": "Vercel Production DATABASE_URL, DATABASE_URL_UNPOOLED (Neon production branch)",
+    "verify": "PGURL=$(PATH=\"$HOME/Library/pnpm:$PATH\" neonctl connection-string production --project-id misty-block-75088244 --org-id org-round-lab-02642272 </dev/null 2>/dev/null) node -e \"const {Client}=require('pg');const c=new Client({connectionString:process.env.PGURL});c.connect().then(()=>c.query(\\\"select to_regclass('drizzle.__drizzle_migrations') is not null as ok\\\")).then(r=>process.exit(r.rows[0].ok?0:1),()=>process.exit(1))\"",
+    "required": true,
+    "depends_on": [
+      "P-12",
+      "P-19",
+      "P-20"
+    ]
   }
 ]

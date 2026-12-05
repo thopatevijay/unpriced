@@ -5,7 +5,7 @@ labels: ["infra", "critical"]
 blocked_by: ["M0-02"]
 estimate: "4h"
 resources: ["DEPLOY"]
-needs: ["P-01", "P-02", "P-03", "P-04", "P-06", "P-10", "P-11", "P-12", "P-18", "P-19", "P-20", "P-32", "P-35"]
+needs: ["P-01", "P-02", "P-03", "P-04", "P-06", "P-10", "P-11", "P-12", "P-18", "P-19", "P-20", "P-32", "P-35", "P-36"]
 ---
 
 ## Context
@@ -71,9 +71,10 @@ set -e
 bash scripts/setup.sh > "$TMPDIR/setup1.log" 2>&1
 bash scripts/setup.sh > "$TMPDIR/setup2.log" 2>&1
 grep -qiE 'created|linked' "$TMPDIR/setup2.log" && { echo "FAIL: not idempotent"; exit 1; } || true
-docker compose up -d --wait db
-DATABASE_URL_UNPOOLED=postgres://postgres:postgres@localhost:5432/postgres pnpm db:migrate
-DATABASE_URL_UNPOOLED=postgres://postgres:postgres@localhost:5432/postgres pnpm db:migrate   # no-op
+PG_PORT=$((5432 + ${PORT_OFFSET:-0}))
+PG_PORT=$PG_PORT docker compose up -d --wait postgres
+DATABASE_URL_UNPOOLED=postgres://postgres:postgres@localhost:$PG_PORT/postgres pnpm db:migrate
+DATABASE_URL_UNPOOLED=postgres://postgres:postgres@localhost:$PG_PORT/postgres pnpm db:migrate   # no-op
 PROD_URL=$(grep -m1 -oE 'https://[a-z0-9.-]+\.vercel\.app' .dev-refs.md)
 curl -sf -o "$TMPDIR/home.html" -w '%{http_code}\n' "$PROD_URL/"
 grep -q 'Data by CoinGecko API' "$TMPDIR/home.html"
