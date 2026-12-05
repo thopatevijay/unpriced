@@ -2,7 +2,7 @@
 title: "M2-GATE · M2 gate: storyboard scenes 1–4 run for real"
 milestone: "M2 · Core Loop"
 labels: ["gate"]
-blocked_by: ["M2-01", "M2-02", "M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09"]
+blocked_by: ["M2-01", "M2-02", "M2-03", "M2-04", "M2-05", "M2-06", "M2-07", "M2-08", "M2-09", "M2-10"]
 estimate: "1h"
 resources: []
 needs: []

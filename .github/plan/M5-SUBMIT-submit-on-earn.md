@@ -31,7 +31,8 @@ from what is submitted here.
    - "How does your project use Solana?"
    - X handles
 4. Submit; save the confirmation (screenshot to `.review/M5-SUBMIT/`, gitignored).
-5. Keep the hosted app, the Sentry alerts and the CoinGecko budget guard running through results
+5. **Launch post on X** (build in public): the worker drafts `docs/outreach/x/M5-SUBMIT-launch.md` (gitignored) with the public repo, the live app, the video, and tags @coingecko_api and @superteam plus "Data by CoinGecko API". The owner posts it after submitting and comments the URL here. Same rules as the M1-06…M5-05 post tickets: no keys, dashboards or private wallets in media; measured numbers only.
+6. Keep the hosted app, the Sentry alerts and the CoinGecko budget guard running through results
    (22 Dec 12:00 UTC); note that the free Analyst key ends 31 Dec.
 
 **Worker (optional, after the owner submits):**

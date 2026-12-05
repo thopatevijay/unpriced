@@ -2,7 +2,7 @@
 title: "M1-GATE · M1 gate"
 milestone: "M1 · Walking Skeleton"
 labels: ["gate"]
-blocked_by: ["M1-01", "M1-02", "M1-03", "M1-04", "M1-05"]
+blocked_by: ["M1-01", "M1-02", "M1-03", "M1-04", "M1-05", "M1-06"]
 estimate: "1h"
 resources: []
 needs: []

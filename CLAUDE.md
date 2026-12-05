@@ -64,6 +64,9 @@ Never read, print, cat, grep or echo `.env` or any secret value. Check presence 
 ## Hot files (coordinate, small diffs)
 `src/core/pricing/*`, `src/db/schema.ts`, `src/adapters/coingecko/*`, `scripts/landing-checks.sh`, `.github/workflows/ci.yml`
 
+## Build in public
+After each milestone gate, the next milestone's X post ticket (M1-06, M2-10, M3-07, M4-09, M5-05; launch post in M5-SUBMIT) drafts a post into gitignored `docs/outreach/x/`. The owner posts from their own account, tagging @coingecko_api and @superteam. Measured numbers only, "Data by CoinGecko API" where data is shown, and never a key, dashboard or private wallet in media.
+
 ## Never
 - Sign or send a mainnet transaction with any key (only users sign, in their wallet)
 - Add a Claude co-author line to commits

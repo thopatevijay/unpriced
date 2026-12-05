@@ -50,6 +50,8 @@ Read **every ticket in `.github/plan/`** plus `PROJECT.md` §5 (services and spe
 
 ### Known so far
 
+- **X (Twitter) account** for build-in-public posts (owner's own account; posts tag @coingecko_api and @superteam). Needed by M1-06, M2-10, M3-07, M4-09, M5-05 and M5-SUBMIT. Kind: account; who: owner; verify: owner confirms (decision item).
+
 From the `/kickoff` read-only machine and account check (`.kickoff-state.md` "A3"). Verify, do not assume.
 
 | Item | Finding | Prereq to create |
