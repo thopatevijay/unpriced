@@ -1,0 +1,218 @@
+{
+  "common": {
+    "skipLink": "Skip to content",
+    "wordmark": "Unpriced",
+    "home": "Unpriced home",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyWallet": "Copy wallet address",
+    "copyToken": "Copy token address",
+    "newTab": "(opens in a new tab)",
+    "backToStart": "Scan another wallet"
+  },
+  "attribution": {
+    "text": "Data by CoinGecko API"
+  },
+  "start": {
+    "hero": {
+      "title": "Prices for the Solana trades your tax tool can't price",
+      "subline": "Paste a wallet. Every trade without a reliable price gets a price with its source, in your currency, or a plain reason why it doesn't."
+    },
+    "form": {
+      "wallet": {
+        "label": "Wallet address",
+        "help": "A Solana address. Unpriced reads public transactions only and never asks for a private key or recovery phrase."
+      },
+      "submit": "Scan wallet",
+      "submitting": "Starting scan…",
+      "tryPublic": "Try a public wallet",
+      "cached": "This wallet was scanned {ago}. Opening those results.",
+      "offline": "You're offline. Connect to scan."
+    },
+    "reads": {
+      "title": "What the scan reads",
+      "history": "This wallet's public transactions on Solana.",
+      "market": "CoinGecko market data for the tokens those transactions touched.",
+      "nothingElse": "Nothing else: no sign-in, no private key, no personal data. Scans are deleted after 30 days."
+    },
+    "error": {
+      "invalidAddress": "This isn't a Solana address. Check for a missing or extra character.",
+      "invalidCharacter": "This isn't a Solana address. It contains \"{char}\", which Solana addresses never use."
+    },
+    "example": {
+      "caption": "Example receipt from a recorded public trade, 5 Dec 2026",
+      "title": "Receipt",
+      "tierLabel": "Your trade",
+      "yourTransaction": "Your transaction",
+      "headline": "7.8M tokens for 0.5543 SOL",
+      "sold": "Sold",
+      "received": "Received",
+      "time": "Time (UTC)",
+      "txId": "Transaction ID",
+      "tokenAddress": "Token address",
+      "reference": "Reference price at that second",
+      "solPrice": "SOL price",
+      "yourRate": "Your rate",
+      "unitPrice": "Unit price",
+      "value": "Value"
+    }
+  },
+  "error": {
+    "rate_limited": {
+      "title": "Too many scans from this network",
+      "body": "Try again at {time} ({minutes} min)."
+    },
+    "daily_cap": {
+      "title": "Today's scans are used up",
+      "body": "Unpriced runs a fixed number of scans a day to stay within its data budget. Try again after {time} UTC."
+    },
+    "bot_check": {
+      "title": "The bot check didn't pass",
+      "body": "Reload the page and try again. If it keeps happening, try another browser."
+    },
+    "offline": {
+      "title": "You're offline",
+      "body": "Connect to the internet to scan. Your address stays in the field."
+    },
+    "internal": {
+      "title": "The scan couldn't start",
+      "body": "Something went wrong on our side. Try again in a minute."
+    }
+  },
+  "scanState": {
+    "queued": {
+      "label": "Waiting to start",
+      "sentence": "Your scan is in line and will start in a moment."
+    },
+    "reading": {
+      "label": "Reading transactions",
+      "sentence": "Reading this wallet's transactions from Solana."
+    },
+    "pricing": {
+      "label": "Finding prices",
+      "sentence": "Matching each token movement with CoinGecko market data."
+    },
+    "recording": {
+      "label": "Writing records",
+      "sentence": "Writing records for tokens that stopped trading."
+    },
+    "complete": {
+      "label": "Done",
+      "sentence": "Every step finished."
+    },
+    "waiting_for_data": {
+      "label": "Paused, will continue",
+      "sentence": "A data source is busy. The scan will continue from where it stopped; nothing is lost."
+    },
+    "failed": {
+      "label": "Stopped",
+      "sentence": "The scan stopped after several tries. What was read is kept, and the gaps are marked."
+    }
+  },
+  "scanProgress": {
+    "title": "Scanning your wallet",
+    "titleDone": "Your wallet scan",
+    "wallet": "Wallet",
+    "loading": "Loading…",
+    "counter": {
+      "transactions": "Transactions read",
+      "transactionsValue": "{read} of {total}",
+      "transactionsPercent": "Transactions read: {percent}%",
+      "counting": "Counting transactions…",
+      "priced": "Token movements priced",
+      "pricedPending": "Starts after reading",
+      "pricedSoFar": "{priced} so far",
+      "pricedNone": "Nothing priced",
+      "pricedNotStarted": "Not started"
+    },
+    "updated": "Updated {seconds} s ago",
+    "hidden": "Paused while this tab is hidden",
+    "waiting": {
+      "retry": "Checking again in {seconds} s"
+    },
+    "steps": {
+      "label": "Scan steps",
+      "reading": "Reading transactions",
+      "pricing": "Finding prices",
+      "recording": "Writing records",
+      "done": "done",
+      "current": "in progress",
+      "next": "not started",
+      "stopped": "stopped",
+      "noop": "nothing priced"
+    },
+    "empty": {
+      "noTransactions": "This wallet has no transactions on Solana mainnet.",
+      "noEventsYet": "No events read yet."
+    },
+    "error": {
+      "failed": {
+        "action": "Scan again",
+        "actionFailed": "The new scan couldn't start. Try again from the start page.",
+        "body": "The scan stopped after several tries. {unread} of {total} transactions were not read. The {read} that were read are kept and listed below.",
+        "bodyNoCount": "The scan stopped after several tries, before it could count this wallet's transactions. Nothing was read.",
+        "bodyAllRead": "The scan stopped after several tries. All {total} transactions were read and are listed below; it stopped after reading."
+      },
+      "unreachable": "Can't reach Unpriced. Retrying in {seconds} s.",
+      "notFound": "This scan doesn't exist or has expired. Scans are kept for 30 days.",
+      "events": "The event list couldn't load. Retrying."
+    },
+    "offline": "You're offline. Progress will update when you reconnect.",
+    "events": {
+      "title": "Events read so far",
+      "titleDone": "Events read",
+      "caption": "Transactions read from this wallet, oldest first",
+      "count": "{count, plural, one {# event read.} other {# events read.}}",
+      "loading": "Loading events…",
+      "more": "Show more",
+      "loadingMore": "Loading more events…",
+      "col": {
+        "time": "Time",
+        "kind": "What happened",
+        "tokens": "Tokens",
+        "tx": "Transaction"
+      },
+      "noTokens": "No token movements",
+      "sent": "Sent",
+      "received": "Received",
+      "viewTx": "View transaction {shortId} on Solscan",
+      "showingOf": "{read} transactions read. Showing the first {count} events."
+    },
+    "titleNotFound": "Scan not found"
+  },
+  "eventKind": {
+    "swap": "Swap",
+    "transfer_in": "Received",
+    "transfer_out": "Sent",
+    "airdrop_like": "Possible airdrop",
+    "fee": "Network fee",
+    "tip": "Tip",
+    "rent_deposit": "Account deposit",
+    "rent_refund": "Account deposit returned",
+    "close": "Account closed",
+    "failed_tx": "Failed transaction, fee paid",
+    "spam": "Likely spam",
+    "other": "Other ({code})",
+    "noMovement": "No token movement"
+  },
+  "coverage": {
+    "history": {
+      "complete": {
+        "title": "Full history read",
+        "body": "All {count} transactions in this wallet were read."
+      },
+      "pre_2022_gap": {
+        "title": "History before December 2022 may be incomplete",
+        "body": "This wallet was active before December 2022. Solana's records from that time don't always link token accounts to their owner, so some older token movements may be missing ({count} transactions before then). Token movements from December 2022 on are read in full.",
+        "bodyNoCount": "This wallet was active before December 2022. Solana's records from that time don't always link token accounts to their owner, so some older token movements may be missing. Token movements from December 2022 on are read in full."
+      },
+      "truncated": {
+        "title": "Only part of this wallet's history was read",
+        "tx_cap": "This wallet has more than {cap} transactions. The newest {cap} were read, back to {date}. Earlier transactions are not in this report or its exports.",
+        "other": "Part of this wallet's history wasn't read (reason code: {code})."
+      },
+      "showDetails": "Show details",
+      "hideDetails": "Hide details"
+    }
+  }
+}

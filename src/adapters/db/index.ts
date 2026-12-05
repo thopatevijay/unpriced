@@ -12,7 +12,7 @@ export {
   type AdvanceScan,
 } from "./scans";
 export { incrementCapped, takeTokens, type BucketConfig, type TakeResult } from "./rate-bucket";
-export { listEventsPage, upsertEvents, upsertLegs, type EventKey, type EventPageCursor } from "./ledger";
+export { countTransactionsBeforeSlot, listEventsPage, upsertEvents, upsertLegs, type EventKey, type EventPageCursor } from "./ledger";
 export { insertPriceAssignments, upsertPriceAssignments, type LegPriceAssignment } from "./pricing";
 export { upsertCandles, upsertFxHourly, upsertReceipt, upsertTradePrices } from "./market";
 export { upsertDeadRecords } from "./records";

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Logger } from "pino";
 import {
   failScan,
+  countTransactionsBeforeSlot,
   findLiveScanByDedupeKey,
   getScan,
   incrementCapped,
@@ -25,6 +26,7 @@ import {
   type CreateScanResponse,
   type ScanStatusResponse,
 } from "@/core/scans/api-schemas";
+import { PRE_2022_SLOT } from "@/core/ledger/coverage";
 import { newScanId, scanDedupeKey, utcDay } from "@/core/scans/ids";
 import type { JobRunner } from "@/core/scans/job-runner";
 import { IP_BUCKET, resolveDailyCap } from "@/core/scans/limits";
@@ -171,7 +173,8 @@ export function createScanHandlers(deps: ScanApiDeps) {
     if (!scanIdSchema.safeParse(rawId).success) return notFound();
     const scan = await getScan(deps.db(), rawId);
     if (!scan) return notFound();
-    return Response.json(toStatusResponse(scan), { headers: { "cache-control": "no-store" } });
+    const gap = scan.historyCoverage === "pre_2022_gap" ? await countTransactionsBeforeSlot(deps.db(), scan.id, PRE_2022_SLOT) : null;
+    return Response.json(toStatusResponse(scan, gap), { headers: { "cache-control": "no-store" } });
   }
 
   /** GET /api/scans/:id/events?cursor=&limit= → one keyset page of raw events and legs. */
@@ -196,7 +199,7 @@ export function createScanHandlers(deps: ScanApiDeps) {
   return { create, get, listEvents };
 }
 
-export function toStatusResponse(scan: Scan): ScanStatusResponse {
+export function toStatusResponse(scan: Scan, historyGapTransactions: number | null = null): ScanStatusResponse {
   const pricingCoverage: Record<string, number> = {};
   for (const [reason, n] of Object.entries(scan.pricingCoverage)) if (typeof n === "number") pricingCoverage[reason] = n;
   return {
@@ -205,6 +208,7 @@ export function toStatusResponse(scan: Scan): ScanStatusResponse {
     status: scan.status,
     historyCoverage: scan.historyCoverage,
     historyCoverageReason: scan.historyCoverageReason,
+    historyGapTransactions,
     pricingCoverage,
     counters: scan.counters,
     errorCode: scan.errorCode,

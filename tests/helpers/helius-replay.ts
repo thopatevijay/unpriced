@@ -132,6 +132,46 @@ export async function startReplayServer(script: ReplayScript): Promise<{ url: st
   };
 }
 
+/**
+ * One local server for every M0-03 wallet (M1-05 e2e): each request is routed by its address param to
+ * that wallet's own replay, created on first use. `delayMs` holds each answer back, so a browser polling
+ * every 2 s sees the read advance page by page.
+ */
+export async function startMultiWalletReplayServer(delayMs = 0): Promise<{ url: string; calls: Array<ReplayCall & { address: string }>; close: () => Promise<void> }> {
+  const byAddress = new Map(Object.values(WALLET_SCRIPTS).map((w) => [w.address, w.script]));
+  const replays = new Map<string, ReturnType<typeof createReplay>>();
+  const calls: Array<ReplayCall & { address: string }> = [];
+  const server: Server = createServer((req, res) => {
+    let body = "";
+    req.on("data", (c: Buffer) => (body += c.toString()));
+    req.on("end", () => {
+      void (async () => {
+        const address = String((JSON.parse(body) as { params?: unknown[] }).params?.[0] ?? "");
+        const script = byAddress.get(address);
+        if (!script) {
+          res.writeHead(500, { "content-type": "text/plain" }).end(`no recorded fixture for ${address}`);
+          return;
+        }
+        const replay = replays.get(address) ?? createReplay(script);
+        replays.set(address, replay);
+        const fx = replay.respond(body);
+        calls.push({ ...replay.calls[replay.calls.length - 1]!, address });
+        if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs));
+        const r = toResponse(fx);
+        res.writeHead(r.status, Object.fromEntries(r.headers.entries()));
+        res.end(await r.text());
+      })();
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}/`,
+    calls,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
 /** Transactions in the recorded full pages of a script (the replayed history). */
 export function recordedTransactions(script: ReplayScript): unknown[] {
   return script.full.flatMap((f) => (loadFixture(f).response as { result: { data: unknown[] } }).result.data);

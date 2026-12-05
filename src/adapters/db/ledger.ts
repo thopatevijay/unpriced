@@ -126,3 +126,12 @@ export async function listEventsPage(
     legs: byEvent.get(r.id) ?? [],
   }));
 }
+
+/** Distinct transactions this scan stored below `slot` (M1-05: the size of a `pre_2022_gap`). */
+export async function countTransactionsBeforeSlot(db: AnyDb, scanId: string, slot: number): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(DISTINCT ${events.signature})::int` })
+    .from(events)
+    .where(and(eq(events.scanId, scanId), sql`${events.slot} < ${slot}`));
+  return row?.n ?? 0;
+}
