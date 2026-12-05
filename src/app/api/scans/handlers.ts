@@ -1,0 +1,190 @@
+import { createHash } from "node:crypto";
+import type { Logger } from "pino";
+import {
+  failScan,
+  findLiveScanByDedupeKey,
+  getScan,
+  incrementCapped,
+  insertScan,
+  releaseExpiredDedupeKey,
+  takeTokens,
+  type AnyDb,
+} from "@/adapters/db";
+import { checkBot, type BotVerdict } from "@/adapters/botid/check";
+import { logger as rootLogger, scanLogger } from "@/adapters/logging/logger";
+import {
+  createScanBodySchema,
+  scanIdSchema,
+  type ApiErrorCode,
+  type CreateScanResponse,
+  type ScanStatusResponse,
+} from "@/core/scans/api-schemas";
+import { newScanId, scanDedupeKey, utcDay } from "@/core/scans/ids";
+import type { JobRunner } from "@/core/scans/job-runner";
+import { IP_BUCKET, resolveDailyCap } from "@/core/scans/limits";
+import type { Scan } from "@/core/scans/types";
+import { getDb } from "@/db/client";
+
+// /api/scans logic, kept out of the route files so tests can inject the logger, the bot check and the
+// limits (Next route modules may only export handlers). Order on POST: validate → BotID → per-IP bucket
+// → dedupe (returns the existing scan) → daily cap → insert `queued` → start the workflow.
+
+export interface ScanApiDeps {
+  db: () => AnyDb;
+  jobRunner: () => Promise<JobRunner>;
+  checkBot: () => Promise<BotVerdict>;
+  logger: Logger;
+  dailyCap: () => number;
+  now: () => Date;
+}
+
+export function defaultScanApiDeps(): ScanApiDeps {
+  return {
+    db: () => getDb(),
+    // Loaded on first POST: GET and the error paths never pull in the Workflow runtime.
+    jobRunner: async () => (await import("@/adapters/workflow/job-runner")).workflowJobRunner,
+    checkBot: () => checkBot(),
+    logger: rootLogger,
+    dailyCap: () => resolveDailyCap(process.env.SCAN_DAILY_CAP),
+    now: () => new Date(),
+  };
+}
+
+export function apiError(status: number, code: ApiErrorCode, message: string, headers?: HeadersInit): Response {
+  return Response.json({ code, message }, { status, headers: { "cache-control": "no-store", ...headers } });
+}
+
+/** The client IP as Vercel reports it (first `x-forwarded-for` hop), hashed: raw IPs are never stored or logged. */
+export function ipHash(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const ip = forwarded || request.headers.get("x-real-ip")?.trim() || "unknown";
+  return createHash("sha256").update(ip).digest("hex");
+}
+
+function secondsToNextUtcDay(now: Date): number {
+  const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return Math.max(1, Math.ceil((next - now.getTime()) / 1000));
+}
+
+function pgErrorCode(error: unknown): string | undefined {
+  let e: unknown = error;
+  for (let depth = 0; e instanceof Error && depth < 5; depth++) {
+    const code = (e as Error & { code?: unknown }).code;
+    if (typeof code === "string") return code;
+    e = e.cause;
+  }
+  return undefined;
+}
+
+async function readWallet(request: Request): Promise<{ wallet: string } | Response> {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return apiError(400, "invalid_request", "Body must be JSON: {\"wallet\": \"<Solana address>\"}.");
+  }
+  if (typeof body !== "object" || body === null) {
+    return apiError(400, "invalid_request", "Body must be a JSON object.");
+  }
+  const parsed = createScanBodySchema.safeParse(body);
+  if (!parsed.success) return apiError(400, "invalid_wallet", "That is not a Solana wallet address.");
+  return parsed.data;
+}
+
+const accepted = (scan: Scan, status: 200 | 202): Response =>
+  Response.json({ id: scan.id, status: scan.status } satisfies CreateScanResponse, {
+    status,
+    headers: { "cache-control": "no-store" },
+  });
+
+/** Inserts the scan; on a dedupe-key collision returns the scan that won, or frees an expired key once. */
+async function insertOrExisting(db: AnyDb, id: string, wallet: string, dedupeKey: string): Promise<{ scan: Scan; created: boolean }> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return { scan: await insertScan(db, { id, wallet, dedupeKey }), created: true };
+    } catch (error) {
+      if (pgErrorCode(error) !== "23505") throw error;
+      const existing = await findLiveScanByDedupeKey(db, dedupeKey);
+      if (existing) return { scan: existing, created: false };
+      if (!(await releaseExpiredDedupeKey(db, dedupeKey))) throw error;
+    }
+  }
+  throw new Error("insertOrExisting: dedupe key still taken");
+}
+
+export function createScanHandlers(deps: ScanApiDeps) {
+  async function create(request: Request): Promise<Response> {
+    const input = await readWallet(request);
+    if (input instanceof Response) return input;
+    const { wallet } = input;
+    const ip = ipHash(request);
+    const log = deps.logger.child({ step: "api", ipHash: ip });
+
+    if ((await deps.checkBot()) === "bot") {
+      log.warn("scan refused: bot");
+      return apiError(403, "bot", "This request looks automated. Open the page in a browser to start a scan.");
+    }
+
+    const db = deps.db();
+    const perIp = await takeTokens(db, `ip:${ip}`, IP_BUCKET);
+    if (!perIp.allowed) {
+      const retryAfter = String(perIp.retryAfterSeconds ?? 3600);
+      log.warn({ retryAfter }, "scan refused: per-IP limit");
+      return apiError(429, "rate_limited", "Too many scans from this network. Try again later.", { "retry-after": retryAfter });
+    }
+
+    const now = deps.now();
+    const dedupeKey = await scanDedupeKey(wallet, "", now);
+    const existing = await findLiveScanByDedupeKey(db, dedupeKey);
+    if (existing) return accepted(existing, 200);
+
+    const cap = deps.dailyCap();
+    if ((await incrementCapped(db, `scans:day:${utcDay(now)}`, cap)) === null) {
+      log.warn({ cap }, "scan refused: daily cap");
+      return apiError(503, "daily_cap", "Today's scan limit is reached. Try again after 00:00 UTC.", {
+        "retry-after": String(secondsToNextUtcDay(now)),
+      });
+    }
+
+    const { scan, created } = await insertOrExisting(db, newScanId(), wallet, dedupeKey);
+    if (!created) return accepted(scan, 200);
+    const slog = scanLogger(scan.id, "api", log);
+    try {
+      const { runId } = await (await deps.jobRunner()).start(scan.id);
+      slog.info({ wallet, runId }, "scan queued");
+    } catch (error) {
+      await failScan(db, scan.id, "start_failed");
+      slog.error({ err: error }, "scan workflow did not start");
+      return apiError(500, "internal", "The scan could not be started. Try again.");
+    }
+    return accepted(scan, 202);
+  }
+
+  async function get(rawId: string): Promise<Response> {
+    const notFound = () => apiError(404, "not_found", "No scan with that id.");
+    if (!scanIdSchema.safeParse(rawId).success) return notFound();
+    const scan = await getScan(deps.db(), rawId);
+    if (!scan) return notFound();
+    return Response.json(toStatusResponse(scan), { headers: { "cache-control": "no-store" } });
+  }
+
+  return { create, get };
+}
+
+export function toStatusResponse(scan: Scan): ScanStatusResponse {
+  const pricingCoverage: Record<string, number> = {};
+  for (const [reason, n] of Object.entries(scan.pricingCoverage)) if (typeof n === "number") pricingCoverage[reason] = n;
+  return {
+    id: scan.id,
+    wallet: scan.wallet,
+    status: scan.status,
+    historyCoverage: scan.historyCoverage,
+    historyCoverageReason: scan.historyCoverageReason,
+    pricingCoverage,
+    counters: scan.counters,
+    errorCode: scan.errorCode,
+    createdAt: scan.createdAt.toISOString(),
+    updatedAt: scan.updatedAt.toISOString(),
+    expiresAt: scan.expiresAt.toISOString(),
+  };
+}
