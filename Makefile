@@ -1,0 +1,30 @@
+# Local stack. PORT_OFFSET shifts every port so parallel worktrees can run side by side:
+#   make up                  -> app on :3000, Postgres on :5432
+#   PORT_OFFSET=300 make up  -> app on :3300, Postgres on :5732
+PORT_OFFSET ?= 0
+APP_PORT := $(shell echo $$((3000 + $(PORT_OFFSET))))
+PG_PORT := $(shell echo $$((5432 + $(PORT_OFFSET))))
+export PG_PORT
+
+DEV_PID := .next-dev.pid
+
+.PHONY: up down check db-up
+
+## Start Postgres (waits until healthy), then the Next.js dev server in the foreground.
+up: db-up
+	@echo "app: http://localhost:$(APP_PORT)  postgres: localhost:$(PG_PORT)"
+	@sh -c 'echo $$$$ > $(DEV_PID); exec pnpm exec next dev --port $(APP_PORT)'
+
+db-up:
+	docker compose up -d --wait postgres
+
+## Stop the dev server and Postgres (the data volume is kept; `docker compose down -v` drops it).
+down:
+	@if [ -f $(DEV_PID) ]; then kill "$$(cat $(DEV_PID))" 2>/dev/null || true; rm -f $(DEV_PID); fi
+	@pids=$$(lsof -ti tcp:$(APP_PORT) -sTCP:LISTEN 2>/dev/null); \
+	  if [ -n "$$pids" ]; then kill $$pids 2>/dev/null || true; fi
+	docker compose down
+
+## Lint, typecheck and unit tests (the same chain CI runs).
+check:
+	pnpm check

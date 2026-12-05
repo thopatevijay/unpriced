@@ -37,6 +37,19 @@ Browser ─► Next.js (Vercel) ─► Vercel Workflow scan ─► Helius RPC ·
 ## How to run
 *(Filled by M5-02: 1. hosted app · 2. `make up` with your own keys (see `.env.example`) · 3. `pnpm test:e2e`, which replays recorded real responses with no keys.)*
 
+## Develop
+Requires Node 24 (`.nvmrc`), pnpm 10 (`corepack enable` picks the pinned version), Docker and, for the secret scan, gitleaks.
+
+```bash
+pnpm install --frozen-lockfile
+make up       # Postgres 17 in Docker (waits until healthy) + Next.js dev server on http://localhost:3000
+make down     # stops both (the Postgres volume is kept)
+make check    # = pnpm check: lint (incl. the src/core import boundary), typecheck, unit tests
+gitleaks detect --no-banner --redact
+```
+
+`PORT_OFFSET=300 make up` shifts the ports (app 3300, Postgres 5732) so several checkouts can run side by side. The local database URL is in `.env.example` (comments). `src/core` is the pure domain: ESLint fails any import of a framework, SDK, I/O module or another `src/` layer from it ([ADR 0001](docs/adr/0001-modular-monolith.md)).
+
 ## What's new since 1 Dec 2026
 Everything in this repository was built from 1 Dec 2026 for the Long Tail hackathon.
 

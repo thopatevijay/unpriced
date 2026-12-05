@@ -31,6 +31,8 @@ playwright-report/
 test-results/
 .vercel/
 *.tsbuildinfo
+next-env.d.ts
+.next-dev.pid
 
 # large data / media
 *.mp4

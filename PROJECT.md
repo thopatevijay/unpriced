@@ -85,7 +85,7 @@ See [docs/architecture.md](docs/architecture.md) and [docs/adr/](docs/adr/).
 | next | 16.5.0 | App Router, route handlers, Vercel-native |
 | react | 19.3.1 | UI |
 | workflow (Vercel Workflow) | 5.9.0 | durable scan steps (ADR 0002) |
-| @neondatabase/serverless | verify in M0-02 | HTTP driver for Neon |
+| @neondatabase/serverless | 1.2.2 | HTTP driver for Neon |
 | drizzle-orm / drizzle-kit | 0.45.4 / 0.31.11 | typed SQL, migrations |
 | @coingecko/coingecko-typescript | 9.1.0 | official SDK (onchain + wallet endpoints) |
 | @solana/kit / @solana/react | 8.6.0 | Solana client, Wallet Standard |
