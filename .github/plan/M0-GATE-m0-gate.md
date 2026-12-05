@@ -63,8 +63,9 @@ cp .env "$GATE_DIR/.env" 2>/dev/null || true      # presence only; never printed
 cd "$GATE_DIR"
 pnpm install --frozen-lockfile
 pnpm check
-docker compose up -d --wait db
-DATABASE_URL_UNPOOLED=postgres://postgres:postgres@localhost:5432/postgres pnpm db:migrate
+PG_PORT=$((5432 + ${PORT_OFFSET:-0})); export PG_PORT
+docker compose up -d --wait postgres
+DATABASE_URL_UNPOOLED=postgres://postgres:postgres@localhost:$PG_PORT/postgres pnpm db:migrate
 env -u HELIUS_API_KEY -u COINGECKO_API_KEY -u SOLANA_RPC_URL pnpm vitest run tests/fixtures
 for f in helius-gtfa coingecko-live token2022-scaled-ui-amount koinly-custom-prices; do test -s "docs/evidence/$f.md"; done
 cd - >/dev/null

@@ -423,7 +423,7 @@
     "who": "owner",
     "how": "`pnpm add -g neonctl && neonctl auth` (browser OAuth; Neon Free plan, no card). Not installed at M0-00",
     "lands_in": "neonctl credentials file (~/.config/neonctl); no .env key",
-    "verify": "neonctl me",
+    "verify": "PATH=\"${PNPM_HOME:-$HOME/Library/pnpm}:$PATH\" neonctl me",
     "required": true
   },
   {
@@ -646,9 +646,10 @@
       "M5-03"
     ],
     "who": "owner",
-    "how": "existing YouTube channel (unlisted upload) or https://www.loom.com free plan. Confirm to flip `status`",
+    "how": "existing YouTube channel (unlisted upload) or https://www.loom.com free plan. Confirmed by the owner 2026-12-05",
     "lands_in": "owner account",
-    "required": true
+    "required": true,
+    "status": "done"
   },
   {
     "id": "P-25",
@@ -671,9 +672,10 @@
       "M5-03"
     ],
     "who": "owner",
-    "how": "Phantom/Solflare/Backpack (any Wallet Standard wallet). The owner signs on camera; agents never sign mainnet. Confirm to flip `status`",
+    "how": "Phantom/Solflare/Backpack (any Wallet Standard wallet). The owner signs on camera; agents never sign mainnet. Confirmed by the owner 2026-12-05",
     "lands_in": "owner's wallet; never in the repo",
-    "required": true
+    "required": true,
+    "status": "done"
   },
   {
     "id": "P-27",
@@ -780,9 +782,10 @@
       "M5-SUBMIT"
     ],
     "who": "owner",
-    "how": "sentry.io → User Settings → Notifications → Issue Alerts: On (email). Confirm to flip `status`",
+    "how": "sentry.io → User Settings → Notifications → Issue Alerts: On (email). Confirmed by the owner 2026-12-05",
     "lands_in": "owner's Sentry notification settings",
-    "required": true
+    "required": true,
+    "status": "done"
   },
   {
     "id": "P-35",
