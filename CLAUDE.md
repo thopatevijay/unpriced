@@ -34,6 +34,7 @@ Next.js 16.5 · React 19.3 · Vercel Workflow 5.9 · Neon Postgres + Drizzle 0.4
 - Dead-token records state facts only. Never write tax advice or tax-outcome claims.
 - Token metadata (names, symbols, URIs) is attacker-controlled: identify by mint, sanitise symbols, guard CSV formula injection.
 - Cleanup closes ZERO-balance accounts only, from the instruction allowlist (ADR 0008). Never burn.
+- Helius `getTransactionsForAddress` full mode needs `maxSupportedTransactionVersion: 1` (v1 transactions exist on mainnet); verified on the Free key 2026-12-05.
 - CoinGecko wallet/trades endpoints take windows of at most 30 days; query only windows that contain ledger events.
 
 ## Architecture rules
