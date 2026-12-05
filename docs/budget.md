@@ -30,11 +30,11 @@ Every per-scan number here is an **estimate** until measured: calls per scan in 
 
 | # | Assumption | Value | Measured in |
 |---|---|---|---|
-| A1 | CoinGecko calls per uncached median scan | 150 (architecture §1) | M0-04 |
+| A1 | CoinGecko calls per uncached median scan | **170** (measured: 110 for a 330-tx wallet, 61 for a 180-tx wallet, scaled to the 500-tx median; docs/evidence/coingecko-live.md). Was 150 | M0-04 (measured) |
 | A2 | Helius credits per scan, averaged over wallet sizes | 150 (500 tx ≈ 80; 5k tx ≈ 570; 20k tx ≈ 2,220: measured formula, docs/evidence/helius-gtfa.md §5). The size mix is heavier than assumed (§7), so the average may exceed 150 | M0-03 (formula measured; size mix open, M1-03) |
 | A3 | Workflow events per scan | 35 (≤ 10 steps × ~3 + run + retries; architecture says ≈ 30) | M1-03 |
 | A4 | Live scans during development (5–15 Dec, 11 days) | 40/day ≈ 440 (tests replay fixtures and make no live calls) | — |
-| A5 | One-off spikes and fixture recording (M0-03/04/05, M2-08) | CoinGecko 20k calls, Helius 50k credits (M0-03 used ~5.8k) | M0-03, M0-04 |
+| A5 | One-off spikes and fixture recording (M0-03/04/05, M2-08) | CoinGecko 20k calls, Helius 50k credits (M0-03 used ~5.8k; M0-04 used 427 CoinGecko credits + 3 Helius) | M0-03, M0-04 |
 | A6 | Judging window (15 Dec 23:59 → 22 Dec 12:00, 7 days): expected | 50 uncached scans/day (architecture launch load) = 350 | M4-08 metrics |
 | A7 | Judging window: worst case | the cap, 100/day = 700 uncached scans | — |
 | A8 | Cache hit rate during judging (worst case) | 20% for CoinGecko (repeat mints, FX hours) | M4-05 |
@@ -46,7 +46,7 @@ Every per-scan number here is an **estimate** until measured: calls per scan in 
 
 | Resource | Development (A4 + A5) | Judging expected (A6) | Judging worst (A7) | December worst total | % of limit |
 |---|---|---|---|---|---|
-| CoinGecko calls | 440 × 150 + 20k ≈ **86k** | 350 × 150 ≈ **53k** | 700 × 150 × 0.8 + 1k `/key` ≈ **85k** | ≈ **171k** | 34% of 500k |
+| CoinGecko calls | 440 × 170 + 20k ≈ **95k** | 350 × 170 ≈ **60k** | 700 × 170 × 0.8 + 1k `/key` ≈ **96k** | ≈ **191k** | 38% of 500k |
 | Helius credits | 440 × 150 + 50k ≈ **116k** | 350 × 150 ≈ **53k** | 700 × 150 ≈ **105k** | ≈ **221k** | 22% of 1M |
 | Workflow events | 440 × 35 + 0.6k ≈ **16k** | 350 × 35 + 0.2k ≈ **12.5k** | 700 × 35 + 0.2k ≈ **24.7k** | ≈ **40.7k** | **81% of 50k** (Pro trigger) |
 | Neon CU-hours | 11 × 10 h × 0.25 ≈ **28** | ≈ **21** (12 h/day) | 7 × 24 h × 0.25 ≈ **42** | ≈ **70** | 70% of 100 |

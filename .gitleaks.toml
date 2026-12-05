@@ -19,3 +19,14 @@ regexes = [
   '''^accountKey"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''',
   '''^[1-9A-HJ-NP-Za-km-z]{32,44}"\s*,\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''',
 ]
+
+# CoinGecko responses carry public Solana mint addresses under keys named `*token_address`
+# (`token_address`, `from_token_address`, `to_token_address`), which generic-api-key reads as
+# "token = <secret>". Only that exact shape, only under the CoinGecko fixtures.
+[[allowlists]]
+description = "Solana mint addresses in recorded CoinGecko fixtures (M0-04)"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''^tests/fixtures/coingecko/''']
+regexes = ['''token_address"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']

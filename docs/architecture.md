@@ -13,7 +13,7 @@ Known values cite a source. Assumed values say how they will be validated.
 | Functional | Paste or connect a wallet → scan → fix list with evidence tiers → receipt per price → dead-token records → exports (Koinly Custom Prices, Awaken CSV, KoinX CSV, CoinTracker checklist, generic CSV/JSON, printable record) → close empty token accounts (user-signed) | Known: product dossier |
 | Load | ~50 scans/day at launch; 5,000/day at 100× | Assumed: measured from the launch week |
 | Wallet size | Median 500 transactions, p95 5,000, 20,000 supported. A pre-flight count runs before any market-data call | Corrected in M0-03: the tail is far heavier (≥ 14k common among active traders, ≥ 40k seen), so over-cap wallets get `truncated` coverage (docs/evidence/helius-gtfa.md §7) |
-| Market data budget | CoinGecko Analyst: 500k calls/month, 500 RPM. ~150 calls per median scan ≈ 3.3k scans/month. Hard cap per scan | Known (plan); calls per scan assumed, measured in M0-04 |
+| Market data budget | CoinGecko Analyst: 500k calls/month, 500 RPM. ~150 calls per median scan ≈ 3.3k scans/month. Hard cap per scan | Known (plan). M0-04 measured 110 (330 tx) and 61 (180 tx) calls per scan, ≈ 170 scaled to the 500-tx median ≈ 2.9k scans/month (BL-01; `docs/evidence/coingecko-live.md`) |
 | History budget | Helius Free: 1M credits/month, 10 RPS; `getTransactionsForAddress` costs 10 credits per 100 transactions | Known; verified on Free in M0-03 (both modes; signatures 10 credits flat per page) |
 | Job budget | Vercel Workflow (Hobby): 50k events/month. ≤10 checkpointed steps per scan ≈ 30 events ≈ 1,600 scans/month | Known (limit); events per scan measured in M1-03 |
 | Latency | p95 scan ≤ 3 min for wallets with ≤ 2k transactions; LCP ≤ 1.5 s; scan work is async | Target |
@@ -61,7 +61,7 @@ Modules are bounded contexts in `src/core` (pure; no framework, SDK or I/O impor
 | `own_fill` | Exact ratio of the reference amount moved by the swap instruction (fee, tip, rent and platform-fee legs excluded) to the token amount, × the matched CoinGecko trade's USD price |
 | `own_fill_candle_ref` | The same exact ratio × the canonical SOL/USDC pool candle at that second or minute, when no CoinGecko trade record matches |
 | `implied_fill` | Token→token swap: price the more liquid leg, then derive the other from the exact ratio |
-| `same_block` | Trades in the same pool within the same block or ±1 minute |
+| `same_block` | Trades in the same pool within the same block or ±1 minute. Pool trades/range only has data from 2026-05-01 (M0-04), so earlier events skip this tier |
 | `candle` | Pool OHLCV at the event time. The pool is chosen from the token's pools, including inactive and bonding-curve pools |
 | `inactive_source` | Only for events after the token's `last_trade_timestamp`. Labelled "last market price, N days before" |
 | `needs_review` | No reliable price, with a reason: `multi_asset`, `scaled_token`, `budget`, `no_market`, `history_gap`, … |
