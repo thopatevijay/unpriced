@@ -619,9 +619,10 @@
       "M5-SUBMIT"
     ],
     "who": "owner",
-    "how": "owner's existing X account; posts tag @coingecko_api and @superteam. Confirm to flip `status`",
+    "how": "owner's existing X account; posts tag @coingecko_api and @superteam. Confirmed by the owner 2026-12-05 (handle recorded in .dev-refs.md)",
     "lands_in": "owner account; agents only draft into gitignored docs/outreach/x/",
-    "required": true
+    "required": true,
+    "status": "done"
   },
   {
     "id": "P-23",
