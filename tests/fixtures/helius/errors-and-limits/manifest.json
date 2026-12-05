@@ -56,6 +56,30 @@
       "slotRange": null,
       "paginationToken": null,
       "note": "30 concurrent calls: 29 x 200, 1 x 429; this file holds one 429"
+    },
+    {
+      "file": "error-429-retry-after-2.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+        {
+          "transactionDetails": "signatures",
+          "sortOrder": "desc",
+          "limit": 1,
+          "filters": {
+            "tokenAccounts": "balanceChanged"
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-05T12:44:15.458Z",
+      "httpStatus": 429,
+      "ms": 267,
+      "credits": 0,
+      "items": 0,
+      "slotRange": null,
+      "paginationToken": null,
+      "note": "DERIVED from error-429-burst.json: retry-after set to 2 (M1-03); not a separate recording"
     }
   ],
   "creditsTotal": 290

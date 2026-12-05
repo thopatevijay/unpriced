@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { events, legs } from "@/db/schema";
 import type { Leg, WalletEvent } from "@/core/ledger/types";
 import type { AnyDb } from "./types";
@@ -68,4 +68,61 @@ export async function upsertLegs(db: AnyDb, eventId: number, items: readonly Leg
     if (id === undefined) throw new Error(`upsertLegs: no id returned for leg ${l.n}`);
     return id;
   });
+}
+
+export interface EventPageCursor {
+  blockTime: Date;
+  signature: string;
+  ixIndex: number;
+}
+
+/**
+ * One page of a scan's events with their legs, oldest first, keyset-paginated on
+ * (block_time, signature, ix_index): stable under concurrent inserts, no offset scans.
+ * Returns up to `limit + 1` events so the caller knows whether another page exists.
+ */
+export async function listEventsPage(
+  db: AnyDb,
+  scanId: string,
+  after: EventPageCursor | null,
+  limit: number,
+): Promise<WalletEvent[]> {
+  const keyset = after
+    ? sql`(${events.blockTime}, ${events.signature}, ${events.ixIndex}) > (${after.blockTime.toISOString()}::timestamptz, ${after.signature}::text, ${after.ixIndex}::int)`
+    : undefined;
+  const rows = await db
+    .select()
+    .from(events)
+    .where(and(eq(events.scanId, scanId), keyset))
+    .orderBy(asc(events.blockTime), asc(events.signature), asc(events.ixIndex))
+    .limit(limit + 1);
+  if (rows.length === 0) return [];
+  const legRows = await db
+    .select()
+    .from(legs)
+    .where(inArray(legs.eventId, rows.map((r) => r.id)))
+    .orderBy(asc(legs.eventId), asc(legs.n));
+  const byEvent = new Map<number, Leg[]>();
+  for (const l of legRows) {
+    const list = byEvent.get(l.eventId) ?? [];
+    list.push({
+      n: l.n,
+      mint: l.mint,
+      rawAmount: l.rawAmount,
+      decimals: l.decimals,
+      direction: l.direction,
+      uiMultiplier: l.uiMultiplier,
+      role: l.role,
+    });
+    byEvent.set(l.eventId, list);
+  }
+  return rows.map((r) => ({
+    signature: r.signature,
+    ixIndex: r.ixIndex,
+    slot: r.slot,
+    blockTime: r.blockTime,
+    kind: r.kind,
+    notes: r.notes ?? null,
+    legs: byEvent.get(r.id) ?? [],
+  }));
 }

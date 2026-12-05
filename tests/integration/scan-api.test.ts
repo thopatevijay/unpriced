@@ -18,6 +18,7 @@ import { newScanId } from "@/core/scans/ids";
 import { MAX_STEPS_PER_SCAN } from "@/core/scans/limits";
 import { getDb } from "@/db/client";
 import * as schema from "@/db/schema";
+import { startReplayServer } from "../helpers/helius-replay";
 
 const baseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL_UNPOOLED ?? "";
 const isLocal = (() => {
@@ -93,8 +94,13 @@ async function waitForStatus(id: string, done: (s: string) => boolean, timeoutMs
 describe.skipIf(!isLocal)("scan API + workflow (M1-02)", () => {
   let admin: Pool;
   let probe: Pool;
+  let helius: Awaited<ReturnType<typeof startReplayServer>> | undefined;
 
   beforeAll(async () => {
+    // The read step (M1-03) calls Helius: these random wallets have no history, so every gTFA call is
+    // answered with a recorded empty terminal page.
+    helius = await startReplayServer({ signatures: [], full: [], terminal: "pumpfun-trader/signatures-last.json" });
+    process.env.SOLANA_RPC_URL = helius.url;
     admin = new Pool({ connectionString: baseUrl, max: 1 });
     await admin.query(`DROP DATABASE IF EXISTS ${TEST_DB} WITH (FORCE)`);
     await admin.query(`CREATE DATABASE ${TEST_DB}`);
@@ -130,6 +136,8 @@ describe.skipIf(!isLocal)("scan API + workflow (M1-02)", () => {
       await new Promise((r) => setTimeout(r, 200));
     }
     delete process.env.BOTID_DEV_BYPASS;
+    delete process.env.SOLANA_RPC_URL;
+    await helius?.close();
     await probe?.end();
     await admin?.end();
   });

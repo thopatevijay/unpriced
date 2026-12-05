@@ -1,0 +1,38 @@
+{
+  "request": {
+    "url": "https://mainnet.helius-rpc.com/",
+    "method": "getTransactionsForAddress",
+    "params": [
+      "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+      {
+        "transactionDetails": "signatures",
+        "sortOrder": "desc",
+        "limit": 1,
+        "filters": {
+          "tokenAccounts": "balanceChanged"
+        }
+      }
+    ]
+  },
+  "recordedAt": "2026-12-05T12:44:15.458Z",
+  "httpStatus": 429,
+  "headers": {
+    "alt-svc": "<present>",
+    "cf-cache-status": "<present>",
+    "cf-ray": "<present>",
+    "connection": "<present>",
+    "content-length": "<present>",
+    "date": "<present>",
+    "retry-after": "2",
+    "server": "<present>",
+    "set-cookie": "<present>",
+    "zid": "<present>"
+  },
+  "response": {
+    "nonJsonBody": "Too Many Requests"
+  },
+  "derivedFrom": {
+    "file": "error-429-burst.json",
+    "change": "retry-after header 1 -> 2 (M1-03 AC: a 429 with Retry-After: 2 delays the retry by >= 2 s). Body, status and every other header are the recorded ones."
+  }
+}

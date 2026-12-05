@@ -14,7 +14,9 @@ export type ScanFailureCode = (typeof SCAN_FAILURE_CODES)[number];
 export async function scanWorkflow(scanId: string): Promise<{ scanId: string; status: "complete" }> {
   "use workflow";
   try {
-    await readStep(scanId);
+    // The read runs in as many chunks (steps) as it needs, within the per-scan step ceiling.
+    let read = await readStep(scanId);
+    while (!read.done) read = await readStep(scanId);
     await priceStep(scanId);
     await recordStep(scanId);
   } catch (error) {
@@ -24,10 +26,19 @@ export async function scanWorkflow(scanId: string): Promise<{ scanId: string; st
   return { scanId, status: "complete" };
 }
 
-export async function readStep(scanId: string): Promise<void> {
+/** Steps kept back for `price` and `record`: the read may use the rest of the ceiling. */
+export const STEPS_RESERVED_AFTER_READ = 2;
+
+export async function readStep(scanId: string): Promise<{ done: boolean }> {
   "use step";
-  await enterStep(scanId, "read");
-  // M1-03: read the wallet history here, checkpointing the cursor and tx counters.
+  const scan = await enterStep(scanId, "read");
+  const { getDb, scanLogger } = await stepDeps();
+  const { runReadChunk, readDepsFromEnv } = await import("./read-step-deps");
+  const log = scanLogger(scanId, "read");
+  const lastChunk = scan.counters.stepCount >= MAX_STEPS_PER_SCAN - STEPS_RESERVED_AFTER_READ;
+  const result = await runReadChunk(readDepsFromEnv(getDb(), log), scanId, lastChunk);
+  log.info({ ...result, stepCount: scan.counters.stepCount, lastChunk }, "read chunk finished");
+  return { done: result.done };
 }
 
 export async function priceStep(scanId: string): Promise<void> {

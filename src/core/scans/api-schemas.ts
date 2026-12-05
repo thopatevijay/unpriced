@@ -1,6 +1,7 @@
 // Request/response contracts for /api/scans, shared by the route handlers and the client (M1-05).
 // One error shape everywhere: `{ code, message }`.
 import { z } from "zod";
+import { EVENT_KINDS, LEG_DIRECTIONS, LEG_ROLES } from "../ledger/types";
 import { HISTORY_COVERAGES, SCAN_STATUSES } from "./types";
 import { isScanId } from "./ids";
 
@@ -83,3 +84,69 @@ export const scanStatusResponseSchema = z.object({
   expiresAt: z.iso.datetime(),
 });
 export type ScanStatusResponse = z.infer<typeof scanStatusResponseSchema>;
+
+// GET /api/scans/:id/events (M1-03): the scan's raw events and legs, oldest first, keyset-paginated on
+// (block_time, signature, ix_index). M2-07 extends each leg with its price.
+export const EVENTS_PAGE_DEFAULT = 100;
+export const EVENTS_PAGE_MAX = 500;
+
+export const eventsQuerySchema = z.object({
+  cursor: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(EVENTS_PAGE_MAX).default(EVENTS_PAGE_DEFAULT),
+});
+
+export const legResponseSchema = z.object({
+  n: z.number().int(),
+  mint: z.string(),
+  /** u64 as a base-10 string. */
+  rawAmount: z.string().regex(/^\d+$/),
+  decimals: z.number().int(),
+  direction: z.enum(LEG_DIRECTIONS),
+  uiMultiplier: z.string().nullable(),
+  role: z.enum(LEG_ROLES),
+});
+
+export const eventResponseSchema = z.object({
+  signature: z.string(),
+  ixIndex: z.number().int(),
+  slot: z.number().int(),
+  blockTime: z.iso.datetime(),
+  kind: z.enum(EVENT_KINDS),
+  notes: z.record(z.string(), z.unknown()).nullable(),
+  legs: z.array(legResponseSchema),
+});
+
+export const eventsResponseSchema = z.object({
+  events: z.array(eventResponseSchema),
+  /** Pass back as `?cursor=` for the next page; null on the last page. */
+  nextCursor: z.string().nullable(),
+});
+export type EventsResponse = z.infer<typeof eventsResponseSchema>;
+export type EventResponse = z.infer<typeof eventResponseSchema>;
+
+/** Keyset position of an event: the last event of a page. */
+export interface EventCursor {
+  blockTime: Date;
+  signature: string;
+  ixIndex: number;
+}
+
+const CURSOR_RE = /^(\d{1,16})\.([1-9A-HJ-NP-Za-km-z]{32,90})\.(\d{1,6})$/;
+
+/** Opaque, URL-safe cursor: base64url of `<blockTimeMs>.<signature>.<ixIndex>`. */
+export function encodeEventCursor(c: EventCursor): string {
+  const raw = `${c.blockTime.getTime()}.${c.signature}.${c.ixIndex}`;
+  return btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export function decodeEventCursor(cursor: string): EventCursor | null {
+  let raw: string;
+  try {
+    raw = atob(cursor.replace(/-/g, "+").replace(/_/g, "/"));
+  } catch {
+    return null;
+  }
+  const m = CURSOR_RE.exec(raw);
+  if (!m) return null;
+  return { blockTime: new Date(Number(m[1])), signature: m[2] ?? "", ixIndex: Number(m[3]) };
+}

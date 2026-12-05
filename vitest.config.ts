@@ -7,7 +7,7 @@ import { defineConfig } from "vitest/config";
 // Workflow integration tests (`*.workflow.test.ts`, plus the scan API test) run in their own project with
 // the @workflow/vitest plugin: it compiles "use workflow"/"use step" and runs them in-process on a Local
 // World, so `start()` works with no server. Its build artifacts go under node_modules/.cache.
-const WORKFLOW_TESTS = ["tests/integration/scan-api.test.ts"];
+const WORKFLOW_TESTS = ["tests/integration/scan-api.test.ts", "tests/integration/read-step.test.ts"];
 
 const alias = { "@": fileURLToPath(new URL("./src", import.meta.url)) };
 

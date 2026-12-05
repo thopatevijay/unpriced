@@ -6,6 +6,7 @@ import {
   getScan,
   incrementCapped,
   insertScan,
+  listEventsPage,
   releaseExpiredDedupeKey,
   takeTokens,
   type AnyDb,
@@ -14,7 +15,12 @@ import { checkBot, type BotVerdict } from "@/adapters/botid/check";
 import { logger as rootLogger, scanLogger } from "@/adapters/logging/logger";
 import {
   createScanBodySchema,
+  decodeEventCursor,
+  encodeEventCursor,
+  eventsQuerySchema,
+  EVENTS_PAGE_MAX,
   scanIdSchema,
+  type EventsResponse,
   type ApiErrorCode,
   type CreateScanResponse,
   type ScanStatusResponse,
@@ -168,7 +174,26 @@ export function createScanHandlers(deps: ScanApiDeps) {
     return Response.json(toStatusResponse(scan), { headers: { "cache-control": "no-store" } });
   }
 
-  return { create, get };
+  /** GET /api/scans/:id/events?cursor=&limit= → one keyset page of raw events and legs. */
+  async function listEvents(rawId: string, url: URL): Promise<Response> {
+    if (!scanIdSchema.safeParse(rawId).success) return apiError(404, "not_found", "No scan with that id.");
+    const query = eventsQuerySchema.safeParse(Object.fromEntries(url.searchParams));
+    if (!query.success) return apiError(400, "invalid_request", `limit must be 1–${EVENTS_PAGE_MAX}; cursor must come from a previous page.`);
+    const after = query.data.cursor === undefined ? null : decodeEventCursor(query.data.cursor);
+    if (query.data.cursor !== undefined && !after) return apiError(400, "invalid_request", "That cursor is not valid.");
+    const db = deps.db();
+    if (!(await getScan(db, rawId))) return apiError(404, "not_found", "No scan with that id.");
+    const rows = await listEventsPage(db, rawId, after, query.data.limit);
+    const page = rows.slice(0, query.data.limit);
+    const lastRow = page.at(-1);
+    const body: EventsResponse = {
+      events: page.map((e) => ({ ...e, blockTime: e.blockTime.toISOString() })),
+      nextCursor: rows.length > query.data.limit && lastRow ? encodeEventCursor(lastRow) : null,
+    };
+    return Response.json(body, { headers: { "cache-control": "no-store" } });
+  }
+
+  return { create, get, listEvents };
 }
 
 export function toStatusResponse(scan: Scan): ScanStatusResponse {

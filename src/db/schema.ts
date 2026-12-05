@@ -15,7 +15,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 // Relative imports: drizzle-kit loads this file without the `@/` path alias.
-import { EVENT_KINDS, LEG_DIRECTIONS, LEG_ROLES } from "../core/ledger/types";
+import { EVENT_KINDS, LEG_DIRECTIONS, LEG_ROLES, type ReadPhase } from "../core/ledger/types";
 import type { FxHourly, PublicLink } from "../core/market/types";
 import { PRICE_TIERS } from "../core/pricing/types";
 import type { LiquidityPoint, PoolStatus, SecurityFlags } from "../core/records/types";
@@ -63,10 +63,17 @@ export const scans = pgTable(
     updatedAt: tz("updated_at").notNull().defaultNow(),
     expiresAt: tz("expires_at").notNull().default(sql`now() + interval '30 days'`),
     errorCode: text("error_code"),
+    // History read checkpoint (M1-03): phase, the gTFA paginationToken, and the pre-flight window
+    // ("<slot>:<transactionIndex>", oldest and newest transaction included).
+    readPhase: text("read_phase").$type<ReadPhase>().notNull().default("preflight"),
+    readCursor: text("read_cursor"),
+    readFloor: text("read_floor"),
+    readCeiling: text("read_ceiling"),
   },
   (t) => [
     uniqueIndex("scans_dedupe_key_uq").on(t.dedupeKey),
     index("scans_expires_at_idx").on(t.expiresAt),
+    check("scans_read_phase_ck", sql`${t.readPhase} IN ('preflight', 'reading', 'done')`),
   ],
 );
 

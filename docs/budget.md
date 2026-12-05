@@ -31,8 +31,8 @@ Every per-scan number here is an **estimate** until measured: calls per scan in 
 | # | Assumption | Value | Measured in |
 |---|---|---|---|
 | A1 | CoinGecko calls per uncached median scan | **170** (measured: 110 for a 330-tx wallet, 61 for a 180-tx wallet, scaled to the 500-tx median; docs/evidence/coingecko-live.md). Was 150 | M0-04 (measured) |
-| A2 | Helius credits per scan, averaged over wallet sizes | 150 (500 tx ≈ 80; 5k tx ≈ 570; 20k tx ≈ 2,220: measured formula, docs/evidence/helius-gtfa.md §5). The size mix is heavier than assumed (§7), so the average may exceed 150 | M0-03 (formula measured; size mix open, M1-03) |
-| A3 | Workflow events per scan | 35 (≤ 10 steps × ~3 + run + retries; architecture says ≈ 30) | M1-03 |
+| A2 | Helius credits per scan, averaged over wallet sizes | 150 (500 tx ≈ 80; 5k tx ≈ 570; 20k tx ≈ 2,220: measured formula, docs/evidence/helius-gtfa.md §5; live M1-03 scans: 104 tx = 50, 238 tx = 60, 494 tx = 80, 8,622 tx = 980). The size mix is heavier than assumed (§7), so the average may exceed 150; `SCAN_MAX_TRANSACTIONS` caps one scan at ≈ 2,230 | M0-03, M1-03 (formula and per-scan cost measured; real size mix needs launch traffic) |
+| A3 | Workflow events per scan | **23** budgeted, the 10-step ceiling (3 run events + 2 per step). **Measured: 9** for every live scan (3 steps: read, price, record; Local World event log, M1-03, 5 real wallets of 104 to 8,622 tx), plus 2 per retried step. Was 35. Vercel's billed count is unverified until the owner checks Vercel → Usage | M1-03 (measured locally) |
 | A4 | Live scans during development (5–15 Dec, 11 days) | 40/day ≈ 440 (tests replay fixtures and make no live calls) | — |
 | A5 | One-off spikes and fixture recording (M0-03/04/05, M2-08) | CoinGecko 20k calls, Helius 50k credits (M0-03 used ~5.8k; M0-04 used 427 CoinGecko credits + 3 Helius) | M0-03, M0-04 |
 | A6 | Judging window (15 Dec 23:59 → 22 Dec 12:00, 7 days): expected | 50 uncached scans/day (architecture launch load) = 350 | M4-08 metrics |
@@ -48,17 +48,18 @@ Every per-scan number here is an **estimate** until measured: calls per scan in 
 |---|---|---|---|---|---|
 | CoinGecko calls | 440 × 170 + 20k ≈ **95k** | 350 × 170 ≈ **60k** | 700 × 170 × 0.8 + 1k `/key` ≈ **96k** | ≈ **191k** | 38% of 500k |
 | Helius credits | 440 × 150 + 50k ≈ **116k** | 350 × 150 ≈ **53k** | 700 × 150 ≈ **105k** | ≈ **221k** | 22% of 1M |
-| Workflow events | 440 × 35 + 0.6k ≈ **16k** | 350 × 35 + 0.2k ≈ **12.5k** | 700 × 35 + 0.2k ≈ **24.7k** | ≈ **40.7k** | **81% of 50k** (Pro trigger) |
+| Workflow events | 440 × 23 + 0.6k ≈ **10.7k** | 350 × 23 + 0.2k ≈ **8.3k** | 700 × 23 + 0.2k ≈ **16.3k** | ≈ **27.0k** (≈ 11k at the measured 9/scan) | **54% of 50k** (Pro trigger at 80%) |
 | Neon CU-hours | 11 × 10 h × 0.25 ≈ **28** | ≈ **21** (12 h/day) | 7 × 24 h × 0.25 ≈ **42** | ≈ **70** | 70% of 100 |
 | Sentry events | < 300 | < 200 | < 500 | < 1k | well under quota |
 | **Dollars** | **$0** | **$0** | **$0–20** (Vercel Pro if events pass 40k) | **$0 expected, $69 max** | ceiling $69 |
 
-**Totals.** Development: **$0**. Judging window: **$0 expected; $20 worst case** (Workflow events push Hobby past
-80% only if every judging day hits the cap). Helius $49 only if gTFA is blocked on Free. The worst-case
+**Totals.** Development: **$0**. Judging window: **$0 expected; $20 worst case** (Vercel Pro, now unlikely: at the
+10-step ceiling for every scan and the cap hit every judging day, Workflow events reach 54% of Hobby, M1-03). Helius $49 only if gTFA is blocked on Free. The worst-case
 December spend is **$69**, equal to the approved ceiling.
 
-The binding limit is **Vercel Workflow events**, not CoinGecko: a capped judging week plus development
-gets close to the Hobby limit. CoinGecko and Helius stay below 35%.
+The tightest limit is now **Neon CU-hours** (70%), then **Vercel Workflow events** (54% worst case since M1-03
+measured 9 events per scan, budgeted at the 23-event step ceiling; it was 81% at the 35-event estimate). CoinGecko and
+Helius stay below 40%.
 
 ## After 31 Dec 2026
 

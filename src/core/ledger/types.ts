@@ -23,6 +23,10 @@ export type LegDirection = (typeof LEG_DIRECTIONS)[number];
 export const LEG_ROLES = ["trade", "fee", "tip", "rent", "platform_fee"] as const;
 export type LegRole = (typeof LEG_ROLES)[number];
 
+/** Where a scan's history read stands (M1-03): counting, reading pages, or finished. */
+export const READ_PHASES = ["preflight", "reading", "done"] as const;
+export type ReadPhase = (typeof READ_PHASES)[number];
+
 export interface Leg {
   /** Position of the leg within its event, from 0. */
   n: number;
