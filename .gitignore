@@ -29,7 +29,7 @@ dist/
 coverage/
 playwright-report/
 test-results/
-.vercel/
+.vercel
 *.tsbuildinfo
 next-env.d.ts
 .next-dev.pid

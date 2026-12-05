@@ -2,6 +2,7 @@
 # Fails if a secret-shaped literal or a forbidden file is tracked, staged, or in .dev-refs.md.
 # First link in the landing-checks chain (/start Phase 6, /start-milestone § 3d).
 # Never prints a matched value: only the file and line number.
+# Usage: ./scripts/check-no-secrets.sh [path ...]   (paths: gitignored files/dirs to scan as well)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -26,6 +27,11 @@ patterns=(
 )
 targets=$(git ls-files; git diff --cached --name-only --diff-filter=AM)
 [ -f .dev-refs.md ] && targets=$(printf '%s\n%s' "$targets" ".dev-refs.md")
+# Optional args: extra files or directories to scan even when gitignored (drafts in docs/outreach/x/).
+for extra in "$@"; do
+  [ -e "$extra" ] || { echo "check-no-secrets: no such path: $extra" >&2; exit 2; }
+  targets=$(printf '%s\n%s' "$targets" "$(find "$extra" -type f)")
+done
 targets=$(echo "$targets" | sort -u | grep -vE '^scripts/check-no-secrets\.sh$' || true)
 
 for p in "${patterns[@]}"; do
