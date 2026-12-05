@@ -1,0 +1,27 @@
+{
+  "covers": [
+    "SNDKx Xswbpc8UqU6e1j9QZEWCjBMjyvz4twqD7PCy6j2e7jj: ScaledUiAmount multiplier 1 -> 8 effective 2026-11-20T09:30:00Z",
+    "GOOGLx XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN: multiplier 1.0023772500603487 -> 1.0029181453141018 effective 2026-12-05T01:30:00Z",
+    "TSLAx XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB: multiplier never changed (1, timestamp 0)",
+    "UpdateMultiplier transactions (two instructions each) for SNDKx and GOOGLx",
+    "pool swaps before, during the pending window and after each change, matched to CoinGecko pool trades"
+  ],
+  "mints": [
+    { "address": "Xswbpc8UqU6e1j9QZEWCjBMjyvz4twqD7PCy6j2e7jj", "symbol": "SNDKx" },
+    { "address": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN", "symbol": "GOOGLx" },
+    { "address": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB", "symbol": "TSLAx" }
+  ],
+  "transactions": [
+    { "signature": "2Xv66vu8gbE3LnwouQqMhQkNRshQjzqxTzrZCTn6ym6rJcVAP2KZfZHaKvtdRvLdQeCrae4AdxJNEPvmf3UjGWxn", "file": "tx-sndkx-update-multiplier.json", "role": "SNDKx UpdateMultiplier: re-set 1 (timestamp 0), then schedule 8 at 1795167000" },
+    { "signature": "a4BPxHcLRHv2EERQnj4SML6zVcwtyoByeuDtBVX32J6xRj5WFnxxy5Y74kapsCrn4nkvzuVL3sMysomQfPfabE7", "file": "tx-sndkx-before.json", "role": "SNDKx/USDC swap before the update transaction (multiplier 1)" },
+    { "signature": "5ZBzPSjndPFA7hfX5tuDQPP6JRqVkwR1MT9YC9FhujyFMC5CP4TzEAp2orD6bBJbbEgqmcdGHU4kqorvKJbjARAV", "file": "tx-sndkx-pending.json", "role": "SNDKx/USDC swap after the update transaction, before the effective timestamp (multiplier 1, 8 pending)" },
+    { "signature": "45u1ksYb2Jb7urQp7LQvnfMMAzBa3DyyFA7kHNsexnBK3xSXAyTH7ijxn9FB89exU4YXLGT9RoawgBzgadzKeaZN", "file": "tx-sndkx-after.json", "role": "SNDKx/USDC swap 10 s after the effective timestamp (multiplier 8)" },
+    { "signature": "4V5J77ryn3JaK268E3idsKDQwbshwZBafW7zdoz7Lkn49KATXPSScKFRD2JQwc13K4QRXEdpejT8kJkhrarthNQE", "file": "tx-googlx-update-multiplier.json", "role": "GOOGLx UpdateMultiplier: re-set 1.0023772500603487, then schedule 1.0029181453141018 at 1796434200" },
+    { "signature": "UoU8hiW4E1bTPu4oSFMgt4zzjBmAhFU34Bwv2kGTsEVeuw2UCfRHkJc4dQcDUCAhetZjdrXyr3WkVPXsTLLDbSk", "file": "tx-googlx-before.json", "role": "GOOGLx/USDC swap before the effective timestamp (multiplier 1.0023772500603487)" },
+    { "signature": "1hueMBnLwM9kC4qct492M36sRMMWfgPU8BewjTBfAkLgt5v9XY1n4LrdtR7ogqPznoHMWyF2zkzvFKHdk1B2E8T", "file": "tx-googlx-after.json", "role": "GOOGLx/USDC swap after the effective timestamp (multiplier 1.0029181453141018)" }
+  ],
+  "balances": [
+    { "account": "BDH3aNUCD8WS11bVB8RPRFZ3UwV4B2eEuG2pJVyMswj4", "file": "balance-sndkx-pool-vault.json", "role": "live getTokenAccountBalance of the SNDKx/USDC pool's SNDKx vault (pool 8i7eHkYWCT6drxktZVSbJYHgbFjeYyz1q9mJRkvSokMQ): does a live read apply the multiplier?" },
+    { "account": "GqK2WruMaPQfrTXtBMvFiwFWFFRamiQSF5buB1Li2b87", "file": "balance-googlx-pool-vault.json", "role": "live getTokenAccountBalance of the GOOGLx/USDC pool's GOOGLx vault (pool GxgCVoHKS4yWz2DqYML2vgXDLVHCwGSy76MMjbKejnZk)" }
+  ]
+}
