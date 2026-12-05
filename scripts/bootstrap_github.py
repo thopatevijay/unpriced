@@ -126,22 +126,22 @@ def ensure_milestones(repo: str, dry: bool) -> dict[str, int]:
 
 
 def existing_issues(repo: str) -> dict[str, dict]:
-    """Open issues keyed by ticket id (the title prefix), so renaming a ticket's title updates its
-    issue instead of creating a duplicate. Closed issues are ignored for matching."""
-    out = sh(["gh", "issue", "list", "-R", repo, "--state", "open", "--limit", "300",
+    """Issues keyed by ticket id (the title prefix), open AND closed, so a re-sync never recreates a
+    closed ticket. The committed issue map wins when several issues share an id (e.g. a closed
+    duplicate); otherwise an open issue wins over a closed one."""
+    out = sh(["gh", "issue", "list", "-R", repo, "--state", "all", "--limit", "500",
               "--json", "number,title,state"])
     rows = json.loads(out or "[]")
+    mapped: dict[str, int] = json.loads(MAP.read_text()) if MAP.exists() else {}
+    by_num = {i["number"]: i for i in rows}
     have: dict[str, dict] = {}
-    for i in rows:
+    for tid, num in mapped.items():
+        if num in by_num:
+            have[tid] = by_num[num]
+    for i in sorted(rows, key=lambda r: r["state"] != "OPEN"):
         m = re.match(r"^([A-Z0-9]+-[A-Z0-9]+)\b", i["title"])
         if m:
             have.setdefault(m.group(1), i)
-    # Fallback for titles without an id prefix (e.g. BL-01): the committed issue map.
-    by_num = {i["number"]: i for i in rows}
-    if MAP.exists():
-        for tid, num in json.loads(MAP.read_text()).items():
-            if tid not in have and num in by_num:
-                have[tid] = by_num[num]
     return have
 
 
