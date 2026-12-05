@@ -1,13 +1,17 @@
-// Sentry for the browser. The DSN is a public, send-only identifier (not a secret): next.config.ts
-// copies SENTRY_DSN into NEXT_PUBLIC_SENTRY_DSN at build time. No DSN at build (Preview) → disabled.
-// No Session Replay (privacy: no PII is collected).
-import * as Sentry from "@sentry/nextjs";
+// Browser instrumentation. Runs before hydration on every page, so it stays small: the start page's
+// LCP budget (1.5 s, Lighthouse mobile) counts every script byte fetched before the hero paints.
 import { initBotId } from "botid/client/core";
-import { sentryOptions } from "@/adapters/logging/sentry";
+import { startDeferredSentry, type SentryBrowser } from "./app/lib/deferred-sentry";
 
-// Vercel BotID (ADR 0009): attaches the challenge to the one route the server checks.
+// Vercel BotID (ADR 0009): attaches the challenge to the one route the server checks. Kept eager: it is
+// ~6 KB and only patches fetch; the challenge itself is fetched when a protected request is made.
 initBotId({ protect: [{ path: "/api/scans", method: "POST" }] });
 
-Sentry.init(sentryOptions(process.env.NEXT_PUBLIC_SENTRY_DSN || undefined, process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT ?? "development"));
+// Sentry for the browser (~110 KB gzip) loads after the page has loaded, in its own chunk. Errors
+// thrown before then are buffered and reported once it is up. No DSN at build (Preview) → disabled.
+const loadSentry = (): Promise<SentryBrowser> => import("./app/lib/sentry-browser");
+const sentry = startDeferredSentry(loadSentry);
 
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
+export function onRouterTransitionStart(...args: Parameters<SentryBrowser["captureRouterTransitionStart"]>): void {
+  sentry.routerTransitionStart(...args);
+}
