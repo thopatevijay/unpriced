@@ -47,6 +47,7 @@ Modules are bounded contexts in `src/core` (pure; no framework, SDK or I/O impor
 
   **Invariant:** the legs net exactly to the wallet's observed balance deltas for the transaction.
 - **Leg**: `mint`, `raw_amount` (u64 as string), `decimals`, `direction`, `ui_multiplier` (Token-2022 scaled amount, or null).
+  - **Invariant:** pricing uses the unscaled amount (`raw_amount / 10^decimals`). CoinGecko onchain trades quote ScaledUiAmount tokens per unscaled unit, so the multiplier is display-only (share count) and never enters a price (M0-05, `docs/evidence/token2022-scaled-ui-amount.md` §4).
 - **PriceAssignment**: one per leg. `usd_unit_price`, `tier`, `receipt_id`, `reason` (for needs-review).
   - **Invariant:** every tier except `needs_review` has a receipt.
 - **Receipt**: endpoint path and parameters (never a key), `fetched_at`, response hash, pool, DEX, block, candle time, liquidity. Links to public GeckoTerminal and CoinGecko pages.

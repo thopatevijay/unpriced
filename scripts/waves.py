@@ -19,6 +19,7 @@ Decides, deterministically and before any worker starts:
 
 Membership and open/closed state come from GitHub (`gh`, which must run OUTSIDE the Bash sandbox).
 No GitHub, no plan: exit 2. Gate tickets (label `gate`) are never spawned; the owner runs /gate.
+Tracking issues (`BL-*`, or labelled only `meta`) are not tickets and are left out of the plan.
 
 Usage:
     python3 scripts/waves.py M1        # or a bare digit: 1
@@ -92,12 +93,19 @@ def failing_prereqs() -> tuple[dict[str, dict], str | None]:
     script = Path("scripts/check-prereqs.py")
     if not script.exists() or not (PLAN / "prereqs.json").exists():
         return {}, "no prerequisites inventory yet (ticket M0-00): holds not evaluated"
-    code, out = sh([sys.executable, str(script), "--json"])
+    # check-prereqs exits 1 whenever a required item is missing, which is exactly when holds
+    # matter, so read stdout whatever the exit code; only unparseable stdout is a failure.
+    r = subprocess.run([sys.executable, str(script), "--json"], capture_output=True, text=True)
     try:
-        rows = json.loads(out)
+        rows = json.loads(r.stdout)
     except json.JSONDecodeError:
-        return {}, f"check-prereqs.py failed: {out[:200]}"
+        return {}, f"check-prereqs.py failed: {(r.stderr or r.stdout).strip()[:200]}"
     return {r["id"]: r for r in rows if not r["ok"] and r.get("required", True)}, None
+
+
+def is_tracking_issue(tid: str, labels: list[str]) -> bool:
+    """BL-* and meta-only issues (the backlog) are tracking issues, never worker tickets."""
+    return tid.startswith("BL-") or set(labels) == {"meta"}
 
 
 def resolve_milestone(requested: str, titles: list[str]) -> str:
@@ -168,8 +176,10 @@ def main() -> None:
             if i["state"] == "OPEN":
                 unmapped.append(f"#{i['number']} {i['title']}")
             continue
-        meta = plan.get(tid, {})
         labels = [l["name"] for l in i["labels"]]
+        if is_tracking_issue(tid, labels):
+            continue
+        meta = plan.get(tid, {})
         res = list(meta.get("resources", []))
         if "frontend" in labels and "UI" not in res:
             res.append("UI")

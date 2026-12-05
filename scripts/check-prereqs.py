@@ -8,8 +8,8 @@ Each entry:
      "required": true}
 
 `verify` runs in bash with the project's .env loaded into the environment (never read or printed
-by this script); its stdout and stderr are discarded, so a verify command can never leak a value.
-Only its exit code matters. Entries without `verify` (decisions, purchases) are checked against
+by this script; a linked worktree, which has no .env, uses the main worktree's); its stdout and
+stderr are discarded, so a verify command can never leak a value. Only its exit code matters. Entries without `verify` (decisions, purchases) are checked against
 `"status": "done"` in the JSON instead.
 
 Usage:
@@ -50,12 +50,28 @@ def ticket_needs(tid: str) -> list[str]:
     sys.exit(2)
 
 
+def env_file() -> Path:
+    """The project's .env: this checkout's, else the main worktree's.
+
+    .env is gitignored, so a linked worktree (`.claude/worktrees/*`) has none and every
+    .env-backed verify would report a false MISSING. The main worktree is the first entry of
+    `git worktree list --porcelain`. The file is only sourced by the verify shell, never read here.
+    """
+    local = ROOT / ".env"
+    if local.exists():
+        return local
+    out = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=ROOT,
+                         capture_output=True, text=True).stdout
+    first = next((l[len("worktree "):] for l in out.splitlines() if l.startswith("worktree ")), "")
+    return Path(first) / ".env" if first else local
+
+
 def check(entry: dict) -> bool:
     cmd = entry.get("verify")
     if not cmd:
         return entry.get("status") == "done"
-    env_file = ROOT / ".env"
-    loader = f"set -a; . '{env_file}'; set +a; " if env_file.exists() else ""
+    env = env_file()
+    loader = f"set -a; . '{env}'; set +a; " if env.exists() else ""
     r = subprocess.run(["bash", "-c", f"{loader}{cmd}"], cwd=ROOT,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
     return r.returncode == 0
