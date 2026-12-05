@@ -1,0 +1,5 @@
+/* App stylesheet entry: Tailwind, the design tokens (docs/design/README.md) and the Tailwind theme
+   that maps utilities to those tokens. Components use token-backed utilities, never raw colours. */
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./theme.css";

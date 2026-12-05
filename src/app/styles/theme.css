@@ -1,0 +1,120 @@
+/*
+ * Tailwind v4 theme mapping (M1-04). Import AFTER tokens.css and AFTER `@import "tailwindcss"`
+ * (globals.css owns the imports). Every value points at a token in tokens.css, so dark mode is
+ * just data-theme="dark" on <html>: no `dark:` variants for colour.
+ *
+ * The default Tailwind palette is cleared so only token colours exist (`bg-red-500` will not
+ * compile). Utilities a builder uses: bg-page, bg-surface, text-ink, text-ink-muted,
+ * text-tier-own-fill + bg-tier-own-fill-bg + border-tier-own-fill-line, bg-warning-bg, etc.
+ */
+
+@theme {
+  --color-*: initial;
+}
+
+@theme inline {
+  /* Surfaces and ink */
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-link: var(--link);
+  --color-focus: var(--focus-ring);
+  --color-scrim: var(--scrim);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  /* Actions */
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-secondary: var(--secondary-bg);
+
+  /* Evidence tiers: text-tier-<tier>, bg-tier-<tier>-bg, border-tier-<tier>-line */
+  --color-tier-own-fill: var(--tier-own-fill-fg);
+  --color-tier-own-fill-bg: var(--tier-own-fill-bg);
+  --color-tier-own-fill-line: var(--tier-own-fill-line);
+  --color-tier-own-fill-candle-ref: var(--tier-own-fill-candle-ref-fg);
+  --color-tier-own-fill-candle-ref-bg: var(--tier-own-fill-candle-ref-bg);
+  --color-tier-own-fill-candle-ref-line: var(--tier-own-fill-candle-ref-line);
+  --color-tier-implied-fill: var(--tier-implied-fill-fg);
+  --color-tier-implied-fill-bg: var(--tier-implied-fill-bg);
+  --color-tier-implied-fill-line: var(--tier-implied-fill-line);
+  --color-tier-same-block: var(--tier-same-block-fg);
+  --color-tier-same-block-bg: var(--tier-same-block-bg);
+  --color-tier-same-block-line: var(--tier-same-block-line);
+  --color-tier-candle: var(--tier-candle-fg);
+  --color-tier-candle-bg: var(--tier-candle-bg);
+  --color-tier-candle-line: var(--tier-candle-line);
+  --color-tier-inactive-source: var(--tier-inactive-source-fg);
+  --color-tier-inactive-source-bg: var(--tier-inactive-source-bg);
+  --color-tier-inactive-source-line: var(--tier-inactive-source-line);
+  --color-tier-needs-review: var(--tier-needs-review-fg);
+  --color-tier-needs-review-bg: var(--tier-needs-review-bg);
+  --color-tier-needs-review-line: var(--tier-needs-review-line);
+
+  /* Status */
+  --color-success: var(--success-fg);
+  --color-success-bg: var(--success-bg);
+  --color-success-line: var(--success-border);
+  --color-warning: var(--warning-fg);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-line: var(--warning-border);
+  --color-error: var(--error-fg);
+  --color-error-bg: var(--error-bg);
+  --color-error-line: var(--error-border);
+  --color-info-bg: var(--info-bg);
+  --color-info-line: var(--info-border);
+
+  /* Type: font-sans (body), font-serif (display headings, printed record), font-mono (addresses) */
+  --font-sans: var(--face-body);
+  --font-serif: var(--face-display);
+  --font-mono: var(--face-code);
+  --text-xs: var(--type-xs);
+  --text-xs--line-height: var(--type-xs-lh);
+  --text-sm: var(--type-sm);
+  --text-sm--line-height: var(--type-sm-lh);
+  --text-base: var(--type-base);
+  --text-base--line-height: var(--type-base-lh);
+  --text-lg: var(--type-lg);
+  --text-lg--line-height: var(--type-lg-lh);
+  --text-xl: var(--type-xl);
+  --text-xl--line-height: var(--type-xl-lh);
+  --text-2xl: var(--type-2xl);
+  --text-2xl--line-height: var(--type-2xl-lh);
+  --text-3xl: var(--type-3xl);
+  --text-3xl--line-height: var(--type-3xl-lh);
+  --font-weight-normal: var(--weight-regular);
+  --font-weight-medium: var(--weight-medium);
+  --font-weight-semibold: var(--weight-semibold);
+  --font-weight-bold: var(--weight-bold);
+
+  /* Space: p-4 = 1rem, as in Tailwind's default; plus named sizes */
+  --spacing: var(--space-unit);
+  --spacing-target: var(--target-min);
+  --spacing-target-dense: var(--target-dense);
+  --container-content: var(--content-max);
+  --container-drawer: var(--drawer-width);
+  --container-measure: var(--measure);
+
+  /* Corners: rounded-xs (tier tag), rounded-sm (button, input), rounded-md (banner, table),
+     rounded-lg (drawer, panels), rounded-full (progress bar) */
+  --radius-xs: var(--corner-xs);
+  --radius-sm: var(--corner-sm);
+  --radius-md: var(--corner-md);
+  --radius-lg: var(--corner-lg);
+  --radius-full: var(--corner-pill);
+
+  /* Elevation */
+  --shadow-1: var(--elevation-1);
+  --shadow-2: var(--elevation-2);
+  --shadow-drawer: var(--elevation-3);
+
+  /* Motion: duration-* utilities use the token values below via arbitrary values,
+     e.g. duration-(--motion-base) ease-standard */
+  --ease-standard: var(--motion-ease);
+  --ease-exit: var(--motion-ease-exit);
+}

@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unpriced design specimen</title>
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search).get('theme');
+    var t = p === 'light' || p === 'dark' ? p : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<link rel="stylesheet" href="../../src/app/styles/tokens.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font: var(--weight-regular) var(--type-base)/var(--type-base-lh) var(--face-body);
+    font-variant-numeric: tabular-nums;
+  }
+  a { color: var(--link); text-underline-offset: 0.15em; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  code, .mono { font-family: var(--face-code); font-size: 0.9em; }
+  h1, h2, h3, h4 { margin: 0; }
+  p { margin: 0; }
+  .wrap { max-width: var(--content-max); margin-inline: auto; padding-inline: var(--space-4); }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-20 { width: 20px; height: 20px; }
+
+  /* Site header and footer */
+  .site-head { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .site-head .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-6); min-height: 56px; padding-block: var(--space-2); }
+  .wordmark { font-family: var(--face-display); font-size: var(--type-lg); font-weight: var(--weight-bold); color: var(--ink); text-decoration: none; }
+  .theme-nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-1); }
+  .theme-nav a { display: inline-flex; align-items: center; min-height: var(--target-min); padding-inline: var(--space-3); border-radius: var(--corner-sm); }
+  .site-foot { border-top: 1px solid var(--line); margin-top: var(--space-16); background: var(--surface); }
+  .site-foot .wrap { padding-block: var(--space-6); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); font-size: var(--type-sm); line-height: var(--type-sm-lh); color: var(--ink-muted); }
+  .site-foot a { display: inline-flex; align-items: center; min-height: var(--target-min); }
+
+  /* Page structure */
+  main { padding-block: var(--space-8) 0; }
+  .page-title { font-family: var(--face-display); font-size: var(--type-2xl); line-height: var(--type-2xl-lh); font-weight: var(--weight-bold); letter-spacing: -0.01em; }
+  .lede { margin-top: var(--space-3); max-width: var(--measure); color: var(--ink); }
+  .note { margin-top: var(--space-3); max-width: var(--measure); color: var(--ink-muted); font-size: var(--type-sm); line-height: var(--type-sm-lh); }
+  .toc { margin-top: var(--space-6); }
+  .toc ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--type-sm); }
+  .toc a { display: inline-flex; align-items: center; min-height: var(--target-min); }
+  section.block { margin-top: var(--space-12); }
+  section.block > h2 { font-size: var(--type-xl); line-height: var(--type-xl-lh); font-weight: var(--weight-semibold); padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); }
+  h3 { font-size: var(--type-lg); line-height: var(--type-lg-lh); font-weight: var(--weight-semibold); margin-top: var(--space-6); }
+  h4 { font-size: var(--type-base); line-height: var(--type-base-lh); font-weight: var(--weight-semibold); }
+  .block > p, .block > .stack > p { margin-top: var(--space-3); max-width: var(--measure); }
+  .sample { margin-top: var(--space-3); padding-left: var(--space-3); border-left: 3px solid var(--line-strong); font-size: var(--type-sm); line-height: var(--type-sm-lh); color: var(--ink-muted); max-width: var(--measure); }
+  .grid { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+  @media (min-width: 48rem) { .wrap { padding-inline: var(--space-8); } .page-title { font-size: var(--type-3xl); line-height: var(--type-3xl-lh); } .grid-2 { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 64rem) { .wrap { padding-inline: var(--space-12); } .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+
+  /* Type samples */
+  .type-row { display: grid; gap: var(--space-1); padding-block: var(--space-3); border-bottom: 1px solid var(--line); }
+  .type-row > span { overflow-wrap: anywhere; min-width: 0; }
+  .type-row .meta { font-size: var(--type-sm); line-height: var(--type-sm-lh); color: var(--ink-muted); }
+  .t-3xl { font-family: var(--face-display); font-size: var(--type-3xl); line-height: var(--type-3xl-lh); font-weight: var(--weight-bold); }
+  .t-2xl { font-family: var(--face-display); font-size: var(--type-2xl); line-height: var(--type-2xl-lh); font-weight: var(--weight-bold); }
+  .t-xl { font-size: var(--type-xl); line-height: var(--type-xl-lh); font-weight: var(--weight-semibold); }
+  .t-lg { font-size: var(--type-lg); line-height: var(--type-lg-lh); font-weight: var(--weight-semibold); }
+  .t-sm { font-size: var(--type-sm); line-height: var(--type-sm-lh); }
+  .t-xs { font-size: var(--type-xs); line-height: var(--type-xs-lh); }
+  @media (max-width: 47.99rem) { .t-3xl { font-size: var(--type-2xl); line-height: var(--type-2xl-lh); } }
+
+  /* Swatches */
+  .swatches { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  .swatches li { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: var(--space-3); align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--corner-md); padding: var(--space-2); }
+  .chip { grid-row: span 2; width: 40px; height: 40px; border-radius: var(--corner-sm); border: 1px solid var(--line-strong); }
+  .swatches code { font-size: var(--type-sm); overflow-wrap: anywhere; }
+  .swatches .hex { font-family: var(--face-code); font-size: var(--type-sm); color: var(--ink-muted); }
+
+  /* Tier badge: the evidence tag */
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 6px;
+    border: 1px solid var(--b-line); border-radius: var(--corner-xs);
+    background: var(--b-bg); color: var(--b-fg);
+    font-size: var(--type-sm); line-height: var(--type-sm-lh); font-weight: var(--weight-semibold); white-space: nowrap;
+  }
+  .t-own-fill { --b-fg: var(--tier-own-fill-fg); --b-bg: var(--tier-own-fill-bg); --b-line: var(--tier-own-fill-line); }
+  .t-own-fill-candle-ref { --b-fg: var(--tier-own-fill-candle-ref-fg); --b-bg: var(--tier-own-fill-candle-ref-bg); --b-line: var(--tier-own-fill-candle-ref-line); }
+  .t-implied-fill { --b-fg: var(--tier-implied-fill-fg); --b-bg: var(--tier-implied-fill-bg); --b-line: var(--tier-implied-fill-line); }
+  .t-same-block { --b-fg: var(--tier-same-block-fg); --b-bg: var(--tier-same-block-bg); --b-line: var(--tier-same-block-line); }
+  .t-candle { --b-fg: var(--tier-candle-fg); --b-bg: var(--tier-candle-bg); --b-line: var(--tier-candle-line); }
+  .t-inactive-source { --b-fg: var(--tier-inactive-source-fg); --b-bg: var(--tier-inactive-source-bg); --b-line: var(--tier-inactive-source-line); }
+  .t-needs-review { --b-fg: var(--tier-needs-review-fg); --b-bg: var(--tier-needs-review-bg); --b-line: var(--tier-needs-review-line); }
+  .tier-list { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--corner-md); }
+  .tier-list li { display: grid; gap: var(--space-2); padding: var(--space-4); border-bottom: 1px solid var(--line); }
+  .tier-list li:last-child { border-bottom: 0; }
+  .tier-list .id { font-family: var(--face-code); font-size: var(--type-sm); color: var(--ink-muted); }
+  .tier-list p { max-width: var(--measure); }
+  .tier-list li > div:first-child { display: grid; gap: var(--space-1); justify-items: start; }
+  @media (min-width: 48rem) { .tier-list li { grid-template-columns: 15rem 1fr; align-items: start; column-gap: var(--space-6); } }
+  .reason { display: inline-flex; align-items: center; gap: 6px; color: var(--tier-needs-review-fg); font-weight: var(--weight-semibold); font-size: var(--type-sm); }
+
+  /* Banners and panels */
+  .banner { display: grid; grid-template-columns: 20px 1fr; gap: var(--space-1) var(--space-3); padding: var(--space-4); border: 1px solid; border-left-width: 4px; border-radius: var(--corner-md); margin-top: var(--space-3); max-width: 52rem; }
+  .banner .icon { grid-row: span 2; margin-top: 2px; }
+  .banner h4 { font-size: var(--type-base); }
+  .banner p { grid-column: 2; color: var(--ink); max-width: var(--measure); }
+  .b-success { background: var(--success-bg); border-color: var(--success-border); }
+  .b-success h4, .b-success .icon { color: var(--success-fg); }
+  .b-warning { background: var(--warning-bg); border-color: var(--warning-border); }
+  .b-warning h4, .b-warning .icon { color: var(--warning-fg); }
+  .b-error { background: var(--error-bg); border-color: var(--error-border); }
+  .b-error h4, .b-error .icon { color: var(--error-fg); }
+  .panel-info { background: var(--info-bg); border: 1px solid var(--info-border); border-radius: var(--corner-md); padding: var(--space-4); margin-top: var(--space-3); max-width: 52rem; }
+  .panel-info ul { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .chip-btn { display: inline-flex; align-items: center; gap: 6px; min-height: var(--target-min); padding: 0 var(--space-3); border: 1px solid var(--tier-needs-review-line); border-radius: var(--corner-sm); background: var(--surface); color: var(--tier-needs-review-fg); font: inherit; font-size: var(--type-sm); font-weight: var(--weight-semibold); cursor: pointer; }
+  .chip-btn .n { color: var(--ink); font-weight: var(--weight-regular); }
+
+  /* Progress */
+  .progress { background: var(--surface); border: 1px solid var(--line); border-radius: var(--corner-md); padding: var(--space-4); margin-top: var(--space-3); max-width: 52rem; display: grid; gap: var(--space-2); }
+  .state-line { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-semibold); }
+  .counter { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--type-sm); line-height: var(--type-sm-lh); }
+  .bar { height: 8px; background: var(--surface-sunken); border: 1px solid var(--line-strong); border-radius: var(--corner-pill); overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--primary); transition: width var(--motion-slow) var(--motion-ease); }
+  .muted { color: var(--ink-muted); }
+
+  /* Buttons and inputs */
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-top: var(--space-3); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-5); border-radius: var(--corner-sm); border: 1px solid transparent; font: inherit; font-weight: var(--weight-semibold); cursor: pointer; text-decoration: none; transition: background-color var(--motion-fast) var(--motion-ease); }
+  .btn-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-secondary { background: var(--secondary-bg); color: var(--ink); border-color: var(--line-strong); }
+  .btn-secondary:hover { background: var(--surface-sunken); }
+  .btn-quiet { background: transparent; color: var(--link); text-decoration: underline; text-underline-offset: 0.15em; padding-inline: var(--space-2); }
+  .btn:disabled { background: var(--surface-sunken); color: var(--ink-muted); border-color: var(--line); cursor: not-allowed; }
+  .field { display: grid; gap: var(--space-1); margin-top: var(--space-4); max-width: 36rem; }
+  .field label { font-weight: var(--weight-semibold); }
+  .field .help { font-size: var(--type-sm); line-height: var(--type-sm-lh); color: var(--ink-muted); }
+  .field .err { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--type-sm); line-height: var(--type-sm-lh); color: var(--error-fg); font-weight: var(--weight-semibold); }
+  .field .err .icon { margin-top: 3px; }
+  .input, .select { width: 100%; min-height: var(--target-min); padding: var(--space-2) var(--space-3); border: 1px solid var(--line-strong); border-radius: var(--corner-sm); background: var(--surface); color: var(--ink); font: inherit; }
+  .input.mono { font-family: var(--face-code); font-size: var(--type-sm); }
+  .input[aria-invalid="true"] { border-color: var(--error-border); border-width: 2px; }
+  .fx { display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-sm); line-height: var(--type-sm-lh); color: var(--ink-muted); }
+  .fx a { display: inline-flex; align-items: center; min-height: var(--target-min); }
+  .drop { margin-top: var(--space-4); max-width: 36rem; border: 1px dashed var(--line-strong); border-radius: var(--corner-md); padding: var(--space-4); background: var(--surface); display: grid; gap: var(--space-2); }
+
+  /* Fix list */
+  .table-wrap { margin-top: var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--corner-md); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--type-sm); line-height: var(--type-sm-lh); }
+  caption { text-align: left; padding: var(--space-3) var(--space-4); font-weight: var(--weight-semibold); font-size: var(--type-base); }
+  th, td { padding: var(--space-2) var(--space-3); border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  th { font-weight: var(--weight-semibold); color: var(--ink-muted); background: var(--surface); }
+  td.num, th.num { text-align: right; }
+  td.num { font-weight: var(--weight-semibold); white-space: nowrap; }
+  .tok { display: grid; min-width: 0; }
+  .tok .name { font-weight: var(--weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12rem; }
+  .tok .addr { font-family: var(--face-code); font-size: var(--type-xs); line-height: var(--type-xs-lh); color: var(--ink-muted); }
+  .when { display: block; color: var(--ink-muted); }
+  .btn-dense { min-height: var(--target-dense); padding: 0 var(--space-3); font-size: var(--type-sm); }
+  .fix-table { display: none; }
+  .fix-cards { list-style: none; margin: 0; padding: 0; }
+  .fix-cards li { padding: var(--space-4); border-top: 1px solid var(--line); display: grid; gap: var(--space-2); }
+  .fix-cards li:first-child { border-top: 0; }
+  .fix-cards .top { display: flex; justify-content: space-between; gap: var(--space-3); align-items: baseline; }
+  .fix-cards .val { font-weight: var(--weight-semibold); white-space: nowrap; }
+  .fix-cards .btn { justify-self: start; }
+  .cards-head { padding: var(--space-3) var(--space-4); font-weight: var(--weight-semibold); border-bottom: 1px solid var(--line); }
+  @media (min-width: 48rem) { .fix-table { display: block; } .fix-cards-wrap { display: none; } }
+
+  /* Receipt drawer shell */
+  .drawer-stage { margin-top: var(--space-4); max-width: var(--drawer-width); }
+  .perf { height: 8px; background: var(--surface); -webkit-mask: radial-gradient(circle at 6px 0, transparent 3.5px, #000 4px) 0 0 / 12px 8px repeat-x; mask: radial-gradient(circle at 6px 0, transparent 3.5px, #000 4px) 0 0 / 12px 8px repeat-x; }
+  .drawer { background: var(--surface); box-shadow: var(--elevation-2); border-radius: 0 0 var(--corner-lg) var(--corner-lg); }
+  .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-5) var(--space-4); border-bottom: 1px solid var(--line); }
+  .drawer-head h3 { margin: 0; font-family: var(--face-display); font-size: var(--type-xl); line-height: var(--type-xl-lh); }
+  .drawer-head .sub { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-1); }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: var(--target-min); height: var(--target-min); border-radius: var(--corner-sm); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); cursor: pointer; flex: none; }
+  .drawer-body { padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-5); }
+  .drawer-body section { display: grid; gap: var(--space-2); }
+  .headline { font-size: var(--type-lg); line-height: var(--type-lg-lh); font-weight: var(--weight-semibold); }
+  dl.items { margin: 0; display: grid; grid-template-columns: minmax(7rem, auto) 1fr; gap: var(--space-1) var(--space-4); font-size: var(--type-sm); line-height: var(--type-sm-lh); }
+  dl.items dt { color: var(--ink-muted); }
+  dl.items dd { margin: 0; min-width: 0; overflow-wrap: anywhere; text-align: right; }
+  dl.items dd.left { text-align: left; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding-top: var(--space-2); border-top: 3px double var(--ink); }
+  .total .v { font-size: var(--type-xl); line-height: var(--type-xl-lh); font-weight: var(--weight-bold); }
+  .links { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .links a, .links span { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); }
+  .drawer-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--line); background: var(--surface); border-radius: 0 0 var(--corner-lg) var(--corner-lg); font-size: var(--type-sm); line-height: var(--type-sm-lh); color: var(--ink-muted); }
+  .explain { background: var(--surface-sunken); border-radius: var(--corner-sm); padding: var(--space-3); font-size: var(--type-sm); line-height: var(--type-sm-lh); display: grid; gap: var(--space-2); justify-items: start; }
+
+  /* Long strings */
+  .long { margin-top: var(--space-4); display: grid; gap: var(--space-3); max-width: 36rem; }
+  .long > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--corner-md); padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-1); min-width: 0; }
+  .ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .anywhere { overflow-wrap: anywhere; }
+  .addr-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .scripts { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+  .scripts p { font-size: var(--type-lg); line-height: 1.75; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-own-fill" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-own-fill-candle-ref" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.25"/><path d="M8 2.75a5.25 5.25 0 0 0 0 10.5z" fill="currentColor"/></symbol>
+    <symbol id="i-implied-fill" viewBox="0 0 16 16"><path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13"/></symbol>
+    <symbol id="i-same-block" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M2.5 8h11M8 2.5v11"/></symbol>
+    <symbol id="i-candle" viewBox="0 0 16 16"><path d="M8 1.5v3M8 11.5v3"/><rect x="5.25" y="4.5" width="5.5" height="7" rx="0.75" fill="currentColor"/></symbol>
+    <symbol id="i-inactive-source" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75"/><path d="M8 4.75V8l2.25 1.5"/></symbol>
+    <symbol id="i-needs-review" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75" stroke-dasharray="2.4 1.6"/><path d="M6.5 6.4a1.6 1.6 0 1 1 2.2 1.5c-.45.2-.7.55-.7 1v.35"/><circle cx="8" cy="11.1" r=".55" fill="currentColor"/></symbol>
+    <symbol id="i-reason-multi-asset" viewBox="0 0 16 16"><circle cx="5.5" cy="6" r="3"/><circle cx="10.5" cy="6" r="3"/><circle cx="8" cy="10.5" r="3"/></symbol>
+    <symbol id="i-reason-scaled-token" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M5.75 5.75l4.5 4.5M10.25 5.75l-4.5 4.5"/></symbol>
+    <symbol id="i-reason-budget" viewBox="0 0 16 16"><path d="M2.5 11.5a5.5 5.5 0 1 1 11 0"/><path d="M8 11.5l4-3"/></symbol>
+    <symbol id="i-reason-no-market" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.75"/><path d="M4 12L12 4"/></symbol>
+    <symbol id="i-reason-history-gap" viewBox="0 0 16 16"><path d="M1.5 8h4.5M10 8h4.5M6.5 5l-1 6M10.5 5l-1 6"/></symbol>
+    <symbol id="i-status-success" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.25 8.25l1.9 1.9 3.6-3.9"/></symbol>
+    <symbol id="i-status-warning" viewBox="0 0 16 16"><path d="M8 1.75l6.5 11.5h-13z"/><path d="M8 6v3.25"/><circle cx="8" cy="11.25" r=".55" fill="currentColor"/></symbol>
+    <symbol id="i-status-cut" viewBox="0 0 16 16"><path d="M1.5 8h8.5M12.5 3.5v9"/><path d="M7.5 5.5L10 8l-2.5 2.5"/></symbol>
+    <symbol id="i-status-error" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M5.75 5.75l4.5 4.5M10.25 5.75l-4.5 4.5"/></symbol>
+    <symbol id="i-state-reading" viewBox="0 0 16 16"><rect x="3" y="1.75" width="10" height="12.5" rx="1"/><path d="M5.5 5h5M5.5 8h5M5.5 11h3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></symbol>
+    <symbol id="i-external" viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5L7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></symbol>
+    <symbol id="i-device" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1"/><path d="M5.5 13.5h5M8 11v2.5"/></symbol>
+  </defs>
+</svg>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="wordmark" href="#main">Unpriced</a>
+    <nav class="theme-nav" aria-label="Theme">
+      <ul>
+        <li><a href="?theme=light">Light theme</a></li>
+        <li><a href="?theme=dark">Dark theme</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <h1 class="page-title">Design specimen</h1>
+  <p class="lede">Every token and shared component of the Unpriced design system on one static page, so it can be screenshotted and reviewed before any product screen exists.</p>
+  <p class="note">This is not a product route. It loads only <code>src/app/styles/tokens.css</code>. Numbers marked "Sample values for layout" are placeholders; numbers from recorded data name their fixture file.</p>
+
+  <nav class="toc" aria-label="Sections">
+    <ul>
+      <li><a href="#type">Type</a></li>
+      <li><a href="#colour">Colour</a></li>
+      <li><a href="#tiers">Evidence tiers</a></li>
+      <li><a href="#coverage">Coverage</a></li>
+      <li><a href="#progress">Scan progress</a></li>
+      <li><a href="#controls">Buttons and inputs</a></li>
+      <li><a href="#fixlist">Fix list row</a></li>
+      <li><a href="#receipt">Receipt drawer</a></li>
+      <li><a href="#long">Long strings</a></li>
+    </ul>
+  </nav>
+
+  <section class="block" id="type" aria-labelledby="type-h">
+    <h2 id="type-h">Type</h2>
+    <div class="type-row"><span class="meta">Page title: display serif, 3xl (2xl below 768 px)</span><span class="t-3xl">Prices for the Solana trades your tax tool can't price</span></div>
+    <div class="type-row"><span class="meta">Record title: display serif, 2xl</span><span class="t-2xl">Market record</span></div>
+    <div class="type-row"><span class="meta">Section heading: sans semibold, xl</span><span class="t-xl">Events that need a price</span></div>
+    <div class="type-row"><span class="meta">Sub-heading: sans semibold, lg</span><span class="t-lg">Your transaction</span></div>
+    <div class="type-row"><span class="meta">Body: sans, base, at most 68 characters a line</span><span>Every price links to its receipt: your own transaction, the CoinGecko record it was matched to, and the public pages where anyone can check it.</span></div>
+    <div class="type-row"><span class="meta">Table and secondary text: sans, sm</span><span class="t-sm">Sold 7.8M tokens for 0.5543 SOL</span></div>
+    <div class="type-row"><span class="meta">Badge counts only: sans, xs</span><span class="t-xs">12</span></div>
+    <div class="type-row"><span class="meta">Addresses, IDs and hashes: monospace</span><span class="mono">5EAsWQNYjJNfFxUeCqtBXw5muLhWAup8JYfBeV3Lpump</span></div>
+
+    <h3>Scripts</h3>
+    <div class="scripts">
+      <p lang="hi">हर ट्रेड की सटीक, स्रोत-सहित कीमत</p>
+      <p lang="pt-BR">Preço exato e com fonte para cada negociação</p>
+      <p>Nguyễn, Łódź, São Paulo, Ærøskøbing, Şanlıurfa, Ðakovo</p>
+    </div>
+
+    <h3>Number formats</h3>
+    <ul>
+      <li><span lang="en-IN">₹1,23,456.78</span> (en-IN grouping)</li>
+      <li><span lang="pt-BR">R$&nbsp;1.234,56</span> (pt-BR)</li>
+      <li><span lang="de-DE">1.234,56&nbsp;€</span> (de-DE)</li>
+      <li>$0.000003964 per token (four significant digits for unit prices)</li>
+    </ul>
+    <p class="sample">Sample values for layout, except $0.000003964, which is the unit price in <code>tests/fixtures/coingecko/wallet-trades/pump-trader-recent.json</code> (first row).</p>
+  </section>
+
+  <section class="block" id="colour" aria-labelledby="colour-h">
+    <h2 id="colour-h">Colour</h2>
+    <p>Swatches show the active theme. Hex values are read from the page. Use the theme links in the header to switch.</p>
+    <h3>Surfaces, ink and actions</h3>
+    <ul class="swatches">
+      <li><span class="chip" style="background:var(--page)"></span><code>--page</code><span class="hex" data-token="--page"></span></li>
+      <li><span class="chip" style="background:var(--surface)"></span><code>--surface</code><span class="hex" data-token="--surface"></span></li>
+      <li><span class="chip" style="background:var(--surface-sunken)"></span><code>--surface-sunken</code><span class="hex" data-token="--surface-sunken"></span></li>
+      <li><span class="chip" style="background:var(--ink)"></span><code>--ink</code><span class="hex" data-token="--ink"></span></li>
+      <li><span class="chip" style="background:var(--ink-muted)"></span><code>--ink-muted</code><span class="hex" data-token="--ink-muted"></span></li>
+      <li><span class="chip" style="background:var(--line)"></span><code>--line</code><span class="hex" data-token="--line"></span></li>
+      <li><span class="chip" style="background:var(--line-strong)"></span><code>--line-strong</code><span class="hex" data-token="--line-strong"></span></li>
+      <li><span class="chip" style="background:var(--primary)"></span><code>--primary</code><span class="hex" data-token="--primary"></span></li>
+      <li><span class="chip" style="background:var(--link)"></span><code>--link</code><span class="hex" data-token="--link"></span></li>
+      <li><span class="chip" style="background:var(--focus-ring)"></span><code>--focus-ring</code><span class="hex" data-token="--focus-ring"></span></li>
+    </ul>
+    <h3>Evidence families</h3>
+    <ul class="swatches">
+      <li><span class="chip" style="background:var(--tier-own-fill-fg)"></span><code>--tier-own-fill-fg</code><span class="hex" data-token="--tier-own-fill-fg"></span></li>
+      <li><span class="chip" style="background:var(--tier-own-fill-bg)"></span><code>--tier-own-fill-bg</code><span class="hex" data-token="--tier-own-fill-bg"></span></li>
+      <li><span class="chip" style="background:var(--tier-candle-fg)"></span><code>--tier-candle-fg</code><span class="hex" data-token="--tier-candle-fg"></span></li>
+      <li><span class="chip" style="background:var(--tier-candle-bg)"></span><code>--tier-candle-bg</code><span class="hex" data-token="--tier-candle-bg"></span></li>
+      <li><span class="chip" style="background:var(--tier-inactive-source-fg)"></span><code>--tier-inactive-source-fg</code><span class="hex" data-token="--tier-inactive-source-fg"></span></li>
+      <li><span class="chip" style="background:var(--tier-inactive-source-bg)"></span><code>--tier-inactive-source-bg</code><span class="hex" data-token="--tier-inactive-source-bg"></span></li>
+      <li><span class="chip" style="background:var(--tier-needs-review-fg)"></span><code>--tier-needs-review-fg</code><span class="hex" data-token="--tier-needs-review-fg"></span></li>
+      <li><span class="chip" style="background:var(--tier-needs-review-bg)"></span><code>--tier-needs-review-bg</code><span class="hex" data-token="--tier-needs-review-bg"></span></li>
+    </ul>
+    <h3>Status</h3>
+    <ul class="swatches">
+      <li><span class="chip" style="background:var(--success-fg)"></span><code>--success-fg</code><span class="hex" data-token="--success-fg"></span></li>
+      <li><span class="chip" style="background:var(--success-bg)"></span><code>--success-bg</code><span class="hex" data-token="--success-bg"></span></li>
+      <li><span class="chip" style="background:var(--warning-fg)"></span><code>--warning-fg</code><span class="hex" data-token="--warning-fg"></span></li>
+      <li><span class="chip" style="background:var(--warning-bg)"></span><code>--warning-bg</code><span class="hex" data-token="--warning-bg"></span></li>
+      <li><span class="chip" style="background:var(--error-fg)"></span><code>--error-fg</code><span class="hex" data-token="--error-fg"></span></li>
+      <li><span class="chip" style="background:var(--error-bg)"></span><code>--error-bg</code><span class="hex" data-token="--error-bg"></span></li>
+    </ul>
+  </section>
+
+  <section class="block" id="tiers" aria-labelledby="tiers-h">
+    <h2 id="tiers-h">Evidence tiers</h2>
+    <p>Strongest evidence first. Colour groups the tiers into four families; the icon and the label tell each tier apart.</p>
+    <ul class="tier-list">
+      <li><div><span class="badge t-own-fill"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-own-fill"/></svg>Your trade</span><span class="id">own_fill</span></div><p>Priced from your own swap: the exact amounts you traded, times the USD price CoinGecko recorded for that same trade.</p></li>
+      <li><div><span class="badge t-own-fill-candle-ref"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-own-fill-candle-ref"/></svg>Your trade, pool price</span><span class="id">own_fill_candle_ref</span></div><p>Priced from your own swap's exact amounts, times the SOL/USDC pool price at that second or minute. CoinGecko had no record of the trade itself.</p></li>
+      <li><div><span class="badge t-implied-fill"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-implied-fill"/></svg>Your swap ratio</span><span class="id">implied_fill</span></div><p>A token-for-token swap: the more traded token was priced first, then your exact swap ratio priced the other.</p></li>
+      <li><div><span class="badge t-same-block"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-same-block"/></svg>Same-block trades</span><span class="id">same_block</span></div><p>Priced from other trades in the same pool, in the same block or within one minute. CoinGecko holds these trades from 1 May 2026 onward.</p></li>
+      <li><div><span class="badge t-candle"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-candle"/></svg>Pool price</span><span class="id">candle</span></div><p>Priced from the pool's price at the time of the event. Used for airdrops, transfers in and other events with no swap of your own.</p></li>
+      <li><div><span class="badge t-inactive-source"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-inactive-source"/></svg>Last market price</span><span class="id">inactive_source</span></div><p>The token had stopped trading before this event. This is its last market price, {days} days before.</p></li>
+      <li><div><span class="badge t-needs-review"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-needs-review"/></svg>Needs review</span><span class="id">needs_review</span></div><p>No reliable price was found, and none was guessed. The reason says why.</p></li>
+    </ul>
+
+    <h3>Reasons a price needs review</h3>
+    <ul class="tier-list">
+      <li><div><span class="reason"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reason-multi-asset"/></svg>Several tokens at once</span><span class="id">multi_asset</span></div><p>This transaction moved several tokens together, so an exact price for each one can't be read from it.</p></li>
+      <li><div><span class="reason"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reason-scaled-token"/></svg>Amount that changes over time</span><span class="id">scaled_token</span></div><p>This token's displayed amount is scaled by its issuer over time, and the scale in force at this moment couldn't be confirmed.</p></li>
+      <li><div><span class="reason"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reason-budget"/></svg>Scan limit reached</span><span class="id">budget</span></div><p>The scan used its full allowance of market-data requests before it reached this event. Scan again later to price it.</p></li>
+      <li><div><span class="reason"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reason-no-market"/></svg>No market found</span><span class="id">no_market</span></div><p>CoinGecko has no trade, pool or price for this token at this time.</p></li>
+      <li><div><span class="reason"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reason-history-gap"/></svg>Missing history</span><span class="id">history_gap</span></div><p>Part of this wallet's history couldn't be read, so this event's amounts can't be confirmed.</p></li>
+      <li><div><span class="reason"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-needs-review"/></svg>Needs review</span><span class="id">any other code</span></div><p>No reliable price for this event. Reason code: {code}.</p></li>
+    </ul>
+  </section>
+
+  <section class="block" id="coverage" aria-labelledby="coverage-h">
+    <h2 id="coverage-h">Coverage</h2>
+    <h3>History coverage banners</h3>
+    <div class="banner b-success" role="status">
+      <svg class="icon icon-20" aria-hidden="true" focusable="false"><use href="#i-status-success"/></svg>
+      <h4>Full history read</h4>
+      <p>All 208 transactions in this wallet were read.</p>
+    </div>
+    <div class="banner b-warning" role="status">
+      <svg class="icon icon-20" aria-hidden="true" focusable="false"><use href="#i-status-warning"/></svg>
+      <h4>History before December 2022 may be incomplete</h4>
+      <p>This wallet was active before December 2022. Solana's records from that time don't always link token accounts to their owner, so some older token movements may be missing (14 transactions before then). Token movements from December 2022 on are read in full. <a href="#coverage">What this means</a></p>
+    </div>
+    <div class="banner b-warning" role="status">
+      <svg class="icon icon-20" aria-hidden="true" focusable="false"><use href="#i-status-cut"/></svg>
+      <h4>Only part of this wallet's history was read</h4>
+      <p>This wallet has more than 20,000 transactions. The newest 20,000 were read, back to 3 Mar 2026. Earlier transactions are not in this report or its exports.</p>
+    </div>
+    <p class="sample">208 and 14 are counts from <code>docs/evidence/helius-gtfa.md</code> (the pump.fun trader and pre-December-2022 wallets). The 20,000 cap is the supported size in <code>docs/architecture.md</code> §1; the date is a sample value for layout.</p>
+
+    <h3>Pricing coverage summary</h3>
+    <div class="panel-info">
+      <p><strong>312 of 340 token movements have a price.</strong> 28 need review:</p>
+      <ul>
+        <li><button class="chip-btn" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reason-no-market"/></svg>No market found <span class="n">12</span></button></li>
+        <li><button class="chip-btn" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reason-multi-asset"/></svg>Several tokens at once <span class="n">9</span></button></li>
+        <li><button class="chip-btn" type="button"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reason-history-gap"/></svg>Missing history <span class="n">7</span></button></li>
+      </ul>
+    </div>
+    <p class="sample">Sample values for layout.</p>
+  </section>
+
+  <section class="block" id="progress" aria-labelledby="progress-h">
+    <h2 id="progress-h">Scan progress</h2>
+    <div class="progress">
+      <p class="state-line"><svg class="icon icon-20" aria-hidden="true" focusable="false"><use href="#i-state-reading"/></svg>Reading transactions</p>
+      <p class="muted">Reading this wallet's transactions from Solana.</p>
+      <div class="counter"><span id="ctr-label">Transactions read</span><span>4,000 of 8,622</span></div>
+      <div class="bar" role="progressbar" aria-labelledby="ctr-label" aria-valuemin="0" aria-valuemax="8622" aria-valuenow="4000" aria-valuetext="4,000 of 8,622"><span style="width:46.4%"></span></div>
+      <div class="counter"><span>Token movements priced</span><span>Starts after reading</span></div>
+      <p class="muted t-sm">Updated 2 s ago</p>
+    </div>
+    <p class="sample">8,622 is the large wallet's count in <code>docs/evidence/helius-gtfa.md</code> §3; 4,000 is a sample value for layout.</p>
+  </section>
+
+  <section class="block" id="controls" aria-labelledby="controls-h">
+    <h2 id="controls-h">Buttons and inputs</h2>
+    <h3>Buttons</h3>
+    <div class="row">
+      <button class="btn btn-primary" type="button">Scan wallet</button>
+      <button class="btn btn-secondary" type="button">Open receipt</button>
+      <button class="btn btn-quiet" type="button">Show spam tokens</button>
+      <button class="btn btn-primary" type="button" disabled>Sign batch 1 of 3</button>
+    </div>
+    <p>There is no destructive button style. Unpriced never burns tokens and never closes an account that holds a balance. A disabled button always has a visible reason next to it, for example "Connect the scanned wallet to sign".</p>
+
+    <h3>Wallet address</h3>
+    <div class="field">
+      <label for="wallet-ok">Wallet address</label>
+      <input class="input mono" id="wallet-ok" name="wallet-ok" type="text" autocomplete="off" spellcheck="false" aria-describedby="wallet-ok-help" value="3v1tQuLu9wPLqUg7NpwggLfmkgnCdx6nacZhPoQPvBNj">
+      <p class="help" id="wallet-ok-help">A Solana address. Unpriced reads public transactions only and never asks for a private key or recovery phrase.</p>
+    </div>
+    <div class="field">
+      <label for="wallet-bad">Wallet address</label>
+      <input class="input mono" id="wallet-bad" name="wallet-bad" type="text" autocomplete="off" spellcheck="false" aria-invalid="true" aria-describedby="wallet-bad-err wallet-bad-help" value="3v1tQuLu9wPLqUg7Npwgg0fmkgnCdx6nacZhPoQPvBNj">
+      <p class="err" id="wallet-bad-err"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-status-error"/></svg>This isn't a Solana address. It contains "0", which Solana addresses never use.</p>
+      <p class="help" id="wallet-bad-help">A Solana address. Unpriced reads public transactions only and never asks for a private key or recovery phrase.</p>
+    </div>
+
+    <h3>Currency and FX label</h3>
+    <div class="field">
+      <label for="fiat">Currency</label>
+      <select class="select" id="fiat" name="fiat">
+        <option>USD, US dollar</option>
+        <option selected>INR, Indian rupee</option>
+        <option>BRL, Brazilian real</option>
+        <option>EUR, euro</option>
+      </select>
+      <span class="fx"><a href="#controls">FX: hourly, CoinGecko</a></span>
+    </div>
+
+    <h3>Optional Koinly file</h3>
+    <div class="drop">
+      <label for="koinly-file"><strong>Optional: add Koinly's Missing rates export</strong></label>
+      <input id="koinly-file" name="koinly-file" type="file" accept=".csv,text/csv" aria-describedby="koinly-help">
+      <p class="help muted t-sm" id="koinly-help"><svg class="icon" aria-hidden="true" focusable="false" style="vertical-align:-3px"><use href="#i-device"/></svg> The file stays on your device. It is read in this browser and never uploaded.</p>
+    </div>
+    <p class="sample">The wallet above is the public pump.fun trader wallet from <code>docs/evidence/helius-gtfa.md</code> §7; the invalid one is the same address with one character changed.</p>
+  </section>
+
+  <section class="block" id="fixlist" aria-labelledby="fixlist-h">
+    <h2 id="fixlist-h">Fix list row</h2>
+    <div class="table-wrap fix-table">
+      <table>
+        <caption>Events that need a price, largest value first</caption>
+        <thead>
+          <tr><th scope="col">Token</th><th scope="col">What happened</th><th scope="col" class="num" aria-sort="descending">Value (USD)</th><th scope="col">Evidence</th><th scope="col"><span class="vh">Receipt</span></th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="tok"><span class="name mono">5EAsWQ…3Lpump</span><span class="addr">token address; no symbol in the fixture</span></span></td>
+            <td>Sold 7.8M tokens for 0.5543 SOL<time class="when" datetime="2026-12-05T10:34:22Z">5 Dec 2026, 10:34 UTC</time></td>
+            <td class="num">$30.99</td>
+            <td><span class="badge t-own-fill"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-own-fill"/></svg>Your trade</span></td>
+            <td><button class="btn btn-secondary btn-dense" type="button">Receipt<span class="vh"> for the sale of 7.8M tokens</span></button></td>
+          </tr>
+          <tr>
+            <td><span class="tok"><span class="name" title="Community Airdrop Reward Token With An Extremely Long Name">Community Airdrop Reward Token With An Extremely Long Name</span><span class="addr">sample address</span></span></td>
+            <td>Received 1,250 tokens (airdrop)<time class="when" datetime="2026-11-02T08:15:00Z">2 Nov 2026, 08:15 UTC</time></td>
+            <td class="num">$4.12</td>
+            <td><span class="badge t-candle"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-candle"/></svg>Pool price</span></td>
+            <td><button class="btn btn-secondary btn-dense" type="button">Receipt<span class="vh"> for the airdrop of 1,250 tokens</span></button></td>
+          </tr>
+          <tr>
+            <td><span class="tok"><span class="name">SAMPLE</span><span class="addr">sample address</span></span></td>
+            <td>Sent 50,000 tokens<time class="when" datetime="2026-10-14T19:40:00Z">14 Oct 2026, 19:40 UTC</time></td>
+            <td class="num">—<span class="vh">no price</span></td>
+            <td><span class="badge t-needs-review"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-needs-review"/></svg>Needs review</span> <span class="reason"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reason-no-market"/></svg>No market found</span></td>
+            <td><button class="btn btn-secondary btn-dense" type="button">Details<span class="vh"> for the send of 50,000 SAMPLE</span></button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="table-wrap fix-cards-wrap">
+      <p class="cards-head">Events that need a price, largest value first</p>
+      <ul class="fix-cards">
+        <li>
+          <div class="top"><span class="tok"><span class="name">5EAsWQ…3Lpump</span></span><span class="val">$30.99</span></div>
+          <span>Sold 7.8M tokens for 0.5543 SOL</span>
+          <time class="when t-sm" datetime="2026-12-05T10:34:22Z">5 Dec 2026, 10:34 UTC</time>
+          <span><span class="badge t-own-fill"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-own-fill"/></svg>Your trade</span></span>
+          <button class="btn btn-secondary" type="button">Open receipt<span class="vh"> for the sale of 7.8M tokens</span></button>
+        </li>
+        <li>
+          <div class="top"><span class="tok"><span class="name">SAMPLE</span></span><span class="val">—<span class="vh">no price</span></span></div>
+          <span>Sent 50,000 tokens</span>
+          <time class="when t-sm" datetime="2026-10-14T19:40:00Z">14 Oct 2026, 19:40 UTC</time>
+          <span><span class="badge t-needs-review"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-needs-review"/></svg>Needs review</span> <span class="reason"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reason-no-market"/></svg>No market found</span></span>
+          <button class="btn btn-secondary" type="button">Details<span class="vh"> for the send of 50,000 SAMPLE</span></button>
+        </li>
+      </ul>
+    </div>
+    <p class="sample">Row 1 is the first trade in <code>tests/fixtures/coingecko/wallet-trades/pump-trader-recent.json</code>. Rows 2 and 3 are sample values for layout; the long name is attacker-style metadata, truncated to one line.</p>
+  </section>
+
+  <section class="block" id="receipt" aria-labelledby="receipt-h">
+    <h2 id="receipt-h">Receipt drawer shell</h2>
+    <p>In the product this is a side sheet at 768 px and up, and a full-screen sheet at 375 px. Here it is drawn in place.</p>
+    <div class="drawer-stage">
+      <div class="perf" aria-hidden="true"></div>
+      <section class="drawer" aria-labelledby="rcpt-title">
+        <div class="drawer-head">
+          <div>
+            <h3 id="rcpt-title">Receipt</h3>
+            <div class="sub"><span class="badge t-own-fill"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-own-fill"/></svg>Your trade</span><code class="muted t-sm">own_fill</code></div>
+          </div>
+          <button class="icon-btn" type="button" aria-label="Close receipt"><svg class="icon icon-20" aria-hidden="true" focusable="false"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="drawer-body">
+          <section aria-labelledby="r-tx">
+            <h4 id="r-tx">Your transaction</h4>
+            <p class="headline">7.8M tokens for 0.5543 SOL</p>
+            <dl class="items">
+              <dt>Sold</dt><dd>7,818,946.429966 tokens</dd>
+              <dt>Received</dt><dd>0.55431278 SOL</dd>
+              <dt>Time</dt><dd><time datetime="2026-12-05T10:34:22Z">5 Dec 2026, 10:34:22 UTC</time></dd>
+              <dt>Transaction ID</dt><dd class="mono">3NeYBq…bVEjg8</dd>
+              <dt>Token address</dt><dd class="mono">5EAsWQ…3Lpump</dd>
+            </dl>
+          </section>
+          <section aria-labelledby="r-ref">
+            <h4 id="r-ref">Reference price at that second</h4>
+            <dl class="items">
+              <dt>SOL price</dt><dd>$55.909373</dd>
+              <dt>Your rate</dt><dd>0.00000007089 SOL per token</dd>
+              <dt>Unit price</dt><dd>$0.000003964 per token</dd>
+            </dl>
+            <div class="total"><span>Value</span><span class="v">$30.99</span></div>
+          </section>
+          <section aria-labelledby="r-why">
+            <h4 id="r-why">Why this evidence</h4>
+            <div class="explain">
+              <span class="badge t-own-fill"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-own-fill"/></svg>Your trade</span>
+              <p>Priced from your own swap: the exact amounts you traded, times the USD price CoinGecko recorded for that same trade.</p>
+            </div>
+          </section>
+          <section aria-labelledby="r-cg">
+            <h4 id="r-cg">Matched CoinGecko trade</h4>
+            <dl class="items">
+              <dt>Request</dt><dd class="left mono">GET /onchain/networks/solana/wallets/4PHFro…M1D2mJ/trades?per_page=300</dd>
+              <dt>Pool</dt><dd><span class="mono">61hur8…8eudAp</span> (pump-fun)</dd>
+              <dt>Block</dt><dd>477,745,028</dd>
+              <dt>Trade time</dt><dd>2026-12-05 10:34:22 UTC</dd>
+              <dt>Fetched</dt><dd>5 Dec 2026</dd>
+            </dl>
+            <ul class="links">
+              <li><a href="https://www.geckoterminal.com/solana/pools/61hur8wWNCMmaQ6ZAdAZYfaN6Lrtfkf6beUgXS8eudAp">Pool on GeckoTerminal<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-external"/></svg></a></li>
+              <li><a href="https://solscan.io/tx/3NeYBqjVMqDEHg3mmKkDgyBuRhR4Au4ZZNoXujKF7obW2VVKd2kqaZdwz7uuTgtgYb2i22FzwzR2eci4PAbVEjg8">Transaction on Solscan<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-external"/></svg></a></li>
+              <li><span class="muted">CoinGecko coin page: not listed (state shown when a token has no CoinGecko page)</span></li>
+            </ul>
+          </section>
+        </div>
+        <div class="drawer-foot">
+          <span>Data by CoinGecko API</span>
+          <span class="fx">FX: hourly, CoinGecko (shown when the currency isn't USD)</span>
+        </div>
+      </section>
+    </div>
+    <p class="sample">Amounts, SOL price, pool, block and time are the first row of <code>tests/fixtures/coingecko/wallet-trades/pump-trader-recent.json</code>, recorded 5 Dec 2026. The unit price and value are computed from it (0.55431278 ÷ 7,818,946.429966 × 55.909373 = $0.000003964; × 7,818,946.429966 = $30.99). In the product the amounts come from your own transaction on Solana; the "not listed" line is a layout state.</p>
+  </section>
+
+  <section class="block" id="long" aria-labelledby="long-h">
+    <h2 id="long-h">Long strings</h2>
+    <div class="long">
+      <div>
+        <h3 class="t-sm">Address, middle truncation with copy</h3>
+        <div class="addr-row"><code>3NeYBq…bVEjg8</code><button class="icon-btn" type="button" aria-label="Copy transaction ID"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"/></svg></button></div>
+      </div>
+      <div>
+        <h3 class="t-sm">Token name, one line with end ellipsis</h3>
+        <span class="ellipsis" title="Community Airdrop Reward Token With An Extremely Long Name That Keeps Going">Community Airdrop Reward Token With An Extremely Long Name That Keeps Going</span>
+      </div>
+      <div>
+        <h3 class="t-sm">Unbroken string in prose, wraps anywhere</h3>
+        <p class="anywhere">Signature 3NeYBqjVMqDEHg3mmKkDgyBuRhR4Au4ZZNoXujKF7obW2VVKd2kqaZdwz7uuTgtgYb2i22FzwzR2eci4PAbVEjg8 was read in full.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <a href="https://www.coingecko.com/en/api">Data by CoinGecko API</a>
+    <span>Design specimen for review. Not a product route.</span>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var cs = getComputedStyle(document.documentElement);
+    document.querySelectorAll('[data-token]').forEach(function (el) {
+      el.textContent = cs.getPropertyValue(el.getAttribute('data-token')).trim();
+    });
+  })();
+</script>
+</body>
+</html>

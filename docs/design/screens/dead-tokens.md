@@ -1,0 +1,117 @@
+# Screen: dead tokens (list, record, print)
+
+Routes `/scan/[id]/dead` (list) and `/scan/[id]/dead/[mint]` (record). Built in M3-02 from M3-01's
+records. Language rules: [`../README.md`](../README.md) §8. Facts only.
+
+## Purpose and five-second message
+
+List: **these tokens in your wallet stopped trading, and here is the rule each one met.**
+Record: **a dated, sourced record of when this token's market ended, ready to print.**
+
+## Worked example (real recorded data)
+
+THAD (Thad Castle), mint `H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1`, from
+`tests/fixtures/coingecko/inactive-source/token-inactive.json`, `token-pools-inactive.json` and
+`pool-ohlcv/dead-pool-day.json` (recorded 5 Dec 2026; `docs/evidence/coingecko-live.md` §5):
+- last trade: 22 Apr 2024, 05:52:30 UTC (`last_trade_timestamp` 1713765150)
+- money left in its markets now: $0.23 (token `total_reserve_in_usd`)
+- one pool, THAD / SOL on Raydium, last trade at the same time
+- 17 daily candles from 14 Mar 2024 to 22 Apr 2024; daily traded volume $934.12 on 14 Mar 2024 and
+  $0.06 on 22 Apr 2024
+
+Rule met: "No trades for {days} days" (and "Less than $100 left in all its markets").
+
+## Layout
+
+**List, 375 (base)**: H1 "Tokens that stopped trading" (serif 2xl), one-line rule explanation,
+`CoverageBanner` if history is incomplete, then cards: symbol + shortened token address (copy),
+the rule met with its icon, last trade date (local, with UTC), value held at the last trade in the
+chosen fiat, "Open record". **768**: the same as a table (Token · Rule met · Last trade · Value at
+last trade · Record). **1440**: table in the 72 rem container, with the rule explanation in a
+right-hand note column (4/12).
+
+**Record, 375**: title "Market record: {symbol}" (serif), token address in full (wraps, monospace),
+the fixed line "Facts only. This is not tax advice.", then sections: Rule met · Last trade · Money
+left now · Pools · Daily series (chart, then "Show as table") · Holders and flags · Sources. Print
+button at the end. **768**: facts in a two-column `<dl>`; chart full width. **1440**: facts (7/12)
+and chart (5/12) side by side; sources full width below.
+
+**Print** (`@media print`, A4 and Letter): one record per page; serif title; no header, nav, buttons
+or filters; links printed as URLs after their text; the chart printed in ink with its table
+underneath; footer on every page: scan id, generation time (UTC), "Data by CoinGecko API", "Facts
+only. This is not tax advice.". Colour is not needed to read anything.
+
+## Components
+
+- `RuleMet`: icon `tier-inactive-source` (no trades) or `reason-no-market` (under $100) + the rule
+  sentence. Both can show.
+- `FactsTable` (`<dl>`): last trade time (local + UTC) and size; reserve now (total, and per pool);
+  pools with status (inactive, bonding curve, graduated); top-10 holder share; security flags as
+  CoinGecko reports them (named, never scored).
+- `SeriesChart`: daily traded volume line (see README open question 3), single colour `--ink`, axis
+  labels in the chosen fiat, one direct label at the last point; no gradient. Followed by a
+  `<details>` "Show as table" with date and value columns.
+- `SourcesList`: each fact links to the CoinGecko endpoint it came from (path + params) and the
+  public GeckoTerminal / CoinGecko page.
+- `CoverageGap`: "CoinGecko had no data for {fact}." in place of any missing fact; never blank.
+- `PrintButton` "Print or save as PDF" (`window.print()`).
+
+## States
+
+| State | What the user sees |
+|---|---|
+| loading | List: headings and rule line present, rows "Loading…". Record: section headings with "Loading…" values; the chart area reserves its height with the text "Loading daily series…". |
+| empty | "No tokens in this wallet stopped trading." with the rule shown underneath so the result is checkable, and a link back to the fix list. |
+| error | "Couldn't load the records. Try again." with retry. Unknown mint in the URL: "This scan has no record for this token." |
+| partial | `record_coverage` gaps: the missing fact shows `CoverageGap` text. History not complete: the `CoverageBanner` stays on the list and its one-line summary prints in the record footer. |
+| success | All facts present, chart and table, print ready. |
+
+## Interactions and keyboard path
+
+- List: Tab → currency select → banner link → each row's "Open record" link → footer.
+- Record: Tab → token address copy → each source link → "Show as table" (`<details>`) → Print →
+  footer. The chart itself is not focusable; its data is in the table.
+- Print opens the browser dialog; nothing else changes on screen.
+
+## Copy
+
+| Key | English |
+|---|---|
+| `deadTokens.list.title` | Tokens that stopped trading |
+| `deadTokens.list.intro` | A token is listed when it has had no regular trade for 30 days or more, or when less than $100 is left across all its markets. |
+| `deadTokens.list.col.token` | Token |
+| `deadTokens.list.col.rule` | Rule met |
+| `deadTokens.list.col.lastTrade` | Last trade |
+| `deadTokens.list.col.valueAtLast` | Value at last trade ({fiat}) |
+| `deadTokens.list.open` | Open record |
+| `deadTokens.rule.noTrades` | No trades for {days, plural, one {# day} other {# days}} |
+| `deadTokens.rule.lowReserve` | Less than $100 left in all its markets |
+| `deadTokens.record.title` | Market record: {symbol} |
+| `deadTokens.record.section.rule` | Rule met |
+| `deadTokens.record.section.lastTrade` | Last trade |
+| `deadTokens.record.section.reserve` | Money left in its markets now |
+| `deadTokens.record.section.pools` | Pools |
+| `deadTokens.record.section.series` | Daily traded volume |
+| `deadTokens.record.section.holders` | Holders and flags |
+| `deadTokens.record.section.sources` | Sources |
+| `deadTokens.record.pool.inactive` | Inactive |
+| `deadTokens.record.pool.bondingCurve` | Bonding curve |
+| `deadTokens.record.pool.graduated` | Graduated |
+| `deadTokens.record.top10` | Top 10 holders hold {share} |
+| `deadTokens.record.showTable` | Show as table |
+| `deadTokens.record.gap` | CoinGecko had no data for {fact}. |
+| `deadTokens.record.print` | Print or save as PDF |
+| `deadTokens.print.footer` | Scan {scanId}, generated {time} UTC |
+| `deadTokens.empty` | No tokens in this wallet stopped trading. |
+| `deadTokens.error.load` | Couldn't load the records. |
+| `deadTokens.error.notFound` | This scan has no record for this token. |
+| `common.disclaimer.factsOnly` | Facts only. This is not tax advice. |
+
+## Accessibility notes
+
+- The chart is an SVG with `role="img"` and an `aria-label` summarising first and last values and
+  dates; the full data is in the table. No information is carried by colour.
+- Dates use `<time datetime>`; the print view shows UTC first, the local time in brackets.
+- The record's full token address wraps (`overflow-wrap: anywhere`) rather than truncating.
+- Print: body at 11 pt minimum, links as text, page breaks avoided inside facts tables.
+- The disclaimer is visible text near the title, not small print in a footer only.

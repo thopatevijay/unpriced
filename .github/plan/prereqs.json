@@ -303,7 +303,7 @@
     "who": "claude",
     "how": "after M0-02 adds @playwright/test: `pnpm exec playwright install chromium`, run OUTSIDE the Bash sandbox (npx hit EPERM inside it at kickoff)",
     "lands_in": "~/Library/Caches/ms-playwright (macOS) or ~/.cache/ms-playwright",
-    "verify": "ls -d \"${PLAYWRIGHT_BROWSERS_PATH:-$HOME/Library/Caches/ms-playwright}\"/chromium-* || ls -d \"$HOME/.cache/ms-playwright\"/chromium-*",
+    "verify": "out=$(pnpm exec playwright install --dry-run chromium 2>/dev/null | sed -n 's/^ *Install location: *//p') && [ -n \"$out\" ] && printf '%s\\n' \"$out\" | while IFS= read -r d; do test -d \"$d\" || exit 1; done",
     "required": true
   },
   {

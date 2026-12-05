@@ -1,0 +1,286 @@
+/*
+ * Unpriced design tokens (M1-04). Source of truth: docs/design/README.md.
+ *
+ * Theme switching: a data-theme attribute ("light" or "dark") on <html>. Light values live in the
+ * root block, dark colour values in the single dark-theme block below it. The app and the specimen
+ * set the attribute from the user's colour-scheme preference before first paint; there is no
+ * media-query copy of the dark values.
+ *
+ * Naming: tokens never start with a Tailwind theme namespace (color-, font-, text-, radius-,
+ * shadow-, ease-, leading-, tracking-, spacing), so theme.css can map them without cycles.
+ * Every colour used in a contrast pair is a 6-digit hex literal in both theme blocks.
+ *
+ * Tier palette: four colour families, chosen from the Okabe-Ito hue set (blue, reddish purple,
+ * orange, plus a neutral) and checked under simulated protan, deutan and tritan vision. The seven
+ * tiers are told apart by icon and label; colour only groups them by family.
+ *   own trade (own_fill, own_fill_candle_ref, implied_fill)  blue
+ *   market reference (same_block, candle)                    reddish purple
+ *   stale market (inactive_source)                           warm neutral
+ *   needs review (needs_review)                              orange
+ *
+ * Contrast pairs, checked in light AND dark by scripts/check-contrast.mjs.
+ * Text and tier pairs need 4.5; non-text UI (state borders, focus ring, button edge) needs 3.
+ *
+ * @contrast --ink on --page min 4.5
+ * @contrast --ink on --surface min 4.5
+ * @contrast --ink on --surface-sunken min 4.5
+ * @contrast --ink-muted on --page min 4.5
+ * @contrast --ink-muted on --surface min 4.5
+ * @contrast --ink-muted on --surface-sunken min 4.5
+ * @contrast --link on --page min 4.5
+ * @contrast --link on --surface min 4.5
+ * @contrast --link on --surface-sunken min 4.5
+ * @contrast --focus-ring on --page min 3
+ * @contrast --focus-ring on --surface min 3
+ * @contrast --focus-ring on --surface-sunken min 3
+ * @contrast --line-strong on --surface min 3
+ * @contrast --line-strong on --page min 3
+ * @contrast --on-primary on --primary min 4.5
+ * @contrast --on-primary on --primary-hover min 4.5
+ * @contrast --primary on --page min 3
+ * @contrast --primary on --surface min 3
+ * @contrast --ink on --secondary-bg min 4.5
+ * @contrast --tier-own-fill-fg on --tier-own-fill-bg min 4.5
+ * @contrast --tier-own-fill-fg on --surface min 4.5
+ * @contrast --tier-own-fill-fg on --page min 4.5
+ * @contrast --tier-own-fill-candle-ref-fg on --tier-own-fill-candle-ref-bg min 4.5
+ * @contrast --tier-own-fill-candle-ref-fg on --surface min 4.5
+ * @contrast --tier-own-fill-candle-ref-fg on --page min 4.5
+ * @contrast --tier-implied-fill-fg on --tier-implied-fill-bg min 4.5
+ * @contrast --tier-implied-fill-fg on --surface min 4.5
+ * @contrast --tier-implied-fill-fg on --page min 4.5
+ * @contrast --tier-same-block-fg on --tier-same-block-bg min 4.5
+ * @contrast --tier-same-block-fg on --surface min 4.5
+ * @contrast --tier-same-block-fg on --page min 4.5
+ * @contrast --tier-candle-fg on --tier-candle-bg min 4.5
+ * @contrast --tier-candle-fg on --surface min 4.5
+ * @contrast --tier-candle-fg on --page min 4.5
+ * @contrast --tier-inactive-source-fg on --tier-inactive-source-bg min 4.5
+ * @contrast --tier-inactive-source-fg on --surface min 4.5
+ * @contrast --tier-inactive-source-fg on --page min 4.5
+ * @contrast --tier-needs-review-fg on --tier-needs-review-bg min 4.5
+ * @contrast --tier-needs-review-fg on --surface min 4.5
+ * @contrast --tier-needs-review-fg on --page min 4.5
+ * @contrast --success-fg on --success-bg min 4.5
+ * @contrast --success-fg on --surface min 4.5
+ * @contrast --ink on --success-bg min 4.5
+ * @contrast --success-border on --success-bg min 3
+ * @contrast --warning-fg on --warning-bg min 4.5
+ * @contrast --warning-fg on --surface min 4.5
+ * @contrast --ink on --warning-bg min 4.5
+ * @contrast --warning-border on --warning-bg min 3
+ * @contrast --error-fg on --error-bg min 4.5
+ * @contrast --error-fg on --surface min 4.5
+ * @contrast --error-fg on --page min 4.5
+ * @contrast --ink on --error-bg min 4.5
+ * @contrast --error-border on --error-bg min 3
+ * @contrast --error-border on --surface min 3
+ * @contrast --ink on --info-bg min 4.5
+ * @contrast --info-border on --info-bg min 3
+ * @contrast --link on --info-bg min 4.5
+ * @contrast --link on --warning-bg min 4.5
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces and ink */
+  --page: #f1f4f2;
+  --surface: #ffffff;
+  --surface-sunken: #e6ebe8;
+  --ink: #17211e;
+  --ink-muted: #4a5752;
+  --line: #cdd5d1;
+  --line-strong: #6f7c77;
+  --link: #1f5641;
+  --focus-ring: #1d4fc4;
+
+  /* Actions. There is no destructive button style: nothing in the product destroys value. */
+  --primary: #1f5641;
+  --primary-hover: #17432f;
+  --on-primary: #ffffff;
+  --secondary-bg: #ffffff;
+
+  /* Evidence tiers: -fg is text and icon, -bg is the badge fill, -line is the badge edge */
+  --tier-own-fill-fg: #0f5c99;
+  --tier-own-fill-bg: #e2eef8;
+  --tier-own-fill-line: #9cc1e0;
+  --tier-own-fill-candle-ref-fg: #0f5c99;
+  --tier-own-fill-candle-ref-bg: #e2eef8;
+  --tier-own-fill-candle-ref-line: #9cc1e0;
+  --tier-implied-fill-fg: #0f5c99;
+  --tier-implied-fill-bg: #e2eef8;
+  --tier-implied-fill-line: #9cc1e0;
+  --tier-same-block-fg: #8a2f6b;
+  --tier-same-block-bg: #f6e5ef;
+  --tier-same-block-line: #d9a6c6;
+  --tier-candle-fg: #8a2f6b;
+  --tier-candle-bg: #f6e5ef;
+  --tier-candle-line: #d9a6c6;
+  --tier-inactive-source-fg: #5c5446;
+  --tier-inactive-source-bg: #ece8e0;
+  --tier-inactive-source-line: #c2b9a8;
+  --tier-needs-review-fg: #9b4100;
+  --tier-needs-review-bg: #fdead9;
+  --tier-needs-review-line: #e9ad7d;
+
+  /* Status (banners, inline messages). Info is neutral on purpose: blue belongs to evidence. */
+  --success-fg: #1e6b4e;
+  --success-bg: #e1f2e9;
+  --success-border: #3f8a6b;
+  --warning-fg: #6e4b00;
+  --warning-bg: #fff2d1;
+  --warning-border: #9a7a1f;
+  --error-fg: #a8231b;
+  --error-bg: #fbe7e4;
+  --error-border: #c4473e;
+  --info-bg: #e6ebe8;
+  --info-border: #6f7c77;
+
+  /* Overlay and elevation (not contrast pairs) */
+  --scrim: rgb(23 33 30 / 0.45);
+  --elevation-1: 0 1px 2px rgb(23 33 30 / 0.08);
+  --elevation-2: 0 2px 6px rgb(23 33 30 / 0.1), 0 0 0 1px rgb(23 33 30 / 0.06);
+  --elevation-3: -8px 0 24px rgb(23 33 30 / 0.16);
+
+  /* Type. System faces only: every script the users read (Latin with diacritics, Devanagari)
+     renders with no web-font download, which keeps LCP inside 1.5 s. */
+  --face-body: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari",
+    "Nirmala UI", "Kohinoor Devanagari", sans-serif;
+  --face-display: "Iowan Old Style", "Charter", "Bitstream Charter", "Sitka Text", Cambria,
+    "Noto Serif", "Noto Serif Devanagari", "Kohinoor Devanagari", Georgia, serif;
+  --face-code: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+  /* Scale: 16 px base, ratio 1.25 (major third) */
+  --type-xs: 0.75rem;
+  --type-xs-lh: 1.125rem;
+  --type-sm: 0.875rem;
+  --type-sm-lh: 1.375rem;
+  --type-base: 1rem;
+  --type-base-lh: 1.5rem;
+  --type-lg: 1.25rem;
+  --type-lg-lh: 1.75rem;
+  --type-xl: 1.5625rem;
+  --type-xl-lh: 2rem;
+  --type-2xl: 1.953rem;
+  --type-2xl-lh: 2.375rem;
+  --type-3xl: 2.441rem;
+  --type-3xl-lh: 2.75rem;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --measure: 68ch;
+
+  /* Space: 4 px steps */
+  --space-unit: 0.25rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Corners grow with the size of the thing: tags < controls < panels */
+  --corner-xs: 3px;
+  --corner-sm: 5px;
+  --corner-md: 8px;
+  --corner-lg: 12px;
+  --corner-pill: 999px;
+
+  /* Targets: 44 px on touch and below 768 px; 32 px allowed for dense desktop table actions
+     (WCAG 2.5.8 minimum is 24 px) */
+  --target-min: 44px;
+  --target-dense: 32px;
+
+  /* Layout */
+  --content-max: 72rem;
+  --drawer-width: 34rem;
+
+  /* Motion */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --motion-drawer-shift: 24px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page: #141b19;
+  --surface: #1c2522;
+  --surface-sunken: #0f1513;
+  --ink: #e4ebe8;
+  --ink-muted: #a3b0ab;
+  --line: #33403c;
+  --line-strong: #7d8b86;
+  --link: #8fd3b0;
+  --focus-ring: #8db0ff;
+
+  --primary: #8fd3b0;
+  --primary-hover: #a9e0c3;
+  --on-primary: #0f231a;
+  --secondary-bg: #1c2522;
+
+  --tier-own-fill-fg: #78b4e6;
+  --tier-own-fill-bg: #14324b;
+  --tier-own-fill-line: #2f5e85;
+  --tier-own-fill-candle-ref-fg: #78b4e6;
+  --tier-own-fill-candle-ref-bg: #14324b;
+  --tier-own-fill-candle-ref-line: #2f5e85;
+  --tier-implied-fill-fg: #78b4e6;
+  --tier-implied-fill-bg: #14324b;
+  --tier-implied-fill-line: #2f5e85;
+  --tier-same-block-fg: #f5b8dc;
+  --tier-same-block-bg: #3f1c33;
+  --tier-same-block-line: #7a3d63;
+  --tier-candle-fg: #f5b8dc;
+  --tier-candle-bg: #3f1c33;
+  --tier-candle-line: #7a3d63;
+  --tier-inactive-source-fg: #cec5b5;
+  --tier-inactive-source-bg: #36322b;
+  --tier-inactive-source-line: #6b6355;
+  --tier-needs-review-fg: #f6ae73;
+  --tier-needs-review-bg: #47260c;
+  --tier-needs-review-line: #8a5124;
+
+  --success-fg: #8fd3b0;
+  --success-bg: #13362a;
+  --success-border: #4f9c7a;
+  --warning-fg: #f0c56a;
+  --warning-bg: #3a2c08;
+  --warning-border: #a7862f;
+  --error-fg: #ffada3;
+  --error-bg: #4a1915;
+  --error-border: #e0685e;
+  --info-bg: #0f1513;
+  --info-border: #7d8b86;
+
+  --scrim: rgb(0 0 0 / 0.6);
+  --elevation-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --elevation-2: 0 2px 8px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --elevation-3: -8px 0 28px rgb(0 0 0 / 0.55);
+}
+
+/* Reduced motion: transitions become instant and the drawer stops sliding (it fades in 0 ms). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --motion-drawer-shift: 0px;
+  }
+}
+
+/* Dense desktop targets grow back to 44 px on touch screens. */
+@media (pointer: coarse) {
+  :root {
+    --target-dense: 44px;
+  }
+}
