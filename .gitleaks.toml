@@ -1,0 +1,21 @@
+# gitleaks: the default rules, plus narrow allowlists for recorded public chain data.
+# Never add a path-only (blanket) allowlist: each entry pairs a fixture path with the exact shape
+# that is known to be public.
+
+[extend]
+useDefault = true
+
+# A Solana public key (32–44 base58 chars) is public on-chain data, not a credential. The
+# generic-api-key rule flags two shapes in Helius `jsonParsed` transactions:
+#   1. `"accountKey":"<pubkey>"` in parsed instructions (flagged by the field name);
+#   2. `<pubkey>","<pubkey>"` in account lists, when a pubkey happens to contain "api"/"key".
+# Only those exact shapes, only under the Helius fixtures.
+[[allowlists]]
+description = "Solana public keys in recorded Helius fixtures (M0-03)"
+condition = "AND"
+regexTarget = "match"
+paths = ['''^tests/fixtures/helius/''']
+regexes = [
+  '''^accountKey"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''',
+  '''^[1-9A-HJ-NP-Za-km-z]{32,44}"\s*,\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''',
+]

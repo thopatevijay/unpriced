@@ -31,10 +31,10 @@ Every per-scan number here is an **estimate** until measured: calls per scan in 
 | # | Assumption | Value | Measured in |
 |---|---|---|---|
 | A1 | CoinGecko calls per uncached median scan | 150 (architecture §1) | M0-04 |
-| A2 | Helius credits per scan, averaged over wallet sizes | 150 (median 500 tx ≈ 60; p95 5k tx ≈ 510) | M0-03 |
+| A2 | Helius credits per scan, averaged over wallet sizes | 150 (500 tx ≈ 80; 5k tx ≈ 570; 20k tx ≈ 2,220: measured formula, docs/evidence/helius-gtfa.md §5). The size mix is heavier than assumed (§7), so the average may exceed 150 | M0-03 (formula measured; size mix open, M1-03) |
 | A3 | Workflow events per scan | 35 (≤ 10 steps × ~3 + run + retries; architecture says ≈ 30) | M1-03 |
 | A4 | Live scans during development (5–15 Dec, 11 days) | 40/day ≈ 440 (tests replay fixtures and make no live calls) | — |
-| A5 | One-off spikes and fixture recording (M0-03/04/05, M2-08) | CoinGecko 20k calls, Helius 50k credits | M0-03, M0-04 |
+| A5 | One-off spikes and fixture recording (M0-03/04/05, M2-08) | CoinGecko 20k calls, Helius 50k credits (M0-03 used ~5.8k) | M0-03, M0-04 |
 | A6 | Judging window (15 Dec 23:59 → 22 Dec 12:00, 7 days): expected | 50 uncached scans/day (architecture launch load) = 350 | M4-08 metrics |
 | A7 | Judging window: worst case | the cap, 100/day = 700 uncached scans | — |
 | A8 | Cache hit rate during judging (worst case) | 20% for CoinGecko (repeat mints, FX hours) | M4-05 |

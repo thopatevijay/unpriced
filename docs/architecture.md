@@ -12,9 +12,9 @@ Known values cite a source. Assumed values say how they will be validated.
 |---|---|---|
 | Functional | Paste or connect a wallet → scan → fix list with evidence tiers → receipt per price → dead-token records → exports (Koinly Custom Prices, Awaken CSV, KoinX CSV, CoinTracker checklist, generic CSV/JSON, printable record) → close empty token accounts (user-signed) | Known: product dossier |
 | Load | ~50 scans/day at launch; 5,000/day at 100× | Assumed: measured from the launch week |
-| Wallet size | Median 500 transactions, p95 5,000, 20,000 supported. A pre-flight count runs before any market-data call | Assumed: validated on 5 real wallets in M0-03 |
+| Wallet size | Median 500 transactions, p95 5,000, 20,000 supported. A pre-flight count runs before any market-data call | Corrected in M0-03: the tail is far heavier (≥ 14k common among active traders, ≥ 40k seen), so over-cap wallets get `truncated` coverage (docs/evidence/helius-gtfa.md §7) |
 | Market data budget | CoinGecko Analyst: 500k calls/month, 500 RPM. ~150 calls per median scan ≈ 3.3k scans/month. Hard cap per scan | Known (plan); calls per scan assumed, measured in M0-04 |
-| History budget | Helius Free: 1M credits/month, 10 RPS; `getTransactionsForAddress` costs 10 credits per 100 transactions | Known; Free-tier access verified in M0-03 |
+| History budget | Helius Free: 1M credits/month, 10 RPS; `getTransactionsForAddress` costs 10 credits per 100 transactions | Known; verified on Free in M0-03 (both modes; signatures 10 credits flat per page) |
 | Job budget | Vercel Workflow (Hobby): 50k events/month. ≤10 checkpointed steps per scan ≈ 30 events ≈ 1,600 scans/month | Known (limit); events per scan measured in M1-03 |
 | Latency | p95 scan ≤ 3 min for wallets with ≤ 2k transactions; LCP ≤ 1.5 s; scan work is async | Target |
 | Availability | 99%. A lost scan re-runs idempotently. RPO 24 h, RTO 1 h | Target (free tiers) |

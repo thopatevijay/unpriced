@@ -1,0 +1,253 @@
+{
+  "label": "pre-dec-2022",
+  "address": "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+  "covers": [
+    "activity before slot 111491819 (Raydium AMM v4",
+    " Dec 2021)",
+    "balanceChanged vs none before and after the owner-metadata slot"
+  ],
+  "plan": "free",
+  "recordedAt": "2026-12-05T12:44:11.420Z",
+  "encoding": "jsonParsed",
+  "preflight": {
+    "count": 111,
+    "calls": 2,
+    "ms": 376,
+    "credits": 20,
+    "truncated": false
+  },
+  "files": [
+    {
+      "file": "signatures-p1.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+        {
+          "transactionDetails": "signatures",
+          "sortOrder": "desc",
+          "limit": 1000,
+          "filters": {
+            "tokenAccounts": "balanceChanged"
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-05T12:44:10.247Z",
+      "httpStatus": 200,
+      "ms": 226,
+      "credits": 10,
+      "items": 111,
+      "slotRange": {
+        "min": 109998614,
+        "max": 439488324
+      },
+      "paginationToken": "109998614:458",
+      "note": "first pre-flight page"
+    },
+    {
+      "file": "signatures-last.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+        {
+          "transactionDetails": "signatures",
+          "sortOrder": "desc",
+          "limit": 1000,
+          "filters": {
+            "tokenAccounts": "balanceChanged"
+          },
+          "paginationToken": "109998614:458"
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-05T12:44:10.247Z",
+      "httpStatus": 200,
+      "ms": 148,
+      "credits": 10,
+      "items": 0,
+      "slotRange": null,
+      "paginationToken": null,
+      "note": "terminal pre-flight page"
+    },
+    {
+      "file": "full-p1.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+        {
+          "transactionDetails": "full",
+          "encoding": "jsonParsed",
+          "maxSupportedTransactionVersion": 1,
+          "sortOrder": "desc",
+          "limit": 50,
+          "filters": {
+            "tokenAccounts": "balanceChanged"
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-05T12:44:10.539Z",
+      "httpStatus": 200,
+      "ms": 291,
+      "credits": 10,
+      "items": 50,
+      "slotRange": {
+        "min": 250946191,
+        "max": 439488324
+      },
+      "paginationToken": "250946191:134"
+    },
+    {
+      "file": "pre2022-signatures-balanceChanged.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+        {
+          "transactionDetails": "signatures",
+          "sortOrder": "desc",
+          "limit": 1000,
+          "filters": {
+            "slot": {
+              "lt": 111491819
+            },
+            "tokenAccounts": "balanceChanged"
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-05T12:44:10.816Z",
+      "httpStatus": 200,
+      "ms": 273,
+      "credits": 10,
+      "items": 14,
+      "slotRange": {
+        "min": 109998614,
+        "max": 110936909
+      },
+      "paginationToken": "109998614:458",
+      "note": "slot < 111491819, tokenAccounts=balanceChanged"
+    },
+    {
+      "file": "pre2022-signatures-none.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+        {
+          "transactionDetails": "signatures",
+          "sortOrder": "desc",
+          "limit": 1000,
+          "filters": {
+            "slot": {
+              "lt": 111491819
+            },
+            "tokenAccounts": "none"
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-05T12:44:10.966Z",
+      "httpStatus": 200,
+      "ms": 148,
+      "credits": 10,
+      "items": 14,
+      "slotRange": {
+        "min": 109998614,
+        "max": 110936909
+      },
+      "paginationToken": "109998614:458",
+      "note": "slot < 111491819, tokenAccounts=none"
+    },
+    {
+      "file": "post2022-signatures-balanceChanged.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+        {
+          "transactionDetails": "signatures",
+          "sortOrder": "asc",
+          "limit": 1000,
+          "filters": {
+            "slot": {
+              "gte": 111491819
+            },
+            "tokenAccounts": "balanceChanged"
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-05T12:44:11.116Z",
+      "httpStatus": 200,
+      "ms": 149,
+      "credits": 10,
+      "items": 97,
+      "slotRange": {
+        "min": 111728060,
+        "max": 439488324
+      },
+      "paginationToken": "439488324:1736",
+      "note": "slot >= 111491819, oldest first, tokenAccounts=balanceChanged"
+    },
+    {
+      "file": "post2022-signatures-none.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+        {
+          "transactionDetails": "signatures",
+          "sortOrder": "asc",
+          "limit": 1000,
+          "filters": {
+            "slot": {
+              "gte": 111491819
+            },
+            "tokenAccounts": "none"
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-05T12:44:11.267Z",
+      "httpStatus": 200,
+      "ms": 149,
+      "credits": 10,
+      "items": 94,
+      "slotRange": {
+        "min": 111728060,
+        "max": 358919840
+      },
+      "paginationToken": "358919840:361",
+      "note": "slot >= 111491819, oldest first, tokenAccounts=none"
+    },
+    {
+      "file": "pre2022-full-p1.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+        {
+          "transactionDetails": "full",
+          "encoding": "jsonParsed",
+          "maxSupportedTransactionVersion": 1,
+          "sortOrder": "desc",
+          "limit": 50,
+          "filters": {
+            "slot": {
+              "lt": 111491819
+            },
+            "tokenAccounts": "balanceChanged"
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-05T12:44:11.419Z",
+      "httpStatus": 200,
+      "ms": 151,
+      "credits": 10,
+      "items": 14,
+      "slotRange": {
+        "min": 109998614,
+        "max": 110936909
+      },
+      "paginationToken": "109998614:458"
+    }
+  ],
+  "creditsTotal": 80
+}
