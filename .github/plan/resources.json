@@ -1,0 +1,11 @@
+{
+  "$comment": "Shared resources a git worktree cannot isolate. waves.py never batches two tickets claiming the same EXCLUSIVE resource; BUDGETED resources run in parallel with a per-worker spend budget from the manager.",
+  "max_workers": 3,
+  "exclusive": {
+    "DEPLOY": "One Vercel production project and one Neon main branch: concurrent production deploys or production migrations race each other."
+  },
+  "budgeted": {
+    "HELIUS": "Helius Free: 1M credits/month at 10 RPS shared by every worker and the product. Workers iterate on recorded fixtures and make live calls only to prove an AC.",
+    "COINGECKO": "CoinGecko Analyst key: 500k calls/month at 500 RPM shared by every worker and the product. Live calls only to record fixtures or prove an AC."
+  }
+}

@@ -1,0 +1,8 @@
+[
+  {"title": "M0 · Recon & Bootstrap", "due": "2026-12-06", "description": "Prerequisites and budget, integration spikes that record real Helius and CoinGecko responses as fixtures, the repo with CI, and infrastructure with hello-world deployed to production."},
+  {"title": "M1 · Walking Skeleton", "due": "2026-12-07", "description": "A thin slice through every layer, in production: paste a wallet → durable scan → wallet history read → raw events shown."},
+  {"title": "M2 · Core Loop", "due": "2026-12-10", "description": "The pricing engine with evidence tiers, FX, the hero fix list and receipt drawer, and the ground-truth accuracy eval. Demo storyboard scenes 1-4 run for real."},
+  {"title": "M3 · Records & Exports", "due": "2026-12-12", "description": "Dead-market records, every export format, the in-browser Koinly matcher, currency picker and i18n."},
+  {"title": "M4 · Cleanup & Hardening", "due": "2026-12-14", "description": "Close empty token accounts (user-signed), RPC proxy and CSP, security, budget guards, e2e, load test, SLO alerts."},
+  {"title": "M5 · Submission", "due": "2026-12-15", "description": "User feedback, README for judges, demo video, submission checklist, public-tree cleanup, the final clean-clone gate, then submit."}
+]

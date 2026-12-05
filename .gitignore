@@ -1,0 +1,41 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id.json
+*-keypair.json
+credentials*.json
+
+# local state
+.dev-refs.md
+.kickoff-state.md
+.prp/
+.claude/worktrees/
+.claude/settings.local.json
+
+# private from day one (never tracked)
+docs/research/
+docs/outreach/
+docs/recon/
+.review/
+
+# build output
+node_modules/
+.next/
+out/
+dist/
+coverage/
+playwright-report/
+test-results/
+.vercel/
+*.tsbuildinfo
+
+# large data / media
+*.mp4
+*.mov
+*.webm
+data/raw/
+.claude/.cc-writes/
+.kickoff-ticket-brief.md
