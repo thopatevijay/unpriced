@@ -631,8 +631,9 @@
       "M5-01"
     ],
     "who": "owner",
-    "how": "join https://t.me/+uEoXo_kXpe84NjM9. Confirm to flip `status`",
+    "how": "join https://t.me/+uEoXo_kXpe84NjM9. Confirm to flip `status`. Done: confirmed by the owner in the manager session 2026-12-05",
     "lands_in": "owner account",
+    "status": "done",
     "required": true
   },
   {
