@@ -17,6 +17,20 @@ jobs:
     name: lint · typecheck · test
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Throwaway Postgres so the schema integration test (tests/integration/db-schema.test.ts) runs on
+    # every PR instead of skipping. Local-only credentials, not a secret.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: unpriced
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d unpriced" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/unpriced
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6 # version from package.json "packageManager"

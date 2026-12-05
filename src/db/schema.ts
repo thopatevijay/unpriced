@@ -1,11 +1,239 @@
-import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  check,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+// Relative imports: drizzle-kit loads this file without the `@/` path alias.
+import { EVENT_KINDS, LEG_DIRECTIONS, LEG_ROLES } from "../core/ledger/types";
+import type { FxHourly, PublicLink } from "../core/market/types";
+import { PRICE_TIERS } from "../core/pricing/types";
+import type { LiquidityPoint, PoolStatus, SecurityFlags } from "../core/records/types";
+import { HISTORY_COVERAGES, SCAN_STATUSES, type PricingCoverage } from "../core/scans/types";
 
-// Bootstrap table (M0-07): gives the migrations pipeline something to migrate and the hello workflow
-// somewhere to write. M1-01 replaces this file with the product tables.
+// Data model (architecture §5, M1-01). Enum values come from src/core, so the domain unions and the
+// database cannot drift. Amounts and prices are numeric read as strings: never a float.
+
+const tz = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
+const id = () => bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity();
+const decimal = (name: string) => numeric(name, { mode: "string" });
+
+export const scanStatus = pgEnum("scan_status", SCAN_STATUSES);
+export const historyCoverage = pgEnum("history_coverage", HISTORY_COVERAGES);
+export const eventKind = pgEnum("event_kind", EVENT_KINDS);
+export const legDirection = pgEnum("leg_direction", LEG_DIRECTIONS);
+export const legRole = pgEnum("leg_role", LEG_ROLES);
+export const priceTier = pgEnum("price_tier", PRICE_TIERS);
+
+// Bootstrap table (M0-07). Kept: the hello workflow writes to it until M1-02 replaces that proof.
 export const appMeta = pgTable("app_meta", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: tz("updated_at").notNull().defaultNow(),
+});
+
+export const scans = pgTable(
+  "scans",
+  {
+    id: text("id").primaryKey(),
+    wallet: text("wallet").notNull(),
+    status: scanStatus("status").notNull().default("queued"),
+    historyCoverage: historyCoverage("history_coverage"),
+    historyCoverageReason: text("history_coverage_reason"),
+    pricingCoverage: jsonb("pricing_coverage").$type<PricingCoverage>().notNull().default({}),
+    txTotal: integer("tx_total").notNull().default(0),
+    txRead: integer("tx_read").notNull().default(0),
+    legsPriced: integer("legs_priced").notNull().default(0),
+    cgCalls: integer("cg_calls").notNull().default(0),
+    heliusCredits: integer("helius_credits").notNull().default(0),
+    stepCount: integer("step_count").notNull().default(0),
+    // Unique while set; the key embeds the UTC day, and expired scans are deleted by retention.
+    dedupeKey: text("dedupe_key"),
+    createdAt: tz("created_at").notNull().defaultNow(),
+    updatedAt: tz("updated_at").notNull().defaultNow(),
+    expiresAt: tz("expires_at").notNull().default(sql`now() + interval '30 days'`),
+    errorCode: text("error_code"),
+  },
+  (t) => [
+    uniqueIndex("scans_dedupe_key_uq").on(t.dedupeKey),
+    index("scans_expires_at_idx").on(t.expiresAt),
+  ],
+);
+
+export const events = pgTable(
+  "events",
+  {
+    id: id(),
+    scanId: text("scan_id")
+      .notNull()
+      .references(() => scans.id, { onDelete: "cascade" }),
+    signature: text("signature").notNull(),
+    ixIndex: integer("ix_index").notNull(),
+    slot: bigint("slot", { mode: "number" }).notNull(),
+    blockTime: tz("block_time").notNull(),
+    kind: eventKind("kind").notNull(),
+    notes: jsonb("notes").$type<Record<string, unknown>>(),
+  },
+  (t) => [
+    uniqueIndex("events_natural_uq").on(t.scanId, t.signature, t.ixIndex),
+    index("events_scan_block_time_idx").on(t.scanId, t.blockTime),
+  ],
+);
+
+export const legs = pgTable(
+  "legs",
+  {
+    id: id(),
+    eventId: bigint("event_id", { mode: "number" })
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    n: smallint("n").notNull(),
+    mint: text("mint").notNull(),
+    rawAmount: numeric("raw_amount", { precision: 40, scale: 0, mode: "string" }).notNull(),
+    decimals: smallint("decimals").notNull(),
+    direction: legDirection("direction").notNull(),
+    uiMultiplier: decimal("ui_multiplier"),
+    role: legRole("role").notNull(),
+  },
+  (t) => [
+    uniqueIndex("legs_natural_uq").on(t.eventId, t.n),
+    check("legs_raw_amount_u64", sql`${t.rawAmount} >= 0 AND ${t.rawAmount} <= 18446744073709551615`),
+    check("legs_decimals_range", sql`${t.decimals} BETWEEN 0 AND 255`),
+    check("legs_n_nonnegative", sql`${t.n} >= 0`),
+  ],
+);
+
+export const receipts = pgTable(
+  "receipts",
+  {
+    id: id(),
+    endpoint: text("endpoint").notNull(),
+    params: jsonb("params").$type<Record<string, unknown>>().notNull(),
+    fetchedAt: tz("fetched_at").notNull(),
+    responseSha256: text("response_sha256").notNull(),
+    pool: text("pool"),
+    dex: text("dex"),
+    block: bigint("block", { mode: "number" }),
+    candleTs: tz("candle_ts"),
+    liquidityUsd: decimal("liquidity_usd"),
+    publicLinks: jsonb("public_links").$type<PublicLink[]>().notNull().default([]),
+  },
+  (t) => [
+    // Natural key, so a re-run step reuses the receipt instead of adding a copy.
+    uniqueIndex("receipts_natural_uq").on(t.endpoint, t.responseSha256, t.params),
+    check("receipts_sha256_hex", sql`${t.responseSha256} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+export const priceAssignments = pgTable(
+  "price_assignments",
+  {
+    // Primary key on the leg: exactly one assignment per leg.
+    legId: bigint("leg_id", { mode: "number" })
+      .primaryKey()
+      .references(() => legs.id, { onDelete: "cascade" }),
+    usdUnitPrice: decimal("usd_unit_price"),
+    tier: priceTier("tier").notNull(),
+    receiptId: bigint("receipt_id", { mode: "number" }).references(() => receipts.id, {
+      onDelete: "restrict",
+    }),
+    reason: text("reason"),
+  },
+  (t) => [
+    index("price_assignments_tier_idx").on(t.tier),
+    index("price_assignments_receipt_idx").on(t.receiptId),
+    check("price_assignments_receipt_required", sql`${t.tier} = 'needs_review' OR ${t.receiptId} IS NOT NULL`),
+    check("price_assignments_reason_required", sql`${t.tier} <> 'needs_review' OR ${t.reason} IS NOT NULL`),
+    check("price_assignments_price_required", sql`${t.tier} = 'needs_review' OR ${t.usdUnitPrice} IS NOT NULL`),
+  ],
+);
+
+export const fxHourly = pgTable(
+  "fx_hourly",
+  {
+    fiat: text("fiat").notNull(),
+    hour: tz("hour").notNull(),
+    usdToFiat: decimal("usd_to_fiat").notNull(),
+    sourcePath: text("source_path").notNull(),
+    sourceParams: jsonb("source_params").$type<FxHourly["sourceParams"]>().notNull(),
+    fetchedAt: tz("fetched_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.fiat, t.hour] })],
+);
+
+export const ohlcCache = pgTable(
+  "ohlc_cache",
+  {
+    pool: text("pool").notNull(),
+    timeframe: text("timeframe").notNull(),
+    ts: tz("ts").notNull(),
+    open: decimal("o").notNull(),
+    high: decimal("h").notNull(),
+    low: decimal("l").notNull(),
+    close: decimal("c").notNull(),
+    volume: decimal("v").notNull(),
+    fetchedAt: tz("fetched_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.pool, t.timeframe, t.ts] })],
+);
+
+export const tradePriceCache = pgTable("trade_price_cache", {
+  txSignature: text("tx_signature").primaryKey(),
+  pool: text("pool").notNull(),
+  block: bigint("block", { mode: "number" }).notNull(),
+  fromTokenUsd: decimal("from_token_usd"),
+  toTokenUsd: decimal("to_token_usd"),
+  fetchedAt: tz("fetched_at").notNull().defaultNow(),
+});
+
+export const deadRecords = pgTable(
+  "dead_records",
+  {
+    scanId: text("scan_id")
+      .notNull()
+      .references(() => scans.id, { onDelete: "cascade" }),
+    mint: text("mint").notNull(),
+    lastTradeAt: tz("last_trade_at"),
+    lastTradeUsd: decimal("last_trade_usd"),
+    liquiditySeries: jsonb("liquidity_series").$type<LiquidityPoint[]>().notNull().default([]),
+    reserveUsdNow: decimal("reserve_usd_now"),
+    poolStatus: jsonb("pool_status").$type<PoolStatus[]>().notNull().default([]),
+    topHolderShare: decimal("top_holder_share"),
+    securityFlags: jsonb("security_flags").$type<SecurityFlags>(),
+    deadRule: text("dead_rule"),
+    recordCoverage: jsonb("record_coverage").$type<string[]>().notNull().default([]),
+    receiptIds: jsonb("receipt_ids").$type<number[]>().notNull().default([]),
+    createdAt: tz("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.scanId, t.mint] })],
+);
+
+export const rateBuckets = pgTable("rate_buckets", {
+  key: text("key").primaryKey(),
+  tokens: decimal("tokens").notNull(),
+  refilledAt: tz("refilled_at").notNull().defaultNow(),
 });
 
 export type AppMetaRow = typeof appMeta.$inferSelect;
+export type ScanRow = typeof scans.$inferSelect;
+export type NewScanRow = typeof scans.$inferInsert;
+export type EventRow = typeof events.$inferSelect;
+export type LegRow = typeof legs.$inferSelect;
+export type PriceAssignmentRow = typeof priceAssignments.$inferSelect;
+export type ReceiptRow = typeof receipts.$inferSelect;
+export type FxHourlyRow = typeof fxHourly.$inferSelect;
+export type OhlcRow = typeof ohlcCache.$inferSelect;
+export type TradePriceRow = typeof tradePriceCache.$inferSelect;
+export type NewTradePriceRow = typeof tradePriceCache.$inferInsert;
+export type DeadRecordRow = typeof deadRecords.$inferSelect;
+export type RateBucketRow = typeof rateBuckets.$inferSelect;
