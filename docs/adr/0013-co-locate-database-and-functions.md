@@ -1,6 +1,6 @@
 # ADR 0013: Put the database and the functions in the same region
 
-Status: proposed (2026-12-05, M1-03). Needs an owner action; nothing has moved yet.
+Status: accepted (2026-12-06). Done by Claude at the owner's request; see Result.
 
 ## Context
 Vercel functions run in `iad1` (Washington, us-east-1), the default because `vercel.json` sets no `regions`. The Neon project `misty-block-75088244` is in `aws-ap-southeast-1` (Singapore). M0-08 measured `select 1` over Neon HTTP from production `/api/health` at a warm median of 219 ms (n=10) and 762 ms cold (BL-01 7440746732).
@@ -28,3 +28,10 @@ Co-locate them in `us-east-1` by **re-creating the Neon project in `aws-us-east-
 
 ## Consequences
 The cost to reverse is low: only connection strings and a migration run. Until the owner acts, the code is correct either way. Every database write is already one statement per checkpoint (ADR 0002, M1-02, M1-03), so the region changes latency, not correctness.
+
+## Result (2026-12-06)
+- New Neon project `royal-art-90776148` in `aws-us-east-1` (Postgres 18): branch `production` (endpoint `ep-quiet-bonus-bbghew13`) and `dev` (`ep-cold-leaf-bb0bcx6w`). Both migrated (11 tables).
+- Vercel Production and Development `DATABASE_URL` / `DATABASE_URL_UNPOOLED` now point at the new branches. The production redeploy's `vercel-build` migrated `ep-quiet-bonus-bbghew13`.
+- `/api/health` `Server-Timing: db;dur`: warm 217–223 ms before, 5–9 ms after (target < 20 ms met). Cold first request: 1,466 ms before, 122 ms after.
+- The old project `misty-block-75088244` (aws-ap-southeast-1) was deleted after the switch.
+- Known: the first request after a Neon compute suspend can exceed the health route's 2 s ping timeout and report `db: down` once (seen once on 2026-12-06, ok on the next request). Same exposure existed before the move.
