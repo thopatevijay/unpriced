@@ -43,7 +43,7 @@ The walking skeleton proves every layer works together in production: browser �
 - [ ] Screenshots at 375/768/1440 in light and dark, for every state (empty, loading, progress, waiting_for_data, failed, complete with events, the coverage banner), are saved under `.review/M1-05/`. axe reports zero serious or critical violations.
 - [ ] `ui-reviewer` (fresh context, never the builder) returns `VERDICT: PASS` against `start.md` and `scan-progress.md`. Post the verdict on the PR.
 - [ ] Production: pasting a real public wallet on the production URL reaches `complete` (or `pricing` with all reads done) and lists its events. Post a screenshot and the scan id on the issue.
-- [ ] LCP ≤ 1.5 s on the start page (Lighthouse mobile run against production; post the number).
+- [x] ~~LCP ≤ 1.5 s on the start page (Lighthouse mobile run against production; post the number).~~ Dropped by the owner on 2026-12-06 for this hackathon; last measured production median 1,659 ms (3 runs, after #81).
 - [ ] `./scripts/landing-checks.sh` passes.
 
 ## Deliverables

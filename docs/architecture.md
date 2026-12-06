@@ -16,7 +16,7 @@ Known values cite a source. Assumed values say how they will be validated.
 | Market data budget | CoinGecko Analyst: 500k calls/month, 500 RPM. ~150 calls per median scan ≈ 3.3k scans/month. Hard cap per scan | Known (plan). M0-04 measured 110 (330 tx) and 61 (180 tx) calls per scan, ≈ 170 scaled to the 500-tx median ≈ 2.9k scans/month (BL-01; `docs/evidence/coingecko-live.md`) |
 | History budget | Helius Free: 1M credits/month, 10 RPS; `getTransactionsForAddress` costs 10 credits per 100 transactions | Known; verified on Free in M0-03 (both modes; signatures 10 credits flat per page) |
 | Job budget | Vercel Workflow (Hobby): 50k events/month. A scan is 3 steps = 9 events (≈ 5,500 scans/month); the ≤10-step ceiling is 23 events (≈ 2,100 scans/month) | Measured in M1-03 (Local World event log, 5 live wallets); Vercel's billed count is checked at the gates |
-| Latency | p95 scan ≤ 3 min for wallets with ≤ 2k transactions; LCP ≤ 1.5 s; scan work is async | Target |
+| Latency | p95 scan ≤ 3 min for wallets with ≤ 2k transactions; scan work is async. (LCP ≤ 1.5 s dropped by the owner 2026-12-06; measured production median 1,659 ms, #16) | Target |
 | Availability | 99%. A lost scan re-runs idempotently. RPO 24 h, RTO 1 h | Target (free tiers) |
 | Data | USD prices per event; scans deleted after 30 days; cache holds normalised values only | Design |
 | Privacy | No accounts and no PII. Wallet addresses are public. Koinly exports are parsed in the browser and never uploaded | Design (GDPR / India DPDP minimal) |
