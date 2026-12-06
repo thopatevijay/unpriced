@@ -71,6 +71,7 @@ export async function upsertTradePrices(db: AnyDb, items: readonly NewTradePrice
         block: sql`excluded.block`,
         fromTokenUsd: sql`excluded.from_token_usd`,
         toTokenUsd: sql`excluded.to_token_usd`,
+        receiptId: sql`excluded.receipt_id`,
         fetchedAt: sql`now()`,
       },
     });

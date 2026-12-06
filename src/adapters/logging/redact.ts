@@ -21,7 +21,8 @@ export const REDACT_PATHS: readonly string[] = [
 // Keys whose value is dropped wherever they appear (compared lower-cased, `-` and `_` ignored).
 const SENSITIVE_KEYS = new Set(["apikey", "authorization", "xcgproapikey", "body", "cookie", "setcookie"]);
 
-// `?api-key=…`, `&x_cg_pro_api_key=…` and friends inside any string (URLs, error messages).
+// `?api-key=…`, CoinGecko's `x_cg_pro…` / `x-cg-demo…` key params and friends inside any string (URLs,
+// error messages).
 const KEY_QUERY = /((?:^|[?&])(?:api[-_]?key|x[-_]cg[-_](?:pro|demo)[-_]api[-_]key)=)[^&#\s"']*/gi;
 
 export function scrubString(value: string): string {

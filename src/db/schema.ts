@@ -194,6 +194,27 @@ export const ohlcCache = pgTable(
   (t) => [primaryKey({ columns: [t.pool, t.timeframe, t.ts] })],
 );
 
+// Which OHLCV request a set of cached candles answered (M2-02). Responses are sparse (only traded
+// intervals), so the candles alone cannot say whether a range is complete; this row can, and it keeps
+// the receipt a cache hit must still return.
+export const ohlcCacheWindows = pgTable(
+  "ohlc_cache_windows",
+  {
+    pool: text("pool").notNull(),
+    timeframe: text("timeframe").notNull(),
+    beforeTs: tz("before_ts").notNull(),
+    limit: integer("lim").notNull(),
+    candleCount: integer("candle_count").notNull(),
+    oldestTs: tz("oldest_ts"),
+    newestTs: tz("newest_ts"),
+    receiptId: bigint("receipt_id", { mode: "number" })
+      .notNull()
+      .references(() => receipts.id, { onDelete: "restrict" }),
+    fetchedAt: tz("fetched_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.pool, t.timeframe, t.beforeTs, t.limit] })],
+);
+
 export const tradePriceCache = pgTable("trade_price_cache", {
   txSignature: text("tx_signature").primaryKey(),
   pool: text("pool").notNull(),
@@ -201,6 +222,8 @@ export const tradePriceCache = pgTable("trade_price_cache", {
   fromTokenUsd: decimal("from_token_usd"),
   toTokenUsd: decimal("to_token_usd"),
   fetchedAt: tz("fetched_at").notNull().defaultNow(),
+  // The receipt of the response the prices came from (M2-02): a cached price still carries its proof.
+  receiptId: bigint("receipt_id", { mode: "number" }).references(() => receipts.id, { onDelete: "restrict" }),
 });
 
 export const deadRecords = pgTable(
@@ -242,5 +265,6 @@ export type FxHourlyRow = typeof fxHourly.$inferSelect;
 export type OhlcRow = typeof ohlcCache.$inferSelect;
 export type TradePriceRow = typeof tradePriceCache.$inferSelect;
 export type NewTradePriceRow = typeof tradePriceCache.$inferInsert;
+export type OhlcWindowRow = typeof ohlcCacheWindows.$inferSelect;
 export type DeadRecordRow = typeof deadRecords.$inferSelect;
 export type RateBucketRow = typeof rateBuckets.$inferSelect;

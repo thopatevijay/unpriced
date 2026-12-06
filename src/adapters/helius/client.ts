@@ -7,6 +7,7 @@
 //   - no header carries credits: they are metered from Helius's published pricing.
 // The RPC URL carries the API key. It is never logged, stored or put in an error message.
 import { z } from "zod";
+import { parseRetryAfter } from "@/adapters/http/retry";
 import {
   gtfaFullResultSchema,
   gtfaSignaturesResultSchema,
@@ -91,14 +92,7 @@ export function gtfaCredits(mode: GtfaMode, items: number): number {
   return mode === "signatures" ? 10 : Math.max(10, Math.ceil(items / 100) * 10);
 }
 
-/** `Retry-After` in ms: delta-seconds or an HTTP date; null when absent or unparsable. */
-export function parseRetryAfter(value: string | null, now = Date.now()): number | null {
-  if (!value) return null;
-  const v = value.trim();
-  if (/^\d+(\.\d+)?$/.test(v)) return Math.ceil(Number(v) * 1000);
-  const at = Date.parse(v);
-  return Number.isNaN(at) ? null : Math.max(0, at - now);
-}
+export { parseRetryAfter };
 
 /** Full-jitter exponential backoff, never below `Retry-After`. */
 export function retryDelayMs(attempt: number, retryAfterMs: number | null, random: () => number): number {

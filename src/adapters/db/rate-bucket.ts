@@ -16,7 +16,7 @@ export interface BucketConfig {
 }
 
 export type TakeResult =
-  | { allowed: true; remaining: number }
+  | { allowed: true; remaining: number; /** Database time of the grant (the take's `now()`). */ at: Date }
   | { allowed: false; /** Seconds until `cost` tokens are back; null when the bucket never refills. */ retryAfterSeconds: number | null };
 
 export async function takeTokens(db: AnyDb, key: string, config: BucketConfig, cost = 1): Promise<TakeResult> {
@@ -35,8 +35,8 @@ export async function takeTokens(db: AnyDb, key: string, config: BucketConfig, c
       set: { tokens: sql`${available} - ${costSql}`, refilledAt: sql`now()` },
       setWhere: sql`${available} >= ${costSql}`,
     })
-    .returning({ tokens: rateBuckets.tokens });
-  if (taken) return { allowed: true, remaining: Number(taken.tokens) };
+    .returning({ tokens: rateBuckets.tokens, at: rateBuckets.refilledAt });
+  if (taken) return { allowed: true, remaining: Number(taken.tokens), at: taken.at };
 
   if (config.refillPerSecond <= 0) return { allowed: false, retryAfterSeconds: null };
   const [row] = await db

@@ -30,3 +30,14 @@ targetRules = ["generic-api-key"]
 regexTarget = "match"
 paths = ['''^tests/fixtures/coingecko/''']
 regexes = ['''token_address"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']
+
+# The market-adapter tests (M2-02) assert on public Solana mint addresses in fields named `token` and
+# `baseToken`, which generic-api-key reads as "token = <secret>". Only that exact shape (a base58
+# pubkey), only under the market tests.
+[[allowlists]]
+description = "Solana mint addresses in market-adapter test assertions (M2-02)"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''^tests/unit/market/''']
+regexes = ['''^(token|baseToken)\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']

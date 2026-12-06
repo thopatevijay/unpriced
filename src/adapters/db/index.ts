@@ -8,6 +8,7 @@ export {
   getScan,
   insertScan,
   releaseExpiredDedupeKey,
+  spendCgCall,
   toScan,
   type AdvanceScan,
 } from "./scans";

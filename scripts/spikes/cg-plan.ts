@@ -78,7 +78,24 @@ const fxRec = (vs: string) => ({
 });
 const fxRecs = [...FIAT, 'ghs'].map(fxRec);
 
-export const PLAN = [...walletRecs, ...rangeRecs, ...ohlcvRecs, ...inactiveRecs, ...fxRecs];
+// M2-02: the two port methods M0-04 did not record (pool data, token info).
+const WIF_MINT = 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm';
+const poolRec = (name: string, pool: string, note: string) => ({
+  dir: 'pool-data', name, path: `/onchain/networks/solana/pools/${pool}`, params: {}, note,
+  call: (cg: Coingecko) => cg.onchain.networks.pools.getAddress(pool, { network: N }),
+});
+const infoRec = (name: string, mint: string, note: string) => ({
+  dir: 'token-info', name, path: `${tokenPath(mint)}/info`, params: {}, note,
+  call: (cg: Coingecko) => cg.onchain.networks.tokens.info.get(mint, { network: N }),
+});
+const m202Recs = [
+  poolRec('sol-usdc-raydium', A.solUsdcRaydium, 'live SOL/USDC Raydium pool'),
+  poolRec('dead-pool', A.deadPool, 'dead THAD/SOL raydium pool (last trade 2024-04-22)'),
+  infoRec('wif', WIF_MINT, 'live token with a CoinGecko coin id'),
+  infoRec('dead-thad', A.deadMint, 'dead token THAD'),
+];
+
+export const PLAN = [...walletRecs, ...rangeRecs, ...ohlcvRecs, ...inactiveRecs, ...fxRecs, ...m202Recs];
 
 export const CREDIT_CLASSES: CreditClass[] = [
   { dir: 'key', label: '/key only', call: (cg) => cg.key.get() },

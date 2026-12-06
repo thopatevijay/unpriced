@@ -77,6 +77,20 @@ export async function failScan(db: AnyDb, id: string, errorCode: string): Promis
   return row ? toScan(row) : undefined;
 }
 
+/**
+ * Spends one CoinGecko call from the scan's cap (M2-02): `cg_calls + 1` only while it stays ≤ `cap`,
+ * in one atomic UPDATE, so parallel calls of one scan can never overspend. Returns the new count, or
+ * null when the cap is reached or the scan does not exist.
+ */
+export async function spendCgCall(db: AnyDb, id: string, cap: number): Promise<number | null> {
+  const [row] = await db
+    .update(scans)
+    .set({ cgCalls: sql`${scans.cgCalls} + 1`, updatedAt: sql`now()` })
+    .where(and(eq(scans.id, id), sql`${scans.cgCalls} + 1 <= ${cap}`))
+    .returning({ cgCalls: scans.cgCalls });
+  return row ? row.cgCalls : null;
+}
+
 export function toScan(row: ScanRow): Scan {
   return {
     id: row.id,
