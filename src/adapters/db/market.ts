@@ -20,6 +20,10 @@ export async function upsertReceipt(db: AnyDb, receipt: Omit<Receipt, "id">): Pr
   return row.id;
 }
 
+/**
+ * Upserts hourly FX on `(fiat, hour)`. An hour older than 3 days is immutable (CoinGecko revises up to
+ * 2 days back): the conflict update applies only to recent hours.
+ */
 export async function upsertFxHourly(db: AnyDb, items: readonly FxHourly[]): Promise<void> {
   if (items.length === 0) return;
   await db
@@ -33,6 +37,7 @@ export async function upsertFxHourly(db: AnyDb, items: readonly FxHourly[]): Pro
         sourceParams: sql`excluded.source_params`,
         fetchedAt: sql`now()`,
       },
+      setWhere: sql`${fxHourly.hour} > now() - interval '3 days'`,
     });
 }
 

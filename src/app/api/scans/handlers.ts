@@ -4,6 +4,8 @@ import {
   failScan,
   countTransactionsBeforeSlot,
   findLiveScanByDedupeKey,
+  fxGapRange,
+  getFiatValues,
   getScan,
   incrementCapped,
   insertScan,
@@ -11,6 +13,8 @@ import {
   releaseExpiredDedupeKey,
   takeTokens,
   type AnyDb,
+  type BucketConfig,
+  type LegFiatValue,
 } from "@/adapters/db";
 import { checkBot, type BotVerdict } from "@/adapters/botid/check";
 import { logger as rootLogger, scanLogger } from "@/adapters/logging/logger";
@@ -22,13 +26,16 @@ import {
   EVENTS_PAGE_MAX,
   scanIdSchema,
   type EventsResponse,
+  type LegResponse,
   type ApiErrorCode,
   type CreateScanResponse,
   type ScanStatusResponse,
 } from "@/core/scans/api-schemas";
 import { PRE_2022_SLOT } from "@/core/ledger/coverage";
 import { newScanId, scanDedupeKey, utcDay } from "@/core/scans/ids";
-import type { JobRunner } from "@/core/scans/job-runner";
+import { DEFAULT_FIAT, isSupportedFiat, type Fiat } from "@/core/pricing/currencies";
+import { floorHour, FX_LABEL } from "@/core/pricing/fx";
+import type { FxJobRunner, JobRunner } from "@/core/scans/job-runner";
 import { IP_BUCKET, resolveDailyCap } from "@/core/scans/limits";
 import type { Scan } from "@/core/scans/types";
 import { getDb } from "@/db/client";
@@ -40,6 +47,8 @@ import { getDb } from "@/db/client";
 export interface ScanApiDeps {
   db: () => AnyDb;
   jobRunner: () => Promise<JobRunner>;
+  /** Background FX loads (M2-03); defaults to the Workflow runner, loaded on first use. */
+  fxRunner?: () => Promise<FxJobRunner>;
   checkBot: () => Promise<BotVerdict>;
   logger: Logger;
   dailyCap: () => number;
@@ -177,11 +186,33 @@ export function createScanHandlers(deps: ScanApiDeps) {
     return Response.json(toStatusResponse(scan, gap), { headers: { "cache-control": "no-store" } });
   }
 
-  /** GET /api/scans/:id/events?cursor=&limit= → one keyset page of raw events and legs. */
+  /**
+   * Missing rates for a non-USD fiat start ONE background load (a token per fiat per 5 minutes), never a
+   * CoinGecko call inside the request; the page then shows USD with "FX gap" notes and `loading`.
+   */
+  async function fxStatusFor(db: AnyDb, scanId: string, fiat: Fiat): Promise<EventsResponse["fxStatus"]> {
+    const gap = await fxGapRange(db, scanId, fiat);
+    if (gap.gaps === 0 || !gap.from || !gap.to) return "ready";
+    const slot = await takeTokens(db, `fx:${fiat}`, FX_LOAD_BUCKET);
+    if (slot.allowed) {
+      try {
+        const runner = await (deps.fxRunner ?? defaultFxRunner)();
+        const { runId } = await runner.start(fiat, floorHour(gap.from), floorHour(gap.to));
+        deps.logger.info({ scanId, fiat, gaps: gap.gaps, runId }, "fx load started");
+      } catch (error) {
+        deps.logger.error({ err: error, scanId, fiat }, "fx load did not start");
+      }
+    }
+    return "loading";
+  }
+
+  /** GET /api/scans/:id/events?cursor=&limit=&fiat= → one keyset page of events and legs, priced in `fiat`. */
   async function listEvents(rawId: string, url: URL): Promise<Response> {
     if (!scanIdSchema.safeParse(rawId).success) return apiError(404, "not_found", "No scan with that id.");
     const query = eventsQuerySchema.safeParse(Object.fromEntries(url.searchParams));
     if (!query.success) return apiError(400, "invalid_request", `limit must be 1–${EVENTS_PAGE_MAX}; cursor must come from a previous page.`);
+    const fiat = (query.data.fiat ?? DEFAULT_FIAT).toLowerCase();
+    if (!isSupportedFiat(fiat)) return apiError(400, "unsupported_fiat", "That currency is not supported.");
     const after = query.data.cursor === undefined ? null : decodeEventCursor(query.data.cursor);
     if (query.data.cursor !== undefined && !after) return apiError(400, "invalid_request", "That cursor is not valid.");
     const db = deps.db();
@@ -189,14 +220,32 @@ export function createScanHandlers(deps: ScanApiDeps) {
     const rows = await listEventsPage(db, rawId, after, query.data.limit);
     const page = rows.slice(0, query.data.limit);
     const lastRow = page.at(-1);
+    const prices = lastRow ? await getFiatValues(db, rawId, fiat, { from: page[0]!.blockTime, to: lastRow.blockTime }) : [];
+    const priceOf = new Map(prices.map((p) => [`${p.signature}:${p.ixIndex}:${p.n}`, toLegPrice(p)]));
     const body: EventsResponse = {
-      events: page.map((e) => ({ ...e, blockTime: e.blockTime.toISOString() })),
+      events: page.map((e) => ({
+        ...e,
+        blockTime: e.blockTime.toISOString(),
+        legs: e.legs.map((l) => ({ ...l, price: priceOf.get(`${e.signature}:${e.ixIndex}:${l.n}`) ?? null })),
+      })),
       nextCursor: rows.length > query.data.limit && lastRow ? encodeEventCursor(lastRow) : null,
+      fiat,
+      fxLabel: FX_LABEL,
+      fxStatus: fiat === "usd" ? "ready" : await fxStatusFor(db, rawId, fiat),
     };
     return Response.json(body, { headers: { "cache-control": "no-store" } });
   }
 
   return { create, get, listEvents };
+}
+
+/** One background FX load per fiat per 5 minutes, across all instances (Postgres bucket, ADR 0009). */
+export const FX_LOAD_BUCKET: BucketConfig = { capacity: 1, refillPerSecond: 1 / 300 };
+
+const defaultFxRunner = async (): Promise<FxJobRunner> => (await import("@/adapters/workflow/fx-runner")).workflowFxRunner;
+
+function toLegPrice(p: LegFiatValue): LegResponse["price"] {
+  return { tier: p.tier, usdUnitPrice: p.usdUnitPrice, fiatUnitPrice: p.fiatUnitPrice, fx: p.fx, rateHour: p.rateHour?.toISOString() ?? null };
 }
 
 export function toStatusResponse(scan: Scan, historyGapTransactions: number | null = null): ScanStatusResponse {

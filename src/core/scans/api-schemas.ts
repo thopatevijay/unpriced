@@ -2,6 +2,8 @@
 // One error shape everywhere: `{ code, message }`.
 import { z } from "zod";
 import { EVENT_KINDS, LEG_DIRECTIONS, LEG_ROLES } from "../ledger/types";
+import { FIAT_CURRENCIES } from "../pricing/currencies";
+import { PRICE_TIERS } from "../pricing/types";
 import { HISTORY_COVERAGES, SCAN_STATUSES } from "./types";
 import { isScanId } from "./ids";
 
@@ -45,6 +47,7 @@ export const API_ERROR_CODES = [
   "not_found",
   "rate_limited",
   "daily_cap",
+  "unsupported_fiat",
   "internal",
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
@@ -95,6 +98,20 @@ export const EVENTS_PAGE_MAX = 500;
 export const eventsQuerySchema = z.object({
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(EVENTS_PAGE_MAX).default(EVENTS_PAGE_DEFAULT),
+  /** Checked against `FIAT_CURRENCIES` separately, so an unknown code gets its own error. */
+  fiat: z.string().max(10).optional(),
+});
+
+/** A leg's price in the requested fiat, applied at read time from `fx_hourly` (M2-03). */
+export const legPriceSchema = z.object({
+  tier: z.enum(PRICE_TIERS),
+  /** Decimal string; null for `needs_review`. */
+  usdUnitPrice: z.string().nullable(),
+  /** Decimal string; null when `fx` is `fx_gap` (show the USD value with an "FX gap" note) or unpriced. */
+  fiatUnitPrice: z.string().nullable(),
+  fx: z.enum(["ok", "fx_gap"]).nullable(),
+  /** The `fx_hourly` hour used; null for USD or no rate. */
+  rateHour: z.iso.datetime().nullable(),
 });
 
 export const legResponseSchema = z.object({
@@ -106,6 +123,8 @@ export const legResponseSchema = z.object({
   direction: z.enum(LEG_DIRECTIONS),
   uiMultiplier: z.string().nullable(),
   role: z.enum(LEG_ROLES),
+  /** Null until the leg is priced. */
+  price: legPriceSchema.nullable(),
 });
 
 export const eventResponseSchema = z.object({
@@ -122,9 +141,16 @@ export const eventsResponseSchema = z.object({
   events: z.array(eventResponseSchema),
   /** Pass back as `?cursor=` for the next page; null on the last page. */
   nextCursor: z.string().nullable(),
+  /** The currency of every `fiatUnitPrice` (default `usd`). */
+  fiat: z.enum(FIAT_CURRENCIES),
+  /** "FX: hourly, CoinGecko". */
+  fxLabel: z.string(),
+  /** `loading` while a background load fills missing rates: the UI shows "loading rates". */
+  fxStatus: z.enum(["ready", "loading"]),
 });
 export type EventsResponse = z.infer<typeof eventsResponseSchema>;
 export type EventResponse = z.infer<typeof eventResponseSchema>;
+export type LegResponse = z.infer<typeof legResponseSchema>;
 
 /** Keyset position of an event: the last event of a page. */
 export interface EventCursor {

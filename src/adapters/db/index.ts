@@ -17,6 +17,7 @@ export { countTransactionsBeforeSlot, listEventsPage, upsertEvents, upsertLegs, 
 export { insertPriceAssignments, upsertPriceAssignments, type LegPriceAssignment } from "./pricing";
 export { upsertCandles, upsertFxHourly, upsertReceipt, upsertTradePrices } from "./market";
 export { upsertDeadRecords } from "./records";
+export { fxGapRange, getFiatValues, listFxRates, type FiatValueQuery, type FxGapRange, type LegFiatValue } from "./fx";
 export {
   commitReadPage,
   finishRead,
