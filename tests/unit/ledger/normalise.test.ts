@@ -1,9 +1,11 @@
-// Minimal normaliser (M1-03) over every transaction of the 5 recorded M0-03 wallets. The netting
-// invariant: an event's legs sum to the wallet's balance changes in that transaction (bigint equality),
-// computed here independently from the raw pre/post balances. M2-01 keeps this test.
+// Normaliser over every transaction of the 5 recorded M0-03 wallets (M1-03, kept and extended by M2-01).
+// The netting invariant: an event's legs sum to the wallet's balance changes in that transaction (bigint
+// equality, native SOL and wSOL folded), computed independently from the raw pre/post balances.
+// netting.property.test.ts extends it to the case fixtures; normalise.cases.test.ts pins exact legs.
 import { describe, expect, it } from "vitest";
 import { gtfaFullItemSchema, type GtfaFullItem } from "@/adapters/helius/gtfa-schema";
 import { normalise, ownerBalanceDeltas, SOL_MINT } from "@/core/ledger/normalise";
+import { LEG_ROLES } from "@/core/ledger/types";
 import { recordedTransactions, WALLET_SCRIPTS } from "../../helpers/helius-replay";
 import { legTotals, ownerTruth as truth } from "../../helpers/ledger-truth";
 
@@ -11,7 +13,7 @@ function legSums(tx: GtfaFullItem, owner: string): Map<string, bigint> {
   return legTotals(normalise(tx, owner));
 }
 
-describe("normalise (minimal, M1-03) on the recorded wallets", () => {
+describe("normalise on the recorded wallets", () => {
   for (const [label, { address, script }] of Object.entries(WALLET_SCRIPTS)) {
     const txs = recordedTransactions(script).map((t) => gtfaFullItemSchema.parse(t));
 
@@ -33,7 +35,7 @@ describe("normalise (minimal, M1-03) on the recorded wallets", () => {
         e?.legs.forEach((l, i) => {
           expect(l.n).toBe(i);
           expect(l.rawAmount).toMatch(/^[1-9]\d*$/);
-          expect(l.role).toBe("trade");
+          expect(LEG_ROLES).toContain(l.role);
         });
       }
     });
@@ -55,19 +57,18 @@ describe("normalise (minimal, M1-03) on the recorded wallets", () => {
     }
   });
 
-  it("classifies by direction: swap needs an out and an in; SOL legs use the wSOL mint and are flagged", () => {
+  it("classifies by direction of the trade legs; every SOL leg uses the wSOL mint with 9 decimals", () => {
     const { address, script } = WALLET_SCRIPTS["pumpfun-trader"]!;
     const events = recordedTransactions(script).flatMap((t) => normalise(gtfaFullItemSchema.parse(t), address));
     const kinds = new Set(events.map((e) => e.kind));
     expect(kinds.has("swap")).toBe(true);
     for (const e of events) {
       if (e.kind === "failed_tx") continue;
-      const dirs = new Set(e.legs.map((l) => l.direction));
+      const dirs = new Set(e.legs.filter((l) => l.role === "trade").map((l) => l.direction));
       if (e.kind === "swap") expect([...dirs].sort()).toEqual(["in", "out"]);
-      if (e.kind === "transfer_in") expect([...dirs]).toEqual(["in"]);
+      if (e.kind === "transfer_in") expect([...dirs]).not.toContain("out");
       if (e.kind === "transfer_out") expect(dirs.has("in")).toBe(false);
-      const native = (e.notes as { nativeSolLeg?: number } | null)?.nativeSolLeg;
-      if (native !== undefined) expect(e.legs[native]?.mint).toBe(SOL_MINT);
+      for (const l of e.legs) if (l.mint === SOL_MINT) expect(l.decimals).toBe(9);
     }
   });
 
@@ -75,5 +76,21 @@ describe("normalise (minimal, M1-03) on the recorded wallets", () => {
     const { address, script } = WALLET_SCRIPTS["token2022-holder"]!;
     const tx = gtfaFullItemSchema.parse(recordedTransactions(script)[0]);
     expect(() => normalise({ ...tx, blockTime: null }, address)).toThrow(/blockTime/);
+  });
+
+  // M2-01 AC5. The M1 production wallet (2GvBC7…, M1-05/M1-GATE) re-read from its recorded fixtures:
+  // M1-03 produced 50 events, all `swap`. M2-01 produces the same 50 events with the same kinds; only the
+  // legs change (each SOL leg that was the 5,000-lamport network fee is now a `fee` leg, not a trade).
+  it("re-reading the M1 production wallet gives M1-03's event count and kinds (AC5)", () => {
+    const { address, script } = WALLET_SCRIPTS["token2022-holder"]!;
+    const txs = recordedTransactions(script).map((t) => gtfaFullItemSchema.parse(t));
+    const events = txs.flatMap((t) => normalise(t, address));
+    expect(txs).toHaveLength(50);
+    expect(events).toHaveLength(50);
+    expect(events.every((e) => e.kind === "swap")).toBe(true);
+    for (const e of events) {
+      expect(e.legs.filter((l) => l.role === "trade").every((l) => l.mint !== SOL_MINT)).toBe(true);
+      expect(e.legs.filter((l) => l.role === "fee")).toHaveLength(1);
+    }
   });
 });

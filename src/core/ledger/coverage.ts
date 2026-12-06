@@ -42,7 +42,9 @@ export function formatPosition(p: TxPosition): string {
 export function parsePosition(raw: string): TxPosition {
   const m = /^(\d+):(\d+)$/.exec(raw);
   if (!m) throw new RangeError(`not a <slot>:<transactionIndex> position: ${JSON.stringify(raw)}`);
-  return { slot: Number(m[1]), transactionIndex: Number(m[2]) };
+  // Positions, not amounts: both fit in a safe integer. Parsed with `Number.parseInt` so the M2-01 AC4
+  // gate (no float parsing anywhere in src/core/ledger) holds.
+  return { slot: Number.parseInt(m[1] ?? "", 10), transactionIndex: Number.parseInt(m[2] ?? "", 10) };
 }
 
 export function comparePositions(a: TxPosition, b: TxPosition): number {

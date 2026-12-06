@@ -40,11 +40,17 @@ export function scrub(text: string): string {
 /**
  * Credits per Helius metering (helius.dev/docs/billing/credits, read 2026-12-05):
  * gTFA signatures = 10 flat; gTFA full = 10 per 100 returned txs, rounded up, minimum 10;
- * other standard RPC calls = 1; failed responses = 0.
+ * DAS calls (getAsset, getAssetsByOwner, …) = 10; other standard RPC calls = 1; failed responses = 0.
  */
+const DAS_METHODS = new Set([
+  "getAsset", "getAssetBatch", "getAssetProof", "getAssetProofBatch", "getAssetsByOwner", "getAssetsByGroup",
+  "getAssetsByCreator", "getAssetsByAuthority", "searchAssets", "getSignaturesForAsset", "getTokenAccounts",
+]);
+
 export function estimateCredits(call: RpcCall, httpStatus: number, body: unknown): number {
   const ok = httpStatus === 200 && typeof body === "object" && body !== null && "result" in body;
   if (!ok) return 0;
+  if (DAS_METHODS.has(call.method)) return 10;
   if (call.method !== "getTransactionsForAddress") return 1;
   const cfg = (call.params[1] ?? {}) as { transactionDetails?: string };
   if (cfg.transactionDetails !== "full") return 10;

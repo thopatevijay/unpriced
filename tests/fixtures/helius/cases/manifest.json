@@ -1,0 +1,242 @@
+{
+  "label": "cases",
+  "address": null,
+  "covers": [
+    "M2-01 normaliser cases: one real mainnet transaction per case (AC1)"
+  ],
+  "plan": "free",
+  "encoding": "jsonParsed",
+  "files": [
+    {
+      "file": "jito-tip-swap.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "HfrFixtMfnYQJGzYWcA7avk8zTr4XswdhJq6k2iHfDwt",
+        {
+          "transactionDetails": "full",
+          "encoding": "jsonParsed",
+          "maxSupportedTransactionVersion": 1,
+          "sortOrder": "desc",
+          "limit": 100,
+          "filters": {
+            "slot": {
+              "gte": 478265617,
+              "lte": 478265617
+            }
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-06T17:27:45.497Z",
+      "httpStatus": 200,
+      "credits": 10,
+      "note": "gTFA full on the case owner, pinned to the transaction's slot"
+    },
+    {
+      "file": "nonsigner-fill.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "52h6teLAixeP4tJ5hhDB5wmm377FBbJfkgHURyZRJ4Mi",
+        {
+          "transactionDetails": "full",
+          "encoding": "jsonParsed",
+          "maxSupportedTransactionVersion": 1,
+          "sortOrder": "desc",
+          "limit": 100,
+          "filters": {
+            "slot": {
+              "gte": 478239242,
+              "lte": 478239242
+            }
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-06T17:27:45.794Z",
+      "httpStatus": 200,
+      "credits": 10,
+      "note": "gTFA full on the case owner, pinned to the transaction's slot"
+    },
+    {
+      "file": "spam-transfer.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY",
+        {
+          "transactionDetails": "full",
+          "encoding": "jsonParsed",
+          "maxSupportedTransactionVersion": 1,
+          "sortOrder": "desc",
+          "limit": 100,
+          "filters": {
+            "slot": {
+              "gte": 236575608,
+              "lte": 236575608
+            }
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-06T17:28:52.674Z",
+      "httpStatus": 200,
+      "credits": 10,
+      "note": "gTFA full on the case owner, pinned to the transaction's slot"
+    }
+  ],
+  "metadata": [
+    {
+      "file": "spam-transfer.json#context.getAsset",
+      "method": "getAsset",
+      "params": {
+        "id": "CbNBo4mzQRKgpAkDsxMH26EWJrHrg6LiKAU2JexQcVWf"
+      },
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-06T17:28:52.912Z",
+      "httpStatus": 200,
+      "credits": 1,
+      "note": "DAS token metadata for the spam rule, kept inside the case file"
+    },
+    {
+      "file": "spam-transfer.json#context.getAsset",
+      "method": "getAsset",
+      "params": {
+        "id": "BRuk8k4wdjw9niJWJP4EztDqytC9g9qdY6zy6uwuXhrC"
+      },
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-06T17:28:53.128Z",
+      "httpStatus": 200,
+      "credits": 1,
+      "note": "DAS token metadata for the spam rule, kept inside the case file"
+    }
+  ],
+  "cases": [
+    {
+      "case": "sol-to-token-swap",
+      "file": "sol-to-token-swap.json",
+      "owner": "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+      "signature": "4fK5FuNs6NdJa3RZMNjKeGqDY915p1RXFYd3fjetEaBfGcTYpvfb6cGckJFPrQRe6EcihpU8NEg9iMLCJmEV7q9k",
+      "source": "pre-dec-2022/full-p1.json",
+      "why": "Jupiter route spending 0.055 SOL for a token through two pools; the only extra legs are the network fee and a temporary wSOL account"
+    },
+    {
+      "case": "token-to-sol-swap",
+      "file": "token-to-sol-swap.json",
+      "owner": "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+      "signature": "53MFt9XAuVRuikiidJJt2QKUJFbSNZNaWfhUEDNxBPKBbyHPFL5wYFXwh5dTzQaJe3W7mYMKuG3pHGE12NWRxzA7",
+      "source": "pre-dec-2022/full-p1.json",
+      "why": "Jupiter route selling 3,930 of a token for SOL through Raydium AMM and a CLMM; the SOL arrives as wSOL and is unwrapped"
+    },
+    {
+      "case": "token-to-token-swap",
+      "file": "token-to-token-swap.json",
+      "owner": "2GvBC7uptrGdbPbdN2ssN1h8owucHJnGiDQ7LnaCWcXP",
+      "signature": "5mWLaxb8ntdxTFXvyz1VfwWDBKsACt8pUVPQN4YcrBAERC3eC4VZZSYuCoB2Aiv11K32cVztQRoYJ8Ns3HNPg2Z8",
+      "source": "token2022-holder/full-p1.json",
+      "why": "Raydium CLMM swap of one token for another (no SOL leg besides the fee), from the M1 production wallet"
+    },
+    {
+      "case": "jito-tip-swap",
+      "file": "jito-tip-swap.json",
+      "owner": "HfrFixtMfnYQJGzYWcA7avk8zTr4XswdhJq6k2iHfDwt",
+      "signature": "3a9wCfSLuC58EjeXZtUygUfKrAXFShANDbDrB3Ho22ZQhFZAZVbEGg7nqfb6ETXnybFDkX4Z67fJSFKrejbABALJ",
+      "source": "recorded for M2-01",
+      "why": "pump.fun bonding-curve buy (SOL to token) that also tips a Jito tip account from the wallet; picked from a gTFA page of tip account 96gYZG\u2026 (2026-12-06)"
+    },
+    {
+      "case": "platform-fee-swap",
+      "file": "platform-fee-swap.json",
+      "owner": "3TamJQZhGHJtiVPoBdSy9wHY7EHm6THJJ4oKAhgYXhUP",
+      "signature": "4YT8M8fSU31Y7sz5F18f6etoUU9CjGJfuehTuQ3QU7GVP8U3NcNUGSFdxeZs5dqw3aU1qAWkTgFZuhrcv33fTHr5",
+      "source": "large-wallet/full-p1.json",
+      "why": "PumpSwap buy through Jupiter: a protocol fee goes from the wallet's wSOL to a non-pool account inside the swap, and a trading bot takes 0.008 + 0.002 SOL at the top level"
+    },
+    {
+      "case": "failed-tx",
+      "file": "failed-tx.json",
+      "owner": "21Nhije5m5j9hCdwLiksG7kvz6QM2V5wD1z99VSxM2Hk",
+      "signature": "3TfLodHZECCW3tsWtdhza3sYRZxpk4jC45SDYzN9TJRWtCUG6JswQrX442oXquP7MW3BQXsYxmqAUQ4JKnAQtjfv",
+      "source": "jupiter-multihop/full-p1.json",
+      "why": "A Jupiter swap that failed on chain: only the network fee left the wallet"
+    },
+    {
+      "case": "nonsigner-fill",
+      "file": "nonsigner-fill.json",
+      "owner": "52h6teLAixeP4tJ5hhDB5wmm377FBbJfkgHURyZRJ4Mi",
+      "signature": "3bkcHPFzcS1uQ9cVoNWBfj89qkKvjZNoRTVpZ5tnuRwMQdPBjM1NSL9mFFYMoMcUyD1AwmBnoNWY2TTb9F8ovq6P",
+      "source": "recorded for M2-01",
+      "why": "Jupiter Trigger (limit order v2) fill: a keeper signs and pays, the maker wallet receives the SOL output and the escrow rent without signing; picked from a gTFA page of program j1o2qR\u2026 (2026-12-06)"
+    },
+    {
+      "case": "token2022-transfer-fee",
+      "file": "token2022-transfer-fee.json",
+      "owner": "3TamJQZhGHJtiVPoBdSy9wHY7EHm6THJJ4oKAhgYXhUP",
+      "signature": "53MhecpD4FtPeMRanQGKR3EzyFHXVoJ7yNovHrhGqDc3k1g5TKz2Z9sWQ4YVg6tHPFzSkiKoWwPhHouLrJJTzxZi",
+      "source": "large-wallet/full-p1.json",
+      "why": "Buy of a Token-2022 mint with a 1% transfer fee: the pool sends 510,551,262,663 raw, the wallet receives 505,445,750,036, the rest is withheld"
+    },
+    {
+      "case": "wsol-open-close",
+      "file": "wsol-open-close.json",
+      "owner": "21Nhije5m5j9hCdwLiksG7kvz6QM2V5wD1z99VSxM2Hk",
+      "signature": "4MzFVQ5tZvLTUsWcUmCgVVH15PKDfSSU915LvGkL45YQPJDnfnb2DEKqyMgn5wnFv5txFHU3NkrJYvnHnWsNYuGd",
+      "source": "jupiter-multihop/full-p1.json",
+      "why": "Sell to SOL where the wallet opens a wSOL ATA, receives the proceeds in it and closes it in the same transaction"
+    },
+    {
+      "case": "ata-create",
+      "file": "ata-create.json",
+      "owner": "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+      "signature": "3oKHy8jYLY3xRiitNgoXtQcAxPrZTMcPZz2ah7PEvk1rGD1VUuCpYj8LqfVMatxqYiaQvq73L5UnRpZkfACV99SP",
+      "source": "pre-dec-2022/pre2022-full-p1.json",
+      "why": "The wallet creates its own wSOL ATA (pre-funded, old style) and wraps 0.01 SOL into it; only rent and the fee leave its SOL"
+    },
+    {
+      "case": "account-close",
+      "file": "account-close.json",
+      "owner": "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+      "signature": "51NqQjVHUQK6VwEacHi6PtsVZFQ46TKHzAcTpmeeDgJCT5tucyT1Yi5opzNMPrYbFiuQR5rWvHzzTNcdKXYdwXdL",
+      "source": "pre-dec-2022/full-p1.json",
+      "why": "The wallet closes its wSOL ATA: the wrapped SOL is unwrapped (net zero after folding) and the rent comes back"
+    },
+    {
+      "case": "multi-asset-swap",
+      "file": "multi-asset-swap.json",
+      "owner": "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+      "signature": "5DPeTzvTnj9V8rdU8cSf7vxuUVnKoGmzpHNgcQpnmX8uK3L9UGTeHm8QBnErD2Aq8tn9c1LGxrcaqTXbNiW41CQo",
+      "source": "pre-dec-2022/full-p1.json",
+      "why": "A route with 3 net mints: a Kamino vault withdrawal burns shares and swaps through an Orca Whirlpool, paying the wallet two tokens. The recordings hold no Jupiter multi-hop that leaves more than 2 net mints"
+    },
+    {
+      "case": "airdrop",
+      "file": "airdrop.json",
+      "owner": "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+      "signature": "2LG4hJVM53BvqWw9SH1UXhivm1TZG5meDdDSy14VWEHWb865nUeQC342Rw6b3CeGigTGw9nxCTuamDuzHTE2ZMeY",
+      "source": "pre-dec-2022/pre2022-full-p1.json",
+      "why": "SRM distribution: the sender signs, creates the wallet's ATA and sends 6.59 SRM; balances carry no owner field (before Dec 2022)"
+    },
+    {
+      "case": "spam-transfer",
+      "file": "spam-transfer.json",
+      "owner": "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY",
+      "signature": "6L81vV8S59ViSGx8aj8Bfu2ryVr1yvqbZw2m4N7Lqz5cGbs2Vd5YnEc9DAABvb4Ug4DPWwXYV4XhbNcg2UQ9Jng",
+      "source": "recorded for M2-01",
+      "why": "Unsolicited drop of two tokens to a public wallet: the sender signs, pays and creates both ATAs; one token is named 'orcawall.com (+700 OR\u0421\u0410)' (a URL and Cyrillic look-alikes). Found via DAS getAssetsByOwner and a gTFA page of the receiving ATA (2026-12-06)"
+    },
+    {
+      "case": "sol-transfer-in",
+      "file": "sol-transfer-in.json",
+      "owner": "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+      "signature": "2DFps9wFQwUxERGB2MbeP3iXLgWWoXCFpWcYt88cDn57iGooHXDevoUes3ro4qsmG5Q9Ykwqv8ckaP8u76i7h4Eo",
+      "source": "pre-dec-2022/pre2022-full-p1.json",
+      "why": "A plain system transfer of 0.095 SOL into the wallet, sent and paid by another account"
+    },
+    {
+      "case": "sol-transfer-out",
+      "file": "sol-transfer-out.json",
+      "owner": "21Nhije5m5j9hCdwLiksG7kvz6QM2V5wD1z99VSxM2Hk",
+      "signature": "65N6tVZZtJjAr6vzCEXkQj1JLBSucL8W4BeNtxgbouGGLFQvvzKHWsSoudoiwSKR59Fb7HwUmZFr3b1pjfxLdg4j",
+      "source": "jupiter-multihop/full-p2.json",
+      "why": "A plain system transfer of 0.01051477 SOL out of the wallet, which pays the fee"
+    }
+  ]
+}
