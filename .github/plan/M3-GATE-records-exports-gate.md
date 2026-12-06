@@ -54,17 +54,19 @@ From a clean state (fresh local Postgres, migrations, seed as defined in M0-02/M
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 make down || true
+APP_PORT=$((3000 + ${PORT_OFFSET:-0}))   # make up serves on this port (BL-01)
 make up >"$TMPDIR/m3-gate-up.log" 2>&1 &          # docker Postgres + pnpm dev (M0-02)
-until curl -fsS localhost:3000/api/health >/dev/null; do sleep 2; done
+until curl -fsS localhost:$APP_PORT/api/health >/dev/null; do sleep 2; done
 pnpm db:migrate                                    # drizzle migrations (M1-01)
+export TEST_DATABASE_URL="postgres://postgres:postgres@localhost:$((5432 + ${PORT_OFFSET:-0}))/unpriced" VITEST_REQUIRE_DB=1  # DB tests fail, never skip (BL-01)
 ./scripts/landing-checks.sh
 python3 scripts/check-plan.py
 
 scan() {  # $1 = wallet; prints "<id> <status>"
   local id s
-  id=$(curl -fsS -X POST localhost:3000/api/scans -H 'content-type: application/json' \
+  id=$(curl -fsS -X POST localhost:$APP_PORT/api/scans -H 'content-type: application/json' \
        -d "{\"wallet\":\"$1\"}" | jq -r .id)
-  until s=$(curl -fsS "localhost:3000/api/scans/$id" | jq -r .status); \
+  until s=$(curl -fsS "localhost:$APP_PORT/api/scans/$id" | jq -r .status); \
         [[ $s =~ ^(complete|partial|failed)$ ]]; do sleep 5; done
   echo "$id $s"
 }
@@ -73,14 +75,14 @@ DEAD=$(jq -r .dead_token_wallet tests/fixtures/wallets.json)
 read -r ID S < <(scan "$DEMO"); [ "$S" != failed ]
 read -r ID2 S2 < <(scan "$DEAD"); [ "$S2" != failed ]
 for f in awaken koinx cointracker-checklist generic-csv json; do
-  curl -fsS -D "$TMPDIR/h-$f" "localhost:3000/api/scans/$ID2/exports/$f" -o "$TMPDIR/m3-$f.out"
+  curl -fsS -D "$TMPDIR/h-$f" "localhost:$APP_PORT/api/scans/$ID2/exports/$f" -o "$TMPDIR/m3-$f.out"
   grep -q "Data by CoinGecko API" "$TMPDIR/m3-$f.out" "$TMPDIR/h-$f"
 done
-curl -fsS "localhost:3000/api/scans/$ID2/exports/koinly-custom-prices" | jq -e 'length > 0'
-C1=$(curl -fsS "localhost:3000/api/scans/$ID2" | jq .metrics.coingecko_calls)
-curl -fsS "localhost:3000/api/scans/$ID2/events?fiat=inr" >/dev/null
-curl -fsS "localhost:3000/api/scans/$ID2/events?fiat=brl" >/dev/null
-[ "$C1" = "$(curl -fsS "localhost:3000/api/scans/$ID2" | jq .metrics.coingecko_calls)" ]
+curl -fsS "localhost:$APP_PORT/api/scans/$ID2/exports/koinly-custom-prices" | jq -e 'length > 0'
+C1=$(curl -fsS "localhost:$APP_PORT/api/scans/$ID2" | jq -e .counters.cgCalls)
+curl -fsS "localhost:$APP_PORT/api/scans/$ID2/events?fiat=inr" >/dev/null
+curl -fsS "localhost:$APP_PORT/api/scans/$ID2/events?fiat=brl" >/dev/null
+[ "$C1" = "$(curl -fsS "localhost:$APP_PORT/api/scans/$ID2" | jq -e .counters.cgCalls)" ]
 pnpm exec playwright test tests/e2e/a11y.spec.ts --reporter=line
 ```
 

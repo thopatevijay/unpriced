@@ -63,12 +63,13 @@ pnpm vitest run src/app/api/rpc
 pnpm run typecheck && pnpm run lint
 pnpm build
 ! grep -rE "api-key=|helius-rpc\.com/\?" .next/static || exit 1
-pnpm start >"$TMPDIR/m4-01-start.log" 2>&1 & PID=$!
-until curl -fsS localhost:3000/api/health >/dev/null; do sleep 1; done
-n1=$(curl -sI localhost:3000/scan/x | grep -i '^content-security-policy' | grep -oE "nonce-[A-Za-z0-9+/=]+" | head -1)
-n2=$(curl -sI localhost:3000/scan/x | grep -i '^content-security-policy' | grep -oE "nonce-[A-Za-z0-9+/=]+" | head -1)
+APP_PORT=$((3000 + ${PORT_OFFSET:-0}))   # this worktree's app port (BL-01)
+PORT=$APP_PORT pnpm start >"$TMPDIR/m4-01-start.log" 2>&1 & PID=$!
+until curl -fsS localhost:$APP_PORT/api/health >/dev/null; do sleep 1; done
+n1=$(curl -sI localhost:$APP_PORT/scan/x | grep -i '^content-security-policy' | grep -oE "nonce-[A-Za-z0-9+/=]+" | head -1)
+n2=$(curl -sI localhost:$APP_PORT/scan/x | grep -i '^content-security-policy' | grep -oE "nonce-[A-Za-z0-9+/=]+" | head -1)
 [ -n "$n1" ] && [ "$n1" != "$n2" ]
-code=$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:3000/api/rpc -H 'content-type: application/json' \
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:$APP_PORT/api/rpc -H 'content-type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"sendTransaction","params":[]}')
 [ "$code" = 403 ]
 kill $PID

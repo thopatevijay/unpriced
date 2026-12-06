@@ -78,8 +78,9 @@ The core loop is the demo, and the demo must be real: a live wallet, live Helius
 ```bash
 set -euo pipefail
 make down || true
-make up
+make db-up   # Postgres only; `make up` runs next dev in the foreground and never returns (BL-01)
 pnpm db:migrate
+export TEST_DATABASE_URL="postgres://postgres:postgres@localhost:$((5432 + ${PORT_OFFSET:-0}))/unpriced" VITEST_REQUIRE_DB=1  # DB tests fail, never skip (BL-01)
 ./scripts/landing-checks.sh
 env -u COINGECKO_API_KEY -u HELIUS_API_KEY pnpm vitest run
 env -u COINGECKO_API_KEY -u HELIUS_API_KEY pnpm exec playwright test --grep-invert @prod --reporter=line

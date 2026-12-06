@@ -64,7 +64,8 @@ git rev-parse HEAD
 pnpm install --frozen-lockfile
 INTERNAL='^(\.github/plan/|PROJECT\.md$|WORKFLOW\.md$|CLAUDE\.md$|\.claude/(commands|agents)/|scripts/(waves|bootstrap_github|check-prereqs|check-plan)\.py$|docs/(engineering-standards|PREREQS|budget)\.md$)'
 if git ls-files | grep -E "$INTERNAL"; then echo "internal paths tracked"; exit 1; fi
-docker compose up -d postgres
+docker compose up -d --wait postgres
+export TEST_DATABASE_URL="postgres://postgres:postgres@localhost:${PG_PORT:-5432}/unpriced" VITEST_REQUIRE_DB=1  # DB tests fail, never skip (BL-01)
 env -u COINGECKO_API_KEY -u HELIUS_API_KEY ./scripts/landing-checks.sh
 gitleaks git --redact --no-banner .
 ! git log -p --all | grep -qE 'CG-[A-Za-z0-9]{20,}' || exit 1
@@ -83,7 +84,7 @@ DEMO=$(jq -r .demo tests/fixtures/wallets.json)
 ID=$(curl -fsS -X POST "$LIVE_URL/api/scans" -H 'content-type: application/json' -d "{\"wallet\":\"$DEMO\"}" | jq -r .id)
 until S=$(curl -fsS "$LIVE_URL/api/scans/$ID" | jq -r .status); [[ $S =~ ^(complete|partial|failed)$ ]]; do sleep 5; done
 [ "$S" != failed ]
-[ "$(curl -fsS "$LIVE_URL/api/scans/$ID" | jq .metrics.coingecko_calls)" = 0 ]
+[ "$(curl -fsS "$LIVE_URL/api/scans/$ID" | jq -e .counters.cgCalls)" = 0 ]
 ```
 
 ## Handoff

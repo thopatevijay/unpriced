@@ -28,15 +28,9 @@ import {
   WALLET_SCRIPTS,
 } from "../helpers/helius-replay";
 import { legTotals, ownerTruth } from "../helpers/ledger-truth";
+import { resolveLocalDb } from "../helpers/local-db";
 
-const baseUrl = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL_UNPOOLED ?? "";
-const isLocal = (() => {
-  try {
-    return ["localhost", "127.0.0.1", "::1"].includes(new URL(baseUrl).hostname);
-  } catch {
-    return false;
-  }
-})();
+const { url: baseUrl, isLocal } = resolveLocalDb();
 const TEST_DB = "unpriced_read_step_test";
 const KEY = `m103-test-key-${randomBytes(8).toString("hex")}`;
 const RPC = `https://mainnet.helius-rpc.com/?api-key=${KEY}`;

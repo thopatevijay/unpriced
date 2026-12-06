@@ -18,15 +18,9 @@ import {
 } from "@/adapters/db";
 import * as schema from "@/db/schema";
 import type { Leg, WalletEvent } from "@/core/ledger/types";
+import { resolveLocalDb } from "../helpers/local-db";
 
-const url = process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL_UNPOOLED ?? "";
-const isLocal = (() => {
-  try {
-    return ["localhost", "127.0.0.1", "::1"].includes(new URL(url).hostname);
-  } catch {
-    return false;
-  }
-})();
+const { url, isLocal } = resolveLocalDb();
 
 const U64_MAX = "18446744073709551615";
 const SHA = "a".repeat(64);

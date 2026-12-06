@@ -85,7 +85,8 @@ The rubric criterion "Coingecko data at work" asks for ≥6 distinct CoinGecko e
 
 ```bash
 set -euo pipefail
-make up && pnpm db:migrate
+make db-up && pnpm db:migrate   # db-up: `make up` runs next dev in the foreground (BL-01)
+export TEST_DATABASE_URL="postgres://postgres:postgres@localhost:$((5432 + ${PORT_OFFSET:-0}))/unpriced" VITEST_REQUIRE_DB=1  # DB tests fail, never skip (BL-01)
 env -u COINGECKO_API_KEY pnpm vitest run tests/unit/market tests/integration/coingecko-adapter.test.ts
 ! grep -rn "x_cg_pro_api_key" src/ || exit 1
 ./scripts/landing-checks.sh

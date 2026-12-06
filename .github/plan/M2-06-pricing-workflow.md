@@ -71,7 +71,8 @@ The pricing engine is pure. This ticket wires it into the durable scan. It reque
 
 ```bash
 set -euo pipefail
-make up && pnpm db:migrate
+make db-up && pnpm db:migrate   # db-up: `make up` runs next dev in the foreground (BL-01)
+export TEST_DATABASE_URL="postgres://postgres:postgres@localhost:$((5432 + ${PORT_OFFSET:-0}))/unpriced" VITEST_REQUIRE_DB=1  # DB tests fail, never skip (BL-01)
 env -u COINGECKO_API_KEY -u HELIUS_API_KEY pnpm vitest run tests/unit/pricing/plan-requests.test.ts tests/integration/price-step.test.ts
 ./scripts/landing-checks.sh
 ```

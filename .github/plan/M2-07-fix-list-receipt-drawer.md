@@ -76,7 +76,8 @@ These are the hero screens for the demo (storyboard 0:45–1:55) and the "Design
 
 ```bash
 set -euo pipefail
-make up && pnpm db:migrate
+make db-up && pnpm db:migrate   # db-up: `make up` runs next dev in the foreground (BL-01)
+export TEST_DATABASE_URL="postgres://postgres:postgres@localhost:$((5432 + ${PORT_OFFSET:-0}))/unpriced" VITEST_REQUIRE_DB=1  # DB tests fail, never skip (BL-01)
 env -u COINGECKO_API_KEY -u HELIUS_API_KEY pnpm exec playwright test tests/e2e/fix-list.spec.ts --reporter=line
 pnpm vitest run tests/unit/ledger/symbol.test.ts
 ls .review/M2-07/*.png | wc -l

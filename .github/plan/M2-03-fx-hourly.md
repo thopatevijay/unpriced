@@ -55,7 +55,8 @@ The product is for traders in India, Brazil, Nigeria, the EU and the UK as well 
 
 ```bash
 set -euo pipefail
-make up && pnpm db:migrate
+make db-up && pnpm db:migrate   # db-up: `make up` runs next dev in the foreground (BL-01)
+export TEST_DATABASE_URL="postgres://postgres:postgres@localhost:$((5432 + ${PORT_OFFSET:-0}))/unpriced" VITEST_REQUIRE_DB=1  # DB tests fail, never skip (BL-01)
 env -u COINGECKO_API_KEY pnpm vitest run tests/unit/pricing/fx.test.ts tests/integration/fx-loader.test.ts
 ./scripts/landing-checks.sh
 ```
