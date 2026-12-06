@@ -44,8 +44,11 @@ export interface GtfaPage<T> {
   attempts: number;
 }
 
+/** A gTFA mode, or another JSON-RPC method the adapter calls (M2-09: `getAccountInfo`). */
+export type RpcLabel = GtfaMode | "accountInfo";
+
 export interface AttemptInfo {
-  mode: GtfaMode;
+  mode: RpcLabel;
   attempt: number;
   httpStatus: number | null;
   ms: number;
@@ -130,7 +133,8 @@ function scrubber(rpcUrl: string): (text: string) => string {
 const RETRYABLE_RPC_CODES = new Set([-32005, -32603]);
 const sleepReal = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-export function createHeliusClient(options: HeliusClientOptions): HeliusHistoryClient {
+/** The shared transport: bucket, timeout, retries with jitter, JSON-RPC envelope; key never surfaces. */
+function createRpcCaller(options: HeliusClientOptions) {
   const doFetch = options.fetch ?? fetch;
   const acquire = options.acquire ?? (async () => {});
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -142,16 +146,8 @@ export function createHeliusClient(options: HeliusClientOptions): HeliusHistoryC
 
   type Outcome = { ok: true; result: unknown } | { ok: false; error: HeliusError; retryable: boolean; retryAfterMs: number | null };
 
-  async function attemptOnce(mode: GtfaMode, address: string, req: GtfaRequest): Promise<Outcome & { status: number | null }> {
-    const config: Record<string, unknown> = {
-      transactionDetails: mode,
-      sortOrder: req.sortOrder,
-      limit: req.limit,
-      filters: req.filters,
-    };
-    if (mode === "full") Object.assign(config, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1 });
-    if (req.paginationToken) config.paginationToken = req.paginationToken;
-    const body = JSON.stringify({ jsonrpc: "2.0", id: nextId++, method: "getTransactionsForAddress", params: [address, config] });
+  async function attemptOnce(mode: RpcLabel, method: string, params: unknown[]): Promise<Outcome & { status: number | null }> {
+    const body = JSON.stringify({ jsonrpc: "2.0", id: nextId++, method, params });
 
     let res: Response;
     let text: string;
@@ -199,11 +195,11 @@ export function createHeliusClient(options: HeliusClientOptions): HeliusHistoryC
     return { ok: true, result: envelope.data.result, status };
   }
 
-  async function call(mode: GtfaMode, address: string, req: GtfaRequest): Promise<{ result: unknown; attempts: number }> {
+  return async function call(mode: RpcLabel, method: string, params: unknown[]): Promise<{ result: unknown; attempts: number }> {
     for (let attempt = 1; ; attempt++) {
       await acquire();
       const started = Date.now();
-      const out = await attemptOnce(mode, address, req);
+      const out = await attemptOnce(mode, method, params);
       const ms = Date.now() - started;
       if (out.ok) {
         options.onAttempt?.({ mode, attempt, httpStatus: out.status, ms, retryInMs: null, error: null });
@@ -215,22 +211,48 @@ export function createHeliusClient(options: HeliusClientOptions): HeliusHistoryC
       if (retryInMs === null) throw out.error;
       await sleep(retryInMs);
     }
-  }
+  };
+}
 
+function gtfaParams(mode: GtfaMode, address: string, req: GtfaRequest): unknown[] {
+  const config: Record<string, unknown> = {
+    transactionDetails: mode,
+    sortOrder: req.sortOrder,
+    limit: req.limit,
+    filters: req.filters,
+  };
+  if (mode === "full") Object.assign(config, { encoding: "jsonParsed", maxSupportedTransactionVersion: 1 });
+  if (req.paginationToken) config.paginationToken = req.paginationToken;
+  return [address, config];
+}
+
+export function createHeliusClient(options: HeliusClientOptions): HeliusHistoryClient {
+  const call = createRpcCaller(options);
   return {
     async signatures(address, req) {
-      const { result, attempts } = await call("signatures", address, req);
+      const { result, attempts } = await call("signatures", "getTransactionsForAddress", gtfaParams("signatures", address, req));
       const parsed = gtfaSignaturesResultSchema.safeParse(result);
       if (!parsed.success) throw new HeliusError("invalid_response", "Helius signatures result failed validation");
       const { data, paginationToken } = parsed.data;
       return { data, paginationToken, credits: gtfaCredits("signatures", data.length), attempts };
     },
     async full(address, req) {
-      const { result, attempts } = await call("full", address, req);
+      const { result, attempts } = await call("full", "getTransactionsForAddress", gtfaParams("full", address, req));
       const parsed = gtfaFullResultSchema.safeParse(result);
       if (!parsed.success) throw new HeliusError("invalid_response", "Helius full result failed validation");
       const { data, paginationToken } = parsed.data;
       return { data, paginationToken, credits: gtfaCredits("full", data.length), attempts };
     },
   };
+}
+
+/** Reads accounts (M2-09: Token-2022 mint configs). 1 credit per `getAccountInfo` (Helius standard RPC). */
+export interface HeliusAccountReader {
+  /** The jsonParsed `result` (`{ context, value }`), unvalidated: the caller parses what it needs. */
+  accountInfo(address: string): Promise<{ result: unknown; attempts: number }>;
+}
+
+export function createHeliusAccountReader(options: HeliusClientOptions): HeliusAccountReader {
+  const call = createRpcCaller(options);
+  return { accountInfo: (address) => call("accountInfo", "getAccountInfo", [address, { encoding: "jsonParsed" }]) };
 }
