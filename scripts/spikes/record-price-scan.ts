@@ -83,13 +83,13 @@ const recordingFetch = (async (input: string | URL | Request, init?: RequestInit
   const started = Date.now();
   const res = await fetch(input, init);
   const body = await res.text();
-  const tag = FILL ? "M2-07b price-scan fill" : "price step replay recording (M2-06)";
+  const tag = process.env.SPEND_TAG ? `${process.env.SPEND_TAG} price-scan fill` : FILL ? "M2-07b price-scan fill" : "price step replay recording (M2-06)";
   appendFileSync(SPEND_LOG, `${JSON.stringify({ at: new Date().toISOString(), label: `${tag} ${path.split("/").slice(0, 6).join("/")}`, status: res.status, ms: Date.now() - started })}\n`);
   n += 1;
   live += 1;
   const file = `${kindOf(path)}-${String(n).padStart(3, "0")}.json`;
   writeFileSync(join(out, file), body);
-  manifest.push({ file, path, params: typed(reqUrl.searchParams), recordedAt: new Date().toISOString(), status: res.status, credits: null, note: FILL ? "M2-07 fill: a request the price step now plans" : "M2-06 price step replay recording" });
+  manifest.push({ file, path, params: typed(reqUrl.searchParams), recordedAt: new Date().toISOString(), status: res.status, credits: null, note: FILL ? `${process.env.SPEND_TAG ?? "M2-07"} fill: a request the price step now plans` : "M2-06 price step replay recording" });
   return new Response(body, { status: res.status, headers: res.headers });
 }) as typeof fetch;
 

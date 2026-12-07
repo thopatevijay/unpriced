@@ -49,7 +49,7 @@ function header(r: ReportInput): string[] {
     "",
     `- **Date:** ${r.date} · **Commit:** \`${r.commit}\``,
     `- **Sample:** ${m.swaps.length} swaps from ${m.wallets.length} real public wallets (${withCg} with a CoinGecko wallet-trade row, ${m.swaps.length - withCg} without).`,
-    `- **Tiers measured:** ${r.tiers.join(" > ")} > needs_review (the tier chain on this commit).`,
+    `- **Tiers measured:** ${r.tiers.join(" > ")} > needs_review (the tier chain on this commit${r.tiers.filter((x) => x === "stable_reference").length > 1 ? "; `stable_reference` runs twice: USDC/USDT before the pool tiers, SOL after `candle`, ADR 0015" : ""}).`,
     "- **Truth:** on-chain amounts from the raw transaction's transfers and reference USD from the raw CoinGecko trade record (`tests/eval/truth.ts`, which shares no code with the product's ledger or pricing).",
     "",
     "Data by CoinGecko API. Transactions from Helius.",
@@ -144,7 +144,7 @@ function coverageSection(r: ReportInput): string[] {
   return [
     "## Pricing coverage, tier mix and needs_review reasons",
     "",
-    `Every event of the ${r.manifest.wallets.length} wallets' recorded event sets (${c.events} events), priced with the recorded evidence: CoinGecko wallet trades, the SOL/USDC reference candles, CoinGecko's hourly USDC/USDT coin charts (\`stable_reference\`, ADR 0014), token pools (first page, inactive included) for the mints the earlier tiers left unpriced, and, for those legs, second/minute/hour candles and ±60 s pool trades of the first pools (up to 5) that pool choice tries. Spam legs are excluded (${c.spamLegs}). Coverage = legs assigned a tier other than \`needs_review\` / non-spam legs = ${c.priced}/${c.legs}.`,
+    `Every event of the ${r.manifest.wallets.length} wallets' recorded event sets (${c.events} events), priced with the recorded evidence: CoinGecko wallet trades, the SOL/USDC reference candles, CoinGecko's hourly USDC/USDT coin charts and, where the SOL/USDC pool has no candle (before May 2026), SOL's (\`stable_reference\`, ADR 0014 and ADR 0015), token pools (first page, inactive included) for the mints the earlier tiers left unpriced, and, for those legs, second/minute/hour candles and ±60 s pool trades of the first pools (up to 5) that pool choice tries. Spam legs are excluded (${c.spamLegs}). Coverage = legs assigned a tier other than \`needs_review\` / non-spam legs = ${c.priced}/${c.legs}.`,
     "",
     "| Tier | Legs |",
     "|---|---|",
@@ -159,6 +159,10 @@ function coverageSection(r: ReportInput): string[] {
     "| Event / role / asset | Unpriced legs |",
     "|---|---|",
     ...[...c.unpriced].sort((a, b) => b[1] - a[1]).map(([k, v]) => `| ${k} | ${v} |`),
+    "",
+    `SOL legs priced from CoinGecko's hourly SOL price (\`stable_reference\`, ADR 0015): ${c.solCoinPriced}. SOL legs still needs_review: ${c.solUnpriced}.`,
+    "",
+    "Before ADR 0015 (M3-10), measured on commit `3d4ce2a` with the same set: coverage 94.77% (1704/1798), `no_market` 76, SOL legs needs_review 61 (fee 35, rent 12, trade 13, platform fee 1), none priced from the coin price.",
     "",
     ...(c.unreadable.length ? [`Transactions the normaliser rejected: ${c.unreadable.length} (${c.unreadable.map((s) => `\`${s}\``).join(", ")}).`, ""] : []),
   ];

@@ -5,6 +5,7 @@
 //      No `token` filter: measured 2026-12-07, it drops the hops of a route that do not touch the token, and
 //      own_fill needs the reference mint's hop; the windows are already cut to [first swap, last swap].
 //   2. SOL legs: the canonical SOL/USDC candle ladder (a swap's SOL leg second → minute → hour, others hour);
+//      then, still unpriced or before May 2026, SOL's hourly coin chart (ADR 0015);
 //      USDC/USDT legs: CoinGecko's hourly coin chart on a 90-day grid (ADR 0014). Their pools are never fetched;
 //   3. other mints: their pools;
 //   4. pool trades ±60 s around the leg on its first pools (after CoinGecko's trades floor), merged per pool;
@@ -18,7 +19,7 @@ import { MAX_TRADE_WINDOW_MS } from "../market/port";
 import { assignPrice } from "./engine";
 import { orderPools } from "./pool-choice";
 import { CANONICAL_SOL_USDC_POOL, SOL_MINT } from "./reference-assets";
-import { isStableMint, STABLE_COIN_IDS, STABLE_MAX_AGE_MS } from "./stable-reference";
+import { COIN_REFERENCE_IDS, isStableMint, SOL_CANDLE_FLOOR_MS, STABLE_MAX_AGE_MS } from "./stable-reference";
 import { POOL_TRADES_FLOOR_MS, SAME_BLOCK_WINDOW_MS } from "./same-block";
 import type { PoolEvidence, PricingEvidence } from "./types";
 
@@ -86,11 +87,11 @@ export const coinChartKey = (coinId: string, from: number, to: number): string =
 export const COIN_CHART_CELL_SECONDS = 90 * 86_400;
 
 /**
- * The grid request whose hourly points price a USDC/USDT leg at `t`: its 90-day cell, starting 2 h early so the
+ * The grid request whose hourly points price a USDC/USDT (ADR 0014) or SOL (ADR 0015) leg at `t`: its 90-day cell, starting 2 h early so the
  * last point before the cell's first hours is in it too (a point applies up to STABLE_MAX_AGE_MS after its time).
  */
 export function coinChartRequest(mint: string, t: number): MarketRequest & { kind: "coin_chart" } {
-  const coinId = STABLE_COIN_IDS[mint] ?? "";
+  const coinId = COIN_REFERENCE_IDS[mint] ?? "";
   const start = t - (t % COIN_CHART_CELL_SECONDS);
   const from = start - STABLE_MAX_AGE_MS / SECOND;
   const to = start + COIN_CHART_CELL_SECONDS;
@@ -188,15 +189,22 @@ function ladderNeed(steps: readonly (MarketRequest & { kind: "ohlcv" })[], done:
   }
 }
 
+/**
+ * A SOL leg: the canonical SOL/USDC candle ladder, then (ADR 0015) SOL's hourly coin chart once the ladder is walked
+ * and the leg is still unpriced. Before SOL_CANDLE_FLOOR_MS the pool has no candles: only the coin chart is asked.
+ */
 function solNeed(event: WalletEvent, leg: Leg, done: Done, needs: Needs): void {
   const t = unix(event.blockTime);
+  if (event.blockTime.getTime() < SOL_CANDLE_FLOOR_MS) return coinNeed(event, leg, done, needs);
   // A swap's SOL leg feeds own_fill_candle_ref (second, minute); other SOL legs take the hour candle (one call per ~41 days).
   const rungs: CandleRung[] = event.kind === "swap" && leg.role === "trade" ? [...LADDER] : ["hour"];
-  ladderNeed(rungs.map((tf) => ohlcvRequest(CANONICAL_SOL_USDC_POOL, tf, t)), done, needs, event);
+  const steps = rungs.map((tf) => ohlcvRequest(CANONICAL_SOL_USDC_POOL, tf, t));
+  ladderNeed(steps, done, needs, event);
+  if (steps.every((r) => done.has(r.key) !== undefined)) coinNeed(event, leg, done, needs);
 }
 
-/** A USDC/USDT leg: CoinGecko's hourly coin chart for its 90-day cell (ADR 0014); a failed one marks the event waiting. */
-function stableNeed(event: WalletEvent, leg: Leg, done: Done, needs: Needs): void {
+/** A USDC/USDT (ADR 0014) or SOL (ADR 0015) leg: CoinGecko's hourly coin chart for its 90-day cell; a failed one marks the event waiting. */
+function coinNeed(event: WalletEvent, leg: Leg, done: Done, needs: Needs): void {
   const r = coinChartRequest(leg.mint, unix(event.blockTime));
   const state = done.has(r.key);
   if (state === undefined) needs.add(r, event);
@@ -246,7 +254,7 @@ function stageNeeds(stage: LegStage, events: readonly WalletEvent[], input: Plan
       if (leg.mint === SOL_MINT) {
         if (stage === "reference") solNeed(event, leg, done, needs);
       } else if (isStableMint(leg.mint)) {
-        if (stage === "reference") stableNeed(event, leg, done, needs);
+        if (stage === "reference") coinNeed(event, leg, done, needs);
       } else if (stage === "pools") poolsNeed(event, leg, input, done, needs);
       else if (stage === "trades") tradesNeed(event, leg, input, needs);
       else if (stage === "candles") candlesNeed(event, leg, input, done, needs);

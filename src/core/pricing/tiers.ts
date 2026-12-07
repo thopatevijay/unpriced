@@ -1,5 +1,5 @@
 // The ordered tier chain (M2-04, ADR 0005): own_fill > own_fill_candle_ref > implied_fill > (M2-07, ADR 0014:
-// stable_reference >) (M2-05: same_block > candle > inactive_source) > needs_review. The first tier that prices a leg wins;
+// stable_reference >) (M2-05: same_block > candle > (M3-10, ADR 0015: stable_reference for SOL >) inactive_source) > needs_review. The first tier that prices a leg wins;
 // a tier returns no price rather than a weak one, so the next tier gets its turn.
 import type { Leg, WalletEvent } from "../ledger/types";
 import { candleTier } from "./candle";
@@ -7,7 +7,7 @@ import { impliedFill } from "./implied-fill";
 import { inactiveSource } from "./inactive-source";
 import { ownFill, ownFillCandleRef } from "./own-fill";
 import { sameBlock } from "./same-block";
-import { stableReference } from "./stable-reference";
+import { solCoinReference, stableReference } from "./stable-reference";
 import type { LegPrice, PriceTier, PricingEvidence } from "./types";
 
 export interface Tier {
@@ -28,5 +28,8 @@ export const TIER_CHAIN: readonly Tier[] = [
   // M2-05: legs priced on their own (transfers, airdrops, fee/tip/rent legs, and swap legs no swap tier priced).
   { name: "same_block", apply: sameBlock },
   { name: "candle", apply: candleTier },
+  // M3-10 (ADR 0015): a SOL leg no earlier tier priced (no canonical candle: every SOL leg before May 2026), from
+  // CoinGecko's hourly SOL price. Same tier as USDC/USDT; it never replaces a tier that priced the leg from the block.
+  { name: "stable_reference", apply: solCoinReference },
   { name: "inactive_source", apply: inactiveSource },
 ];

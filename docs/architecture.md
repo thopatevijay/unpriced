@@ -62,7 +62,7 @@ Modules are bounded contexts in `src/core` (pure; no framework, SDK or I/O impor
 | `own_fill` | Exact ratio of the reference amount moved by the swap instruction (fee, tip, rent and platform-fee legs excluded) to the token amount, × the matched CoinGecko trade's USD price |
 | `own_fill_candle_ref` | The same exact ratio × the canonical SOL/USDC pool candle at that second or minute, when no CoinGecko trade record matches |
 | `implied_fill` | Token→token swap: price the more liquid leg, then derive the other from the exact ratio |
-| `stable_reference` | USDC and USDT legs only: CoinGecko's own hourly coin price (`/coins/{id}/market_chart/range`), the last point at or before the block time and at most 2 h older (ADR 0014) |
+| `stable_reference` | Reference coins only, by mint: USDC and USDT here, SOL after `candle` (when no earlier tier, canonical candle included, priced it: every SOL leg before 2026-04-30T23:00Z). CoinGecko's own hourly coin price (`/coins/{id}/market_chart/range`), the last point at or before the block time and at most 2 h older (ADR 0014, ADR 0015) |
 | `same_block` | Trades in the same pool within the same block or ±1 minute. Pool trades/range only has data from 2026-05-01 (M0-04), so earlier events skip this tier |
 | `candle` | Pool OHLCV at the event time. The pool is chosen from the token's pools, including inactive and bonding-curve pools |
 | `inactive_source` | Only for events after the token's `last_trade_timestamp`. Labelled "last market price, N days before" |

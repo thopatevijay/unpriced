@@ -245,8 +245,8 @@
       "explain": "One side of your swap was priced first from CoinGecko data, then your exact swap ratio priced the other side."
     },
     "stable_reference": {
-      "label": "Stablecoin price",
-      "explain": "USDC and USDT are priced from CoinGecko's own price for the coin, at the last hourly price at or before this transaction."
+      "label": "CoinGecko coin price",
+      "explain": "USDC and USDT, and SOL when no SOL/USDC pool price covers the time (before May 2026), are priced from CoinGecko's own price for the coin, at the last hourly price at or before this transaction."
     },
     "same_block": {
       "label": "Same-block trades",
@@ -289,8 +289,8 @@
     "no_market": {
       "label": "No market found",
       "explain": "No CoinGecko trade, pool price or token price for this token at this time was found in the data this scan fetched.",
-      "explainSol": "CoinGecko returned no SOL/USDC pool price for this time (by the second, minute or hour), so this SOL amount has no price here.",
-      "explainSolHour": "CoinGecko returned no hourly SOL/USDC pool price for this hour (only the hourly price is asked for SOL that is not part of a swap), so this SOL amount has no price here."
+      "explainSol": "CoinGecko returned no SOL/USDC pool price for this time (by the second, minute or hour) and no hourly SOL price in the 2 hours before it, so this SOL amount has no price here.",
+      "explainSolHour": "CoinGecko returned no hourly SOL/USDC pool price for this hour (only the hourly price is asked for SOL that is not part of a swap) and no hourly SOL price in the 2 hours before it, so this SOL amount has no price here."
     },
     "history_gap": {
       "label": "Missing history",
@@ -476,7 +476,7 @@
       "bound": "Checked against the pool price",
       "boundValue": "within {pct}% ({status})",
       "ratioValue": "{rate} {other} per 1 {first}",
-      "coinPrice": "{symbol} price on CoinGecko",
+      "coinPrice": "CoinGecko hourly price of {symbol}",
       "pointTime": "Price time (hourly)",
       "otherPools": "Other pools checked ({count})",
       "pricedFirstAt": "{symbol} at {price}",

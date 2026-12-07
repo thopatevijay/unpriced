@@ -128,7 +128,8 @@ async function range(pool: string, from: string, to: string): Promise<void> {
 async function coinChart(coinId: string, from: string, to: string): Promise<void> {
   const cg = client();
   const params = { vs_currency: "usd", from, to, interval: "hourly" as const };
-  const r = await run(`M2-07b coin chart ${coinId} (ground truth)`, () => cg.coins.marketChart.getRange(coinId, params));
+  // SPEND_TAG names the ticket in the spend log (M3-10 records `solana`, ADR 0015).
+  const r = await run(`${process.env.SPEND_TAG ?? "M2-07b"} coin chart ${coinId} (ground truth)`, () => cg.coins.marketChart.getRange(coinId, params));
   const rows = Array.isArray((r.body as { prices?: unknown[] } | null)?.prices) ? (r.body as { prices: unknown[] }).prices.length : 0;
   record("coingecko", `coin-chart-${coinId}-${from}-${to}`, r.body, {
     kind: "coin-chart", path: `/coins/${coinId}/market_chart/range`, params, status: r.status, rows, credits: null, nextPage: null,

@@ -184,10 +184,13 @@ export interface Coverage {
   /** needs_review legs by `kind/role/asset class`, and how many SOL ones have a recorded reference candle. */
   unpriced: Map<string, number>;
   unpricedSolWithCandle: number;
+  /** SOL legs priced from CoinGecko's hourly SOL price (`stable_reference`, ADR 0015), and SOL legs left needs_review. */
+  solCoinPriced: number;
+  solUnpriced: number;
 }
 
 export function coverage(manifest: GtManifest, rec: RecordedEvidence): Coverage {
-  const c: Coverage = { legs: 0, priced: 0, spamLegs: 0, events: 0, unreadable: [], tiers: new Map(), reasons: new Map(), unpriced: new Map(), unpricedSolWithCandle: 0 };
+  const c: Coverage = { legs: 0, priced: 0, spamLegs: 0, events: 0, unreadable: [], tiers: new Map(), reasons: new Map(), unpriced: new Map(), unpricedSolWithCandle: 0, solCoinPriced: 0, solUnpriced: 0 };
   const bump = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1);
   for (const w of manifest.wallets) {
     for (const tx of walletTransactions(w)) {
@@ -208,13 +211,15 @@ export function coverage(manifest: GtManifest, rec: RecordedEvidence): Coverage 
         for (const p of assignPrice(e, e.legs, ev)) {
           c.legs += 1;
           bump(c.tiers, p.assignment.tier);
+          const leg = legOf(e, p.n);
+          const sol = leg?.mint === SOL;
           if (p.assignment.tier !== "needs_review") {
             c.priced += 1;
+            if (sol && p.assignment.tier === "stable_reference") c.solCoinPriced += 1;
             continue;
           }
           bump(c.reasons, p.assignment.reason);
-          const leg = legOf(e, p.n);
-          const sol = leg?.mint === SOL;
+          if (sol) c.solUnpriced += 1;
           bump(c.unpriced, `${e.kind} / ${leg?.role ?? "?"} / ${sol ? "SOL" : "token"}`);
           if (sol && (ev.referenceCandles?.length ?? 0) > 0) c.unpricedSolWithCandle += 1;
         }

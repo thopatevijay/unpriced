@@ -83,9 +83,10 @@ describe("planRequests (M2-06)", () => {
   });
 
   it("cached candles produce 0 requests", () => {
-    const events = [event("transfer_out", T0 - 200 * DAY, [leg(0, SOL_MINT, "out")])];
+    // After the canonical pool's first candle (ADR 0015: before it, a SOL leg asks only for the coin chart).
+    const events = [event("transfer_out", T0, [leg(0, SOL_MINT, "out")])];
     const first = planRequests(input(events));
-    const want = ohlcvRequest(CANONICAL_SOL_USDC_POOL, "hour", sec(T0 - 200 * DAY));
+    const want = ohlcvRequest(CANONICAL_SOL_USDC_POOL, "hour", sec(T0));
     expect(first.requests).toEqual([want]);
     const cached = planRequests(input(events, { cached: new Set([want.key]) }));
     expect(cached.requests).toEqual([]);

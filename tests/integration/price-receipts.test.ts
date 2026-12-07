@@ -164,6 +164,24 @@ describe.skipIf(!isLocal)("receipts on recorded scans (M2-07)", () => {
     expect(rows.pump!.filter((r) => r.tier === "stable_reference").length).toBeGreaterThan(0);
   });
 
+  it("M3-10 (ADR 0015): the pre-Dec-2022 wallet's SOL legs are priced from CoinGecko's hourly SOL price, none left as no market", () => {
+    const sol = rows.pre2022!.filter((r) => r.mint === SOL_MINT);
+    expect(sol.filter((r) => r.reason === "no_market")).toEqual([]);
+    const coin = sol.filter((r) => r.tier === "stable_reference");
+    // Fee, rent and trade legs from 2021–2025: before the canonical SOL/USDC pool's first candle.
+    expect(new Set(coin.map((r) => r.role))).toEqual(new Set(["fee", "rent", "trade", "platform_fee"]));
+    for (const r of coin) {
+      const d = r.receipt_detail!;
+      expect(d).toMatchObject({ tier: "stable_reference", source: "coin_price", sourceMint: SOL_MINT, coinPrice: { coinId: "solana", vsCurrency: "usd", interval: "hourly" } });
+      expect(r.usd_unit_price).not.toBeNull();
+      expect(Number(r.usd_unit_price)).toBeGreaterThan(0);
+      // The receipt holds the request's receipt id and the point; never the key or a response body.
+      expect(JSON.stringify(d)).not.toContain(KEY);
+      expect(JSON.stringify(d)).not.toMatch(/"prices"|api[-_]?key/i);
+    }
+    expect(coin.length).toBeGreaterThanOrEqual(50);
+  });
+
   it("every pool choice in a receipt is a code with values, never engine prose", () => {
     const choices = Object.values(rows).flat().map((r) => r.receipt_detail?.poolChoice).filter((c) => c !== null && c !== undefined);
     expect(choices.length).toBeGreaterThan(0);

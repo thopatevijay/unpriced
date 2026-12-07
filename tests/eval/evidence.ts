@@ -8,7 +8,7 @@ import { basename } from "node:path";
 import * as m from "@/adapters/coingecko/mappers";
 import * as s from "@/adapters/coingecko/schemas";
 import type { PoolTrade, SourcedCandle, WalletTrade } from "@/core/market/types";
-import { STABLE_COIN_IDS } from "@/core/pricing/stable-reference";
+import { COIN_REFERENCE_IDS } from "@/core/pricing/stable-reference";
 import type { CoinPricePoint, LiquidityEvidence, PoolEvidence, PricingEvidence } from "@/core/pricing/types";
 import { readJson, type GtManifest } from "./dataset";
 
@@ -74,7 +74,7 @@ export function loadEvidence(manifest: GtManifest): RecordedEvidence {
     if (!pool) continue;
     poolTrades.push(...s.poolTradesRangeResponse.parse(readJson(path)).data.map((row) => m.toPoolTrade(row, pool, id)));
   }
-  const mintOf = Object.fromEntries(Object.entries(STABLE_COIN_IDS).map(([mint, id]) => [id, mint]));
+  const mintOf = Object.fromEntries(Object.entries(COIN_REFERENCE_IDS).map(([mint, id]) => [id, mint]));
   const coinPrices: CoinPricePoint[] = [];
   for (const path of manifest.coinCharts ?? []) {
     const id = receipt++;
