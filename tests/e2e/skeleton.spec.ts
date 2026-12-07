@@ -157,36 +157,52 @@ test("AC1: paste a fixture wallet → counters advance → terminal → every re
   await page.waitForURL(SCAN_URL);
   scans.pump = new URL(page.url()).pathname.split("/").pop();
 
-  await expect(page.getByTestId("scan-state")).toContainText("Done", { timeout: 90_000 });
+  // Terminal: since M2-07 the progress panel gives way to the fix list (BL-01 7470197969).
+  await expect(page.getByTestId("fix-count")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByTestId("scan-state")).toHaveCount(0);
   // Counters advanced: polls saw a running scan with fewer transactions read than at the end.
   const reads = seen.map((s) => s.txRead);
   expect(seen.some((s) => s.status !== "complete" && s.txRead < expected), JSON.stringify(seen)).toBe(true);
   expect(reads, "txRead never goes back").toEqual([...reads].sort((a, b) => a - b));
   expect(seen.at(-1)).toEqual({ status: "complete", txRead: expected });
-  await expect(page.getByTestId("tx-counter")).toHaveText(String(expected));
   await expect(page.getByTestId("coverage-complete")).toBeVisible();
 
-  // The event list pages by cursor (50 a page) until it holds exactly the fixture's transactions.
-  const rows = page.locator("[data-testid=event-row]:visible");
+  // Every recorded transaction is listed: the fix view ("All") holds one event per recorded transaction.
+  const signatures = new Set<string>();
+  let events = 0;
+  for (let cursor: string | null = "", pages = 0; cursor !== null && pages < 20; pages++) {
+    const res = await page.request.get(`/api/scans/${scans.pump}/events?view=fix&limit=500${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+    const body = (await res.json()) as { events: { signature: string }[]; nextCursor: string | null };
+    for (const e of body.events) signatures.add(e.signature);
+    events += body.events.length;
+    cursor = body.nextCursor;
+  }
+  const recorded = new Set(recordedTransactions(PUMP.script).map((t) => (t as { transaction: { signatures: string[] } }).transaction.signatures[0]!));
+  expect([...signatures].sort()).toEqual([...recorded].sort());
+  expect(events).toBe(expected);
+
+  // The list pages by "Show 50 more" until it holds exactly those events.
+  await expect(page.getByTestId("fix-count")).toHaveText(`${expected} events shown`);
+  const rows = page.locator("[data-testid=fix-row]:visible");
   await expect(rows).toHaveCount(Math.min(50, expected));
-  const more = page.getByRole("button", { name: "Show more" });
+  const more = page.getByRole("button", { name: "Show 50 more" });
   for (let pages = 1; (await more.isVisible()) && pages < 10; pages++) {
     const before = await rows.count();
     await more.click();
     await expect.poll(() => rows.count()).toBeGreaterThan(before);
-    await expect(page.getByRole("button", { name: "Loading more events…" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Loading 50 more…" })).toHaveCount(0);
   }
   await expect(rows).toHaveCount(expected);
-  await expect(page.getByTestId("events-count")).toHaveText(`${expected} events read.`);
   expect(replay?.calls.filter((c) => c.address === PUMP.address).length, "Helius calls went to the replay").toBeGreaterThan(0);
-  await expect(page.getByRole("link", { name: /^View transaction .+ on Solscan/ }).first()).toHaveAttribute("href", /^https:\/\/solscan\.io\/tx\//);
+  await rows.first().getByRole("button", { name: /^(Details|Receipt)/ }).click();
+  await expect(page.getByRole("dialog", { name: "Receipt" }).getByTestId("receipt-links").getByRole("link", { name: /Transaction on Solscan/ })).toHaveAttribute("href", /^https:\/\/solscan\.io\/tx\//);
 });
 
 test("AC3: polling stops once the scan is terminal", async ({ page }) => {
   expect(scans.pump).toBeDefined();
   const polls = countStatusPolls(page);
   await page.goto(`/scan/${scans.pump}`);
-  await expect(page.getByTestId("scan-state")).toContainText("Done");
+  await expect(page.getByTestId("fix-count")).toBeVisible();
   const afterLoad = polls.n;
   await page.waitForTimeout(7000);
   expect(afterLoad).toBe(1);
@@ -317,7 +333,10 @@ async function statusVariant(page: Page, over: Record<string, unknown>): Promise
 async function serveEvents(page: Page, handler: (route: Route) => Promise<void>): Promise<void> {
   await page.route(/\/api\/scans\/[0-9a-hjkmnp-tv-z]{32}\/events/, handler);
 }
-const noEvents = (route: Route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ events: [], nextCursor: null }) });
+// An empty events page in the M2-07 response shape (eventsResponseSchema). The older two-field body fails the
+// client's parse, so the list stayed "Loading events…" while the query retried.
+const EMPTY_EVENTS = { events: [], nextCursor: null, fiat: "usd", fxLabel: "FX: hourly, CoinGecko", fxStatus: "ready", summary: null, coverage: null, receipt: null };
+const noEvents = (route: Route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(EMPTY_EVENTS) });
 const startError = (status: number, code: string, retryAfter?: string) => (p: Page) =>
   p.route("**/api/scans", (r) =>
     r.fulfill({ status, contentType: "application/json", headers: retryAfter ? { "retry-after": retryAfter } : {}, body: JSON.stringify({ code, message: "x" }) }),
@@ -473,7 +492,7 @@ const SHOTS: Shot[] = [
     },
     ready: (p) => expect(p.getByText("The event list couldn't load. Retrying.")).toBeVisible({ timeout: 20_000 }),
   },
-  { state: "scan-complete", url: () => `/scan/${scans.pump}`, ready: (p) => expect(p.getByTestId("events-count")).toBeVisible() },
+  { state: "scan-complete", url: () => `/scan/${scans.pump}`, ready: (p) => expect(p.getByTestId("fix-count")).toBeVisible() },
   { state: "scan-coverage-pre2022", url: () => `/scan/${scans.pre2022}`, ready: (p) => expect(p.getByTestId("coverage-pre_2022_gap")).toBeVisible() },
   {
     state: "scan-truncated",

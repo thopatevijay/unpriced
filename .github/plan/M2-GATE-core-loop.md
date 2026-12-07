@@ -87,7 +87,8 @@ env -u COINGECKO_API_KEY -u HELIUS_API_KEY pnpm exec playwright test --grep-inve
 env -u COINGECKO_API_KEY -u HELIUS_API_KEY pnpm eval:accuracy
 : "${PROD_URL:?export PROD_URL from .dev-refs.md}"
 : "${DEMO_WALLET:?export DEMO_WALLET from .dev-refs.md}"
-PROD_URL="$PROD_URL" DEMO_WALLET="$DEMO_WALLET" pnpm exec playwright test tests/e2e/gate-m2.prod.spec.ts --trace on --output "$TMPDIR/m2-gate" --reporter=line
+# Production BotID blocks automated POST /api/scans (BL-01 7442929943): start the scan in a browser, export GATE_SCAN_ID
+PROD_URL="$PROD_URL" DEMO_WALLET="$DEMO_WALLET" GATE_SCAN_ID="${GATE_SCAN_ID:-}" pnpm exec playwright test tests/e2e/gate-m2.prod.spec.ts --trace on --output "$TMPDIR/m2-gate" --reporter=line
 mkdir -p docs/evidence/m2-gate && cp -R "$TMPDIR/m2-gate/." docs/evidence/m2-gate/
 for k in COINGECKO_API_KEY HELIUS_API_KEY; do v="${!k:-}"; [ -z "$v" ] || ! grep -rqF "$v" docs/evidence/m2-gate; done
 ```

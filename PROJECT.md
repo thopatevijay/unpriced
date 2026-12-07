@@ -25,13 +25,13 @@ Open organiser questions are tracked in M0-01.
 **Pain**
 | Who | Pain (quoted) | Source |
 |---|---|---|
-| Solana memecoin/DEX traders using Koinly | "show a lot of 'Missing market price' errors … the manual workaround is not feasible for me" | Koinly feedback, 2026-05-21 |
-| Same | "over 30 pages of errors that require manual correction" | Koinly feedback, 2025-03-26 |
-| CoinTracker users | unsupported assets: "it assumes $0 in proceeds at disposal" | CoinTracker support |
-| Everyone with a pre-listing token | "If a token was added to CoinGecko only 30 days earlier, Koinly cannot import earlier prices" | Koinly staff, forum |
-| Holders of dead tokens | Must show an asset became "of negligible value while owned" (HMRC CRYPTO22500) | HMRC manual |
+| Solana memecoin/DEX traders using Koinly | "show a lot of 'Missing market price' errors … the manual workaround is not feasible for me" | [Koinly feedback, 2026-05-21](https://feedback.koinly.io/bug-reports-public/p/solana-api-some-trades-with-fee-refunds-other-fees-are-not-merged-memecoins) |
+| Same | "over 30 pages of errors that require manual correction" | [Koinly feedback, 2025-03-26](https://feedback.koinly.io/feature-requests/p/koinly-significant-data-inaccuracies-time-spent-fixing-exceeds-tax-prep-benefit) |
+| CoinTracker users | unsupported assets: "it assumes $0 in proceeds at disposal" | [CoinTracker support](https://support.cointracker.com/hc/en-us/articles/19701527932177) |
+| Everyone with a pre-listing token | "If the token was only added to CG 30 days ago, Koinly won't be able to import the prices any earlier than this as the data isn't available" | [Koinly staff, forum](https://discuss.koinly.io/t/solana-token-pricing-questions/21014) |
+| Holders of dead tokens | Must show tokens they still own became "worthless or of 'negligible value' while owned" (HMRC CRYPTO22500) | [HMRC manual, CRYPTO22500](https://www.gov.uk/hmrc-internal-manuals/cryptoassets-manual/crypto22500) |
 
-Scale: 68.67% of ~18.67M pump.fun tokens had their last bonding-curve trade on launch day (CoinGecko research).
+Scale: 68.67% of ~18.67M pump.fun tokens had their last bonding-curve trade on launch day ([CoinGecko research](https://www.coingecko.com/research/publications/average-lifespan-of-pumpfun-tokens)). Link checks: `docs/evidence/m2-gate/links.md`.
 
 **Users**
 - Self-custody Solana traders with a tax tool full of errors (UK, DE, IN, BR, NG, US, ID).

@@ -1,0 +1,87 @@
+{
+  "prodUrl": "https://unpriced-wheat.vercel.app",
+  "wallet": "21Nhije5m5j9hCdwLiksG7kvz6QM2V5wD1z99VSxM2Hk",
+  "scanIdFrom": "GATE_SCAN_ID",
+  "scanId": "jqmarqaarn3564dyp8dppebtxbhatys2",
+  "status": "complete",
+  "historyCoverage": "complete",
+  "counters": {
+    "txTotal": 494,
+    "txRead": 494,
+    "legsPriced": 912,
+    "cgCalls": 33,
+    "heliusCredits": 80,
+    "stepCount": 3
+  },
+  "needsReviewReasons": {},
+  "createdAt": "2026-12-07T05:00:39.901Z",
+  "updatedAt": "2026-12-07T05:01:00.137Z",
+  "wallSeconds": 20.236,
+  "fixList": {
+    "summary": {
+      "events": 494,
+      "before": 121,
+      "after": 0,
+      "tiers": {
+        "own_fill": 109,
+        "implied_fill": 2,
+        "candle": 373,
+        "same_block": 10
+      },
+      "reasons": {},
+      "spam": 0,
+      "oldestBlockTime": "2026-11-02T05:04:49.000Z"
+    },
+    "eventsInFixView": 494
+  },
+  "receipt": {
+    "swap": "XBz4rvNaSTM5deeo9FUNNqB8cxPLo2TjbFFF92D6LH4ZUAs8SDu6NwXptAU782EERHBJEhFjfyQtwqGdeY1Enca",
+    "tokenLeg": 827,
+    "tokenTradeId": "solana_465095631_XBz4rvNaSTM5deeo9FUNNqB8cxPLo2TjbFFF92D6LH4ZUAs8SDu6NwXptAU782EERHBJEhFjfyQtwqGdeY1Enca_40_1793751236",
+    "solLeg": 828,
+    "solTradeId": "solana_465095631_XBz4rvNaSTM5deeo9FUNNqB8cxPLo2TjbFFF92D6LH4ZUAs8SDu6NwXptAU782EERHBJEhFjfyQtwqGdeY1Enca_40_1793751236",
+    "links": {
+      "geckoterminal": {
+        "url": "https://www.geckoterminal.com/solana/pools/4ToQR2zisW7JmPM1zSo5daeUe6pw6DeJadVGFrnrijWQ",
+        "status": 200,
+        "challenge": false
+      },
+      "coingecko": {
+        "url": "https://www.coingecko.com/en/coins/wrapped-solana",
+        "status": 403,
+        "challenge": true
+      },
+      "explorer": {
+        "url": "https://solscan.io/tx/XBz4rvNaSTM5deeo9FUNNqB8cxPLo2TjbFFF92D6LH4ZUAs8SDu6NwXptAU782EERHBJEhFjfyQtwqGdeY1Enca",
+        "status": 403,
+        "challenge": true
+      }
+    }
+  },
+  "currency": {
+    "firstRow": {
+      "usd": "$152.55",
+      "inr": "₹14,453.90",
+      "brl": "R$837.27"
+    },
+    "postApiScans": 0
+  },
+  "scene4": {
+    "airdrop": {
+      "signature": "4m1FH6FJvzaDJNAPbL8qRGeau5KJe1h4TxPHwEaLVAF5EWGDzFMGqLM4ghvtuTnXFWvBF8FP92pnCjRxNU4xzfFE",
+      "kind": "airdrop_like",
+      "leg": 1401,
+      "tier": "same_block"
+    },
+    "impliedFill": {
+      "signature": "2MsdX2vA3GVah2yBHE81XhCx21Dz54DqziKQFsxgGAxM9Nw3WQx8Ra7xmEitX838Cch58Jsyj1JYhVMP6XPDo9rZ",
+      "leg": 1406
+    }
+  },
+  "keyScan": {
+    "responses": 103,
+    "patterns": 5,
+    "envValuesChecked": 0,
+    "hits": 0
+  }
+}
