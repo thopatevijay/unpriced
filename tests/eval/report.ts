@@ -30,6 +30,15 @@ const count = <T>(xs: readonly T[], key: (x: T) => string): [string, number][] =
   return [...m].sort((a, b) => b[1] - a[1]);
 };
 
+// The one line that changes on every run (date and commit). The report is rewritten only when anything
+// else differs, so a gate run on an unchanged tree leaves the evidence file clean (BL-01 7469650130).
+const STAMP = /^- \*\*Date:\*\* .*$/m;
+
+/** True when two rendered reports differ only in their Date · Commit line. */
+export function sameMeasurements(a: string, b: string): boolean {
+  return a.replace(STAMP, "") === b.replace(STAMP, "");
+}
+
 function header(r: ReportInput): string[] {
   const m = r.manifest;
   const withCg = m.swaps.filter((s) => s.coingecko).length;

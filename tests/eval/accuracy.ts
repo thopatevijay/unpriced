@@ -1,14 +1,16 @@
 // pnpm eval:accuracy (M2-08): runs the product's normaliser and pricing chain over the ground-truth set,
 // compares every result with the independent truth, regenerates docs/evidence/accuracy.md and exits
 // non-zero when a gated threshold breaks. No network and no keys: every input is a recorded fixture.
+// The report is rewritten only when a measurement changes, or always with `--write` (to refresh its
+// Date · Commit line on purpose); every threshold is checked either way.
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { CANDLE_REF_BOUND } from "@/core/pricing/bounds";
 import { TIER_CHAIN } from "@/core/pricing/tiers";
 import { loadManifest } from "./dataset";
 import { loadEvidence } from "./evidence";
 import { candleRefCases, ceilSig, coverage, percentile, ratioCases, runSwaps, usdCases } from "./metrics";
-import { renderReport, type Gate, type ReportInput } from "./report";
+import { renderReport, sameMeasurements, type Gate, type ReportInput } from "./report";
 
 export const THRESHOLDS = { ratioExact: 1, candleRefWithinBound: 0.95, coverage: 0.9 } as const;
 const REPORT = "docs/evidence/accuracy.md";
@@ -53,9 +55,12 @@ function main(): number {
     candle: { cases: candle, median: errors.length ? percentile(errors, 0.5) : Number.NaN, p95, max: Math.max(...errors), measuredBound: ceilSig(p95, 2), published: CANDLE_REF_BOUND },
     coverage: cov,
   };
-  writeFileSync(REPORT, renderReport(input));
+  const rendered = renderReport(input);
+  const current = existsSync(REPORT) ? readFileSync(REPORT, "utf8") : "";
+  const write = process.argv.includes("--write") || !sameMeasurements(current, rendered);
+  if (write) writeFileSync(REPORT, rendered);
   for (const g of gates) console.log(`${g.pass ? "PASS" : "FAIL"}  ${g.name}: ${g.value} (threshold ${g.threshold})`);
-  console.log(`report: ${REPORT}`);
+  console.log(`report: ${REPORT} (${write ? "written" : "unchanged; pass --write to refresh its date and commit"})`);
   return gates.every((g) => g.pass) ? 0 : 1;
 }
 
