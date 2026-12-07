@@ -2,7 +2,7 @@
 title: "M3-GATE · M3 gate"
 milestone: "M3 · Records & Exports"
 labels: ["gate"]
-blocked_by: ["M3-01", "M3-02", "M3-03", "M3-04", "M3-05", "M3-06", "M3-07"]
+blocked_by: ["M3-01", "M3-02", "M3-03", "M3-04", "M3-05", "M3-06", "M3-07", "M3-08", "M3-09", "M3-10"]
 estimate: "1h"
 resources: ["HELIUS", "COINGECKO"]
 needs: ["P-01", "P-02", "P-03", "P-04", "P-05", "P-06", "P-07", "P-10", "P-14", "P-15", "P-19", "P-20"]

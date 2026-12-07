@@ -2,7 +2,7 @@
 title: "M4-GATE · M4 gate"
 milestone: "M4 · Cleanup & Hardening"
 labels: ["gate"]
-blocked_by: ["M4-01", "M4-02", "M4-03", "M4-04", "M4-05", "M4-06", "M4-07", "M4-08", "M4-09"]
+blocked_by: ["M4-01", "M4-02", "M4-03", "M4-04", "M4-05", "M4-06", "M4-07", "M4-08", "M4-09", "M4-10"]
 estimate: "1h"
 resources: ["HELIUS", "COINGECKO"]
 needs: ["P-01", "P-02", "P-03", "P-04", "P-05", "P-06", "P-07", "P-08", "P-10", "P-14", "P-15", "P-16", "P-17", "P-19", "P-20"]
