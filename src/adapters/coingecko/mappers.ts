@@ -61,6 +61,8 @@ export function toTokenPools(body: z.infer<typeof s.tokenPoolsResponse>, receipt
     createdAt: new Date(p.attributes.pool_created_at),
     reserveUsd: p.attributes.reserve_in_usd,
     lastTradeAt: unixDate(p.attributes.last_trade_timestamp),
+    baseToken: p.relationships.base_token ? stripNetwork(p.relationships.base_token.data.id) : null,
+    quoteToken: p.relationships.quote_token ? stripNetwork(p.relationships.quote_token.data.id) : null,
     receiptId,
   }));
 }
@@ -102,6 +104,13 @@ export function toPoolInfo(body: z.infer<typeof s.poolResponse>, receiptId: numb
     reserveUsd: a.reserve_in_usd,
     baseTokenPriceUsd: a.base_token_price_usd,
     quoteTokenPriceUsd: a.quote_token_price_usd,
+    launchpad: a.launchpad_details
+      ? {
+          completed: a.launchpad_details.completed ?? null,
+          completedAt: a.launchpad_details.completed_at ? new Date(a.launchpad_details.completed_at) : null,
+          migratedTo: a.launchpad_details.migrated_destination_pool_address ?? null,
+        }
+      : null,
     receiptId,
   };
 }

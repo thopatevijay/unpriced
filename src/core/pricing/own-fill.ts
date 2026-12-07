@@ -21,6 +21,10 @@ export interface PricedLegInput {
   ratio: Rational | null;
   extraReceiptIds?: readonly number[];
   notes: string[];
+  /** M2-05 receipt fields (label, same-block trades, pool choice, inactive market, candle detail). */
+  receiptExtra?: Partial<Pick<PriceReceipt, "label" | "sameBlock" | "poolChoice" | "inactive" | "candle">>;
+  /** Overrides the stored price (inactive_source's $0 "no market"); the receipt keeps `src` as evidence. */
+  unitOverride?: Rational;
 }
 
 export function pricedLeg(p: PricedLegInput): LegPrice {
@@ -28,9 +32,10 @@ export function pricedLeg(p: PricedLegInput): LegPrice {
   const bound = p.src.source === "candle" && p.tier === "own_fill_candle_ref"
     ? { relative: CANDLE_REF_BOUND.relative, status: CANDLE_REF_BOUND.status }
     : null;
+  const unit = p.unitOverride ?? p.unit;
   return {
     n: p.leg.n,
-    assignment: { tier: p.tier, usdUnitPrice: toDecimal(p.unit, PRICE_SIGNIFICANT_DIGITS), receiptId: p.src.receiptId, reason: null },
+    assignment: { tier: p.tier, usdUnitPrice: toDecimal(unit, PRICE_SIGNIFICANT_DIGITS), receiptId: p.src.receiptId, reason: null },
     receipt: {
       tier: p.tier,
       source: p.src.source,
@@ -40,12 +45,13 @@ export function pricedLeg(p: PricedLegInput): LegPrice {
       sourceMint: p.src.mint,
       sourceUsd: p.src.usdText,
       ratio: p.ratio ? toFraction(p.ratio) : null,
-      unitPriceExact: toFraction(p.unit),
+      unitPriceExact: toFraction(unit),
       trade: p.src.trade,
       candle: p.src.candle,
       bound,
       notes: p.notes,
       scaled: null,
+      ...p.receiptExtra,
     },
   };
 }

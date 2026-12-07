@@ -4,7 +4,8 @@
 import type { Leg, WalletEvent } from "../ledger/types";
 import { isScaledUnresolved, scaledLegPricing } from "./scaled";
 import { tradeLegs } from "./sources";
-import { TIER_CHAIN, UNPRICED_REASON } from "./tiers";
+import { unpricedReason } from "./reasons";
+import { TIER_CHAIN } from "./tiers";
 import type { LegPrice, NeedsReviewReason, PricingEvidence } from "./types";
 
 export function needsReview(leg: Leg, reason: NeedsReviewReason): LegPrice {
@@ -24,6 +25,8 @@ export function isMultiAsset(event: WalletEvent, legs: readonly Leg[]): boolean 
  */
 export function assignPrice(event: WalletEvent, legs: readonly Leg[], evidence: PricingEvidence = {}): LegPrice[] {
   const done = new Map<number, LegPrice>();
+  // A spam event is kept but never priced (M2-05): every leg is needs_review `spam_excluded`.
+  if (event.kind === "spam") return legs.map((leg) => needsReview(leg, "spam_excluded"));
   if (isMultiAsset(event, legs)) {
     for (const leg of tradeLegs(legs)) done.set(leg.n, needsReview(leg, "multi_asset"));
   }
@@ -34,7 +37,7 @@ export function assignPrice(event: WalletEvent, legs: readonly Leg[], evidence: 
       if (!done.has(priced.n) && pending.some((l) => l.n === priced.n)) done.set(priced.n, priced);
     }
   }
-  return legs.map((leg) => finalise(event, leg, done.get(leg.n)));
+  return legs.map((leg) => finalise(event, leg, done.get(leg.n), evidence));
 }
 
 /**
@@ -42,10 +45,10 @@ export function assignPrice(event: WalletEvent, legs: readonly Leg[], evidence: 
  * the price stands and the receipt gains the multiplier line and the exact value of the unscaled amount.
  * A scaled leg whose multiplier is unknown (or unsourced) gets no price: needs_review `scaled_token`.
  */
-function finalise(event: WalletEvent, leg: Leg, priced: LegPrice | undefined): LegPrice {
+function finalise(event: WalletEvent, leg: Leg, priced: LegPrice | undefined, evidence: PricingEvidence): LegPrice {
   if (!priced || priced.assignment.tier === "needs_review") {
     if (priced?.assignment.reason === "multi_asset") return priced;
-    return needsReview(leg, isScaledUnresolved(event, leg) ? "scaled_token" : UNPRICED_REASON);
+    return needsReview(leg, isScaledUnresolved(event, leg) ? "scaled_token" : unpricedReason(event, leg, evidence));
   }
   const scaled = scaledLegPricing(event, leg, priced.assignment.usdUnitPrice);
   if (scaled.kind === "not_scaled" || !priced.receipt) return priced;

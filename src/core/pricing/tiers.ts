@@ -2,9 +2,12 @@
 // (M2-05: same_block > candle > inactive_source) > needs_review. The first tier that prices a leg wins;
 // a tier returns no price rather than a weak one, so the next tier gets its turn.
 import type { Leg, WalletEvent } from "../ledger/types";
+import { candleTier } from "./candle";
 import { impliedFill } from "./implied-fill";
+import { inactiveSource } from "./inactive-source";
 import { ownFill, ownFillCandleRef } from "./own-fill";
-import type { LegPrice, NeedsReviewReason, PriceTier, PricingEvidence } from "./types";
+import { sameBlock } from "./same-block";
+import type { LegPrice, PriceTier, PricingEvidence } from "./types";
 
 export interface Tier {
   name: Exclude<PriceTier, "needs_review">;
@@ -19,11 +22,8 @@ export const TIER_CHAIN: readonly Tier[] = [
   { name: "own_fill", apply: ownFill },
   { name: "own_fill_candle_ref", apply: ownFillCandleRef },
   { name: "implied_fill", apply: impliedFill },
-  // M2-05 appends same_block, candle and inactive_source here, in that order.
+  // M2-05: legs priced on their own (transfers, airdrops, fee/tip/rent legs, and swap legs no swap tier priced).
+  { name: "same_block", apply: sameBlock },
+  { name: "candle", apply: candleTier },
+  { name: "inactive_source", apply: inactiveSource },
 ];
-
-/**
- * The reason a leg that no tier priced is left as needs_review, until M2-05's tiers and reasons refine
- * it: no market evidence priced it.
- */
-export const UNPRICED_REASON: NeedsReviewReason = "no_market";

@@ -14,7 +14,7 @@ useDefault = true
 description = "Solana public keys in recorded Helius fixtures (M0-03)"
 condition = "AND"
 regexTarget = "match"
-paths = ['''^tests/fixtures/helius/''']
+paths = ['''^tests/fixtures/helius/''', '''^tests/fixtures/ground-truth/helius/''']
 regexes = [
   '''^accountKey"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''',
   '''^[1-9A-HJ-NP-Za-km-z]{32,44}"\s*,\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''',
@@ -28,7 +28,7 @@ description = "Solana mint addresses in recorded CoinGecko fixtures (M0-04)"
 condition = "AND"
 targetRules = ["generic-api-key"]
 regexTarget = "match"
-paths = ['''^tests/fixtures/coingecko/''']
+paths = ['''^tests/fixtures/coingecko/''', '''^tests/fixtures/ground-truth/coingecko/''']
 regexes = ['''token_address"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']
 
 # The market-adapter tests (M2-02) assert on public Solana mint addresses in fields named `token` and
@@ -41,3 +41,34 @@ targetRules = ["generic-api-key"]
 regexTarget = "match"
 paths = ['''^tests/unit/market/''']
 regexes = ['''^(token|baseToken)\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']
+
+# The pricing chain test (M2-05) names the M0-03 wallet `token2022-holder` by its public Solana address,
+# which generic-api-key reads as "token… = <secret>". Only that exact label and a base58 pubkey, only in that file.
+[[allowlists]]
+description = "Public wallet address of the token2022-holder test wallet in the pricing chain test (M2-05)"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''^tests/unit/pricing/chain\.test\.ts$''']
+regexes = ['''^token2022-holder"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']
+
+# One base64 instruction-data string in a recorded ground-truth transaction (M2-08) starts like a Square
+# token. It is public on-chain data. Only that exact string, only in the ground-truth Helius fixtures.
+[[allowlists]]
+description = "Base64 instruction data in a recorded ground-truth transaction (M2-08)"
+condition = "AND"
+targetRules = ["square-access-token"]
+regexTarget = "match"
+paths = ['''^tests/fixtures/ground-truth/helius/''']
+regexes = ['''^EAAAiI7DzBcBAADagFg4EulNAwAAAAAA"$''']
+
+# M2-08: a unit-test tuple of the truth eval once put a case name ("token-to-sol-swap",
+# "token-to-token-swap") right before a public mint address, which generic-api-key reads as
+# "token = <secret>". Only that exact shape, only under the eval unit tests.
+[[allowlists]]
+description = "Case name followed by a Solana mint address in the truth-eval unit tests (M2-08)"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''^tests/unit/eval/''']
+regexes = ['''^token-to-(sol|token)-swap"\s*,\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']

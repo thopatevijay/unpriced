@@ -113,9 +113,19 @@ export interface TokenPool {
   dex: string;
   createdAt: Date;
   reserveUsd: string | null;
-  /** Null when the pool never traded (`"0"`). */
+  /** Null when the pool never traded (`"0"`), or when the request had no `include_inactive_source`. */
   lastTradeAt: Date | null;
+  /** The pool's base and quote mints; pool OHLCV prices the base token. Null when not reported. */
+  baseToken: string | null;
+  quoteToken: string | null;
   receiptId: number;
+}
+
+/** A bonding-curve (launchpad) pool's graduation: when it completed and the pool it migrated to. */
+export interface LaunchpadDetails {
+  completed: boolean | null;
+  completedAt: Date | null;
+  migratedTo: string | null;
 }
 
 export interface SourcedCandle extends Candle {
@@ -140,6 +150,8 @@ export interface PoolInfo {
   reserveUsd: string | null;
   baseTokenPriceUsd: string | null;
   quoteTokenPriceUsd: string | null;
+  /** Null for a pool that is not a launchpad bonding curve. */
+  launchpad: LaunchpadDetails | null;
   receiptId: number;
 }
 

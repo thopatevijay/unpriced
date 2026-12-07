@@ -150,9 +150,10 @@ export const tokenPoolsResponse = z.object({
         address: z.string(),
         pool_created_at: iso,
         reserve_in_usd: decimal.nullable(),
-        last_trade_timestamp: unixSeconds,
+        /** Sent only with `include_inactive_source=true` (BL-01 7462162183): optional, so active-only calls parse. */
+        last_trade_timestamp: unixSeconds.optional(),
       }),
-      relationships: z.object({ dex: relationId }),
+      relationships: z.object({ dex: relationId, base_token: relationId.optional(), quote_token: relationId.optional() }),
     }),
   ),
 });
@@ -168,6 +169,15 @@ export const poolResponse = z.object({
       reserve_in_usd: decimal.nullable(),
       base_token_price_usd: decimal.nullable(),
       quote_token_price_usd: decimal.nullable(),
+      /** Bonding-curve (launchpad) pools only, e.g. pump-fun: graduation state and the pool it migrated to. */
+      launchpad_details: z
+        .object({
+          completed: z.boolean().nullable().optional(),
+          completed_at: iso.nullable().optional(),
+          migrated_destination_pool_address: z.string().nullable().optional(),
+        })
+        .nullable()
+        .optional(),
     }),
     relationships: z.object({ dex: relationId, base_token: relationId, quote_token: relationId }),
   }),

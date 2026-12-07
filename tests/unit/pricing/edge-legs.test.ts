@@ -62,7 +62,10 @@ describe("edge legs and the swap price (AC4)", () => {
     expect(roles(e)).toEqual(["fee"]);
     const out = assignPrice(e, e.legs, { referenceCandles: candles("wsol-open-close", "minute") });
     expect(out).toHaveLength(1);
-    expect(out[0]!.assignment).toMatchObject({ tier: "needs_review", reason: "no_market" });
+    // M2-05: the fee leg is priced as SOL by the canonical SOL/USDC minute candle containing the block time.
+    expect(out[0]!.assignment).toMatchObject({ tier: "candle" });
+    expect(out[0]!.receipt!.candle).toMatchObject({ timeframe: "minute:1" });
+    expect(assignPrice(e, e.legs)[0]!.assignment).toMatchObject({ tier: "needs_review", reason: "no_market" });
   });
 
   it("4 · non-signer fill: no fee leg; the ratio uses the trade legs only and equals CoinGecko's implied price", () => {

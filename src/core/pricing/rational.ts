@@ -42,6 +42,8 @@ export function parseDecimal(text: string): Rational {
 
 export const mul = (a: Rational, b: Rational): Rational => rational(a.n * b.n, a.d * b.d);
 
+export const add = (a: Rational, b: Rational): Rational => rational(a.n * b.d + b.n * a.d, a.d * b.d);
+
 export function div(a: Rational, b: Rational): Rational {
   if (b.n === 0n) throw new RangeError("rational: division by zero");
   return rational(a.n * b.d, a.d * b.n);

@@ -40,6 +40,24 @@ describe("MarketData methods parse recorded responses into domain types", () => 
     const dead = pools.find((p) => p.address === "HGQfgRBkLK6QBpR5FYcPNJ8Nm53mPWtTPV76MJpJC8WK");
     expect(dead?.dex).toBe("raydium");
     expect(dead?.lastTradeAt?.toISOString()).toBe("2024-04-22T05:52:30.000Z");
+    expect(dead).toMatchObject({ baseToken: "H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1", quoteToken: "So11111111111111111111111111111111111111112" });
+  });
+
+  it("tokenPools without include_inactive_source parses; last trade time is null (BL-01 7462162183)", () => {
+    // Recorded 2026-12-05 without the flag: CoinGecko omits `last_trade_timestamp` on every row.
+    const pools = m.toTokenPools(s.tokenPoolsResponse.parse(read("token2022-scaled/token-pools-googlx.json")), RID);
+    expect(pools.length).toBeGreaterThan(0);
+    expect(pools.every((p) => p.lastTradeAt === null)).toBe(true);
+  });
+
+  it("pool: launchpad details of a graduated pump-fun bonding curve", () => {
+    const bonding = m.toPoolInfo(s.poolResponse.parse(read("pricing2/pool-grad-bonding.json")), RID);
+    expect(bonding.launchpad).toEqual({
+      completed: true,
+      completedAt: new Date("2026-06-04T16:26:13.000Z"),
+      migratedTo: "GiV7bAkQ6dipyPd5rFuoQeLLBJCNrRwP57dETVe6ourc",
+    });
+    expect(m.toPoolInfo(s.poolResponse.parse(read("pricing2/pool-grad-pumpswap.json")), RID).launchpad).toBeNull();
   });
 
   it("poolOhlcv: candles as exact decimal strings, newest first", () => {

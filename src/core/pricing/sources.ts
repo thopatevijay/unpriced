@@ -128,3 +128,21 @@ export function legNotes(event: WalletEvent, leg: Leg): string[] {
     .filter((f) => typeof f.withheld === "string")
     .map((f) => `transfer fee withheld: ${f.withheld}`);
 }
+
+const ROLE_FACTS: Readonly<Partial<Record<Leg["role"], string>>> = {
+  fee: "network fee: not a trade",
+  tip: "tip: not a trade",
+  platform_fee: "platform fee: not a trade",
+};
+
+/**
+ * Facts for a leg priced on its own (M2-05 tiers): the transfer-fee note, and for a fee, tip, platform-fee or
+ * rent leg a statement that it is not a trade (rent keeps its kind: a deposit or a refund).
+ */
+export function legFacts(event: WalletEvent, leg: Leg): string[] {
+  const facts = legNotes(event, leg);
+  if (leg.role === "rent") facts.push(`rent ${leg.direction === "out" ? "deposit" : "refund"}: not a trade`);
+  const role = ROLE_FACTS[leg.role];
+  if (role) facts.push(role);
+  return facts;
+}
