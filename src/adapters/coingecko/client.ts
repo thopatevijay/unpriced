@@ -12,7 +12,7 @@ import { buildReceipt, type ReceiptInput } from "@/core/market/receipt";
 import { coingeckoBreaker, type Breaker } from "./breaker";
 import { readTradePrices } from "./cache";
 import { coingeckoBucket, resolveCgRpm, resolveScanMaxCgCalls } from "./limits";
-import { keyUsageMethod, marketChartMethod, poolMethod, tokenInfoMethod, tokenPoolsMethod, tokenPricesMethod } from "./methods-lookup";
+import { keyUsageMethod, marketChartMethod, poolMethod, tokenInfoMethod, tokenPoolsMethod, tokenPricesMethod, tokensMultiMethod } from "./methods-lookup";
 import { poolOhlcvMethod } from "./methods-ohlcv";
 import { poolTradesRangeMethod, walletTradesMethod } from "./methods-trades";
 import { DEFAULT_MAX_ATTEMPTS, DEFAULT_TIMEOUT_MS, execute, scrubberFor, type AttemptInfo, type CallSpec, type TransportDeps } from "./transport";
@@ -131,6 +131,7 @@ export function createCoingeckoMarket(o: CoingeckoMarketOptions): MarketData {
     tokenPools: (mint, options) => tokenPoolsMethod(ctx, mint, options.includeInactive),
     poolOhlcv: (pool, timeframe, aggregate, beforeTs, limit) => poolOhlcvMethod(ctx, { pool, timeframe, aggregate, beforeTs, limit }),
     tokenPrices: (mints) => tokenPricesMethod(ctx, mints),
+    tokensMulti: (mints) => tokensMultiMethod(ctx, mints),
     pool: (address) => poolMethod(ctx, address),
     tokenInfo: (mint) => tokenInfoMethod(ctx, mint),
     marketChartRange: (coinId, vsCurrency, from, to, interval) => marketChartMethod(ctx, { coinId, vsCurrency, from, to, interval }),

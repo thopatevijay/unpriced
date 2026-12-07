@@ -35,7 +35,7 @@ export function EventsSection({ id, scan, onOldest }: Props) {
     setFocusIndex(before);
   }
 
-  const done = scan.status === "complete" || (readDone && scan.status !== "reading");
+  const done = scan.status === "complete" || scan.status === "partial" || (readDone && scan.status !== "reading");
   let content;
   if (events.isPending) content = <p className="text-ink-muted">{t("scanProgress.events.loading")}</p>;
   else if (events.isError && rows.length === 0) content = <p className="text-error">{t("scanProgress.error.events")}</p>;

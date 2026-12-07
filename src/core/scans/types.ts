@@ -8,6 +8,8 @@ export const SCAN_STATUSES = [
   "complete",
   "waiting_for_data",
   "failed",
+  // M3-01: every step ran, but some CoinGecko request of the recording step failed (the records name the gaps).
+  "partial",
 ] as const;
 export type ScanStatus = (typeof SCAN_STATUSES)[number];
 

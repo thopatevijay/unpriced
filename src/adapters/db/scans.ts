@@ -66,13 +66,13 @@ export async function advanceScan(db: AnyDb, a: AdvanceScan): Promise<Scan | und
 
 /**
  * Marks a non-terminal scan `failed` with `errorCode` and releases its dedupe key, so a same-day retry
- * of the same wallet can start a new scan (M1-01 handoff). A complete or already-failed scan is left alone.
+ * of the same wallet can start a new scan (M1-01 handoff). A finished (complete, partial) or already-failed scan is left alone.
  */
 export async function failScan(db: AnyDb, id: string, errorCode: string): Promise<Scan | undefined> {
   const [row] = await db
     .update(scans)
     .set({ status: "failed", errorCode, dedupeKey: null, updatedAt: sql`now()` })
-    .where(and(eq(scans.id, id), notInArray(scans.status, ["complete", "failed"])))
+    .where(and(eq(scans.id, id), notInArray(scans.status, ["complete", "partial", "failed"])))
     .returning();
   return row ? toScan(row) : undefined;
 }

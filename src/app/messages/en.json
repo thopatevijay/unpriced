@@ -100,6 +100,10 @@
       "label": "Done",
       "sentence": "Every step finished."
     },
+    "partial": {
+      "label": "Done, with gaps",
+      "sentence": "Every step finished. CoinGecko did not answer for some token records; each record names what is missing."
+    },
     "waiting_for_data": {
       "label": "Paused, will continue",
       "sentence": "A data source is busy. The scan will continue from where it stopped; nothing is lost."

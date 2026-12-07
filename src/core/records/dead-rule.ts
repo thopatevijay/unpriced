@@ -2,7 +2,7 @@
 // never the clock. A token is dead at `at` when either holds:
 //   no_trade_30d       no non-anomalous trade in the 30 days up to `at` (its last one is ≥ 30 days old)
 //   reserve_below_100  its total reserve across all pools is below $100
-// Facts only: the rule says the market had ended, never what that means for tax.
+// Facts only: the rule says the market had ended, nothing more.
 import { parseDecimal } from "../decimal";
 import type { DeadRule } from "./types";
 

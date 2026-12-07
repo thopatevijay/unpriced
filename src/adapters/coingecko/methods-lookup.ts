@@ -2,8 +2,8 @@
 import { MarketError } from "@/core/market/port";
 import { MARKET_NETWORK as N, type KeyUsage, type MarketChart, type PoolInfo, type TokenInfo, type TokenPool, type TokenPrice } from "@/core/market/types";
 import type { MethodContext } from "./client";
-import { toKeyUsage, toMarketChart, toPoolInfo, toTokenInfo, toTokenPools, toTokenPrices } from "./mappers";
-import { keyResponse, marketChartRangeResponse, poolResponse, simpleTokenPriceResponse, tokenInfoResponse, tokenPoolsResponse } from "./schemas";
+import { toKeyUsage, toMarketChart, toPoolInfo, toTokenInfo, toTokenPools, toTokenPrices, toTokensMulti } from "./mappers";
+import { keyResponse, marketChartRangeResponse, poolResponse, simpleTokenPriceResponse, tokenInfoResponse, tokenPoolsResponse, tokensMultiResponse } from "./schemas";
 
 /** Analyst allows up to 100 addresses per simple token_price call. */
 export const TOKEN_PRICE_BATCH = 100;
@@ -39,6 +39,31 @@ export async function tokenPricesMethod(ctx: MethodContext, mints: readonly stri
       () => ({ token: batch.length === 1 ? batch[0] : null }),
     );
     out.push(...toTokenPrices(got.data, batch, got.receiptId));
+  }
+  return out;
+}
+
+/** `tokens/multi` takes up to 50 addresses per call (M3-01). */
+export const TOKENS_MULTI_BATCH = 50;
+
+/** Token data for many mints (`include_inactive_source`, so a dead token still has its last trade and reserve). */
+export async function tokensMultiMethod(ctx: MethodContext, mints: readonly string[]): Promise<TokenPrice[]> {
+  const unique = [...new Set(mints)];
+  const out: TokenPrice[] = [];
+  for (let i = 0; i < unique.length; i += TOKENS_MULTI_BATCH) {
+    const batch = unique.slice(i, i + TOKENS_MULTI_BATCH);
+    const addresses = batch.join(",");
+    const q = { include_inactive_source: true };
+    const got = await ctx.fetchValid(
+      {
+        path: `/onchain/networks/${N}/tokens/multi/${addresses}`,
+        params: q,
+        send: (sdk, opts) => sdk.onchain.networks.tokens.multi.getAddresses(addresses, { network: N, ...q }, opts),
+      },
+      tokensMultiResponse,
+      () => ({ token: batch.length === 1 ? batch[0] : null }),
+    );
+    out.push(...toTokensMulti(got.data, batch, got.receiptId));
   }
   return out;
 }

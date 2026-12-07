@@ -51,7 +51,7 @@ function Scan({ id }: { id: string }) {
   if (notFound) return <NotFound />;
   const scan = query.data;
   const empty = scan ? isEmptyWallet(scan) : false;
-  const terminal = scan?.status === "complete" || scan?.status === "failed";
+  const terminal = scan?.status === "complete" || scan?.status === "partial" || scan?.status === "failed";
   if (scan && terminal && !empty) return <FixPage id={id} scan={scan} />;
   const status = scan
     ? statusLine(scan, { hidden, online, unreachable: query.isError, nextPollMs, updatedAt: query.dataUpdatedAt || query.errorUpdatedAt, now })

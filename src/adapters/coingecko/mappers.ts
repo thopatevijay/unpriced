@@ -92,6 +92,15 @@ export function toTokenPrices(body: z.infer<typeof s.simpleTokenPriceResponse>, 
   }));
 }
 
+/** `tokens/multi` rows → one TokenPrice per asked mint (null fields for a mint CoinGecko did not return). */
+export function toTokensMulti(body: z.infer<typeof s.tokensMultiResponse>, mints: readonly string[], receiptId: number): TokenPrice[] {
+  const byMint = new Map(body.data.map((t) => [t.attributes.address, t.attributes]));
+  return mints.map((mint) => {
+    const a = byMint.get(mint);
+    return { mint, usd: a?.price_usd ?? null, totalReserveUsd: a?.total_reserve_in_usd ?? null, lastTradeAt: unixDate(a?.last_trade_timestamp), receiptId };
+  });
+}
+
 export function toPoolInfo(body: z.infer<typeof s.poolResponse>, receiptId: number): PoolInfo {
   const { attributes: a, relationships: r } = body.data;
   return {

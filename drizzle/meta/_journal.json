@@ -43,6 +43,13 @@
       "when": 1796614626555,
       "tag": "0005_stable_reference_tier",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796633512178,
+      "tag": "0006_dead_records_partial",
+      "breakpoints": true
     }
   ]
 }

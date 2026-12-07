@@ -289,6 +289,7 @@ Used by scan progress, the fix list header and the API error mapping (`scanState
 | `pricing` | `state-pricing`: price tag | Finding prices | Matching each token movement with CoinGecko market data. |
 | `recording` | `state-recording`: folder | Writing records | Writing records for tokens that stopped trading. |
 | `complete` | `status-success` | Done | Every step finished. |
+| `partial` | `status-warning` | Done, with gaps | Every step finished. CoinGecko did not answer for some token records; each record names what is missing. |
 | `waiting_for_data` | `state-paused`: two bars | Paused, will continue | A data source is busy. The scan will continue from where it stopped; nothing is lost. |
 | `failed` | `status-error`: cross in a circle | Stopped | The scan stopped after several tries. What was read is kept, and the gaps are marked. |
 

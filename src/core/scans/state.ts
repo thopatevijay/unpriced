@@ -1,6 +1,6 @@
 // The scan state machine (architecture §2, ADR 0002). Pure: the workflow asks it before every write.
 //
-//   queued → reading → pricing → recording → complete
+//   queued → reading → pricing → recording → complete | partial (M3-01: a recording request failed)
 //   reading | pricing | recording → waiting_for_data → (back to the checkpointed running state)
 //   any non-terminal state → failed (after the Workflow's retries are spent)
 import type { ScanStatus } from "./types";
@@ -8,7 +8,7 @@ import type { ScanStatus } from "./types";
 export const RUNNING_STATUSES = ["reading", "pricing", "recording"] as const satisfies readonly ScanStatus[];
 export type RunningStatus = (typeof RUNNING_STATUSES)[number];
 
-export const TERMINAL_STATUSES = ["complete", "failed"] as const satisfies readonly ScanStatus[];
+export const TERMINAL_STATUSES = ["complete", "partial", "failed"] as const satisfies readonly ScanStatus[];
 
 /** The workflow's coarse steps and the status each one runs under. */
 export const STEP_STATUS = { read: "reading", price: "pricing", record: "recording" } as const satisfies Record<
@@ -21,10 +21,11 @@ const FORWARD: Readonly<Record<ScanStatus, readonly ScanStatus[]>> = {
   queued: ["reading"],
   reading: ["pricing"],
   pricing: ["recording"],
-  recording: ["complete"],
+  recording: ["complete", "partial"],
   // Resumes at its checkpoint: the running state it was waiting in.
   waiting_for_data: RUNNING_STATUSES,
   complete: [],
+  partial: [],
   failed: [],
 };
 

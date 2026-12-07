@@ -31,6 +31,8 @@ export interface MarketData {
   poolOhlcv(pool: string, timeframe: OhlcvTimeframe, aggregate: number, beforeTs: Date, limit: number): Promise<SourcedCandle[]>;
   /** Current USD prices with `last_trade_timestamp` and `total_reserve_in_usd`, inactive sources included. */
   tokenPrices(mints: readonly string[]): Promise<TokenPrice[]>;
+  /** Token data (`tokens/multi`, ≤ 50 per call, inactive sources included): last trade time and total reserve. */
+  tokensMulti(mints: readonly string[]): Promise<TokenPrice[]>;
   pool(address: string): Promise<PoolInfo>;
   tokenInfo(mint: string): Promise<TokenInfo>;
   marketChartRange(coinId: string, vsCurrency: string, from: Date, to: Date, interval: "hourly" | "daily"): Promise<MarketChart>;

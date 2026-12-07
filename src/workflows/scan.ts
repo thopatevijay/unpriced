@@ -119,17 +119,21 @@ export async function priceFallbackStep(scanId: string): Promise<void> {
 export async function recordStep(scanId: string): Promise<void> {
   "use step";
   const scan = await enterStep(scanId, "record");
-  // M3-01: build the dead-token records here, before the scan completes.
+  // M3-01: the dead-market records. A CoinGecko failure marks record coverage and ends the scan `partial`.
   const { advanceScan, getDb, scanLogger } = await stepDeps();
-  const done = await advanceScan(getDb(), {
+  const { recordDepsFromEnv, runRecording } = await import("./record-step-deps");
+  const db = getDb();
+  const log = scanLogger(scanId, "record");
+  const result = await runRecording(recordDepsFromEnv(db, log, scanId), scanId);
+  const done = await advanceScan(db, {
     id: scanId,
     from: scan.status,
     fromStepCount: scan.counters.stepCount,
-    to: "complete",
+    to: result.status,
     countStep: false,
   });
   if (!done) throw new Error("concurrent_update");
-  scanLogger(scanId, "record").info({ status: "complete", stepCount: done.counters.stepCount }, "scan complete");
+  log.info({ ...result, cgCalls: done.counters.cgCalls, stepCount: done.counters.stepCount }, `scan ${result.status}`);
 }
 
 export async function failStep(scanId: string, code: ScanFailureCode): Promise<void> {

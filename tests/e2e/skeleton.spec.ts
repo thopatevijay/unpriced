@@ -134,7 +134,7 @@ function countStatusPolls(page: Page): { n: number } {
 async function waitForTerminal(page: Page, id: string, timeoutMs = 90_000): Promise<Record<string, unknown>> {
   for (const until = Date.now() + timeoutMs; Date.now() < until; ) {
     const body = (await (await page.request.get(`/api/scans/${id}`)).json()) as Record<string, unknown>;
-    if (body.status === "complete" || body.status === "failed") return body;
+    if (body.status === "complete" || body.status === "partial" || body.status === "failed") return body;
     await new Promise((r) => setTimeout(r, 1000));
   }
   throw new Error(`scan ${id} did not finish`);

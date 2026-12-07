@@ -2,7 +2,7 @@
 // 5 minutes; never once the scan is terminal or the scan is unknown. TanStack Query's
 // `refetchIntervalInBackground: false` stops it while the tab is hidden.
 
-export const TERMINAL_STATUSES = ["complete", "failed"] as const;
+export const TERMINAL_STATUSES = ["complete", "partial", "failed"] as const;
 
 export const POLL_FAST_MS = 2_000;
 export const POLL_SLOW_MS = 5_000;

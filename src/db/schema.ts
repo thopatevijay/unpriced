@@ -20,7 +20,7 @@ import { EVENT_KINDS, LEG_DIRECTIONS, LEG_ROLES, type ReadPhase } from "../core/
 import type { PricePhase } from "../core/scans/types";
 import type { FxHourly, PublicLink } from "../core/market/types";
 import { PRICE_TIERS, type PriceReceipt } from "../core/pricing/types";
-import type { LiquidityPoint, PoolStatus, SecurityFlags } from "../core/records/types";
+import type { LiquidityPoint, PoolStatus, RecordFact, SecurityFlags } from "../core/records/types";
 import { HISTORY_COVERAGES, SCAN_STATUSES, type PricingCoverage } from "../core/scans/types";
 
 // Data model (architecture §5, M1-01). Enum values come from src/core, so the domain unions and the
@@ -268,8 +268,10 @@ export const deadRecords = pgTable(
     topHolderShare: decimal("top_holder_share"),
     securityFlags: jsonb("security_flags").$type<SecurityFlags>(),
     deadRule: text("dead_rule"),
-    recordCoverage: jsonb("record_coverage").$type<string[]>().notNull().default([]),
+    recordCoverage: jsonb("record_coverage").$type<RecordFact[]>().notNull().default([]),
     receiptIds: jsonb("receipt_ids").$type<number[]>().notNull().default([]),
+    // M3-01: the receipts behind each fact (RecordFact → receipt ids); a fact absent here is in record_coverage.
+    factReceipts: jsonb("fact_receipts").$type<Partial<Record<RecordFact, number[]>>>().notNull().default({}),
     createdAt: tz("created_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.scanId, t.mint] })],

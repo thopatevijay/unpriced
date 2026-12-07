@@ -13,6 +13,7 @@ export const STATE_ICON: Record<ScanStatusResponse["status"], IconName> = {
   pricing: "state-pricing",
   recording: "state-recording",
   complete: "status-success",
+  partial: "status-warning",
   waiting_for_data: "state-paused",
   failed: "status-error",
 };
@@ -29,6 +30,7 @@ export function currentStepIndex(scan: Pick<ScanStatusResponse, "status" | "hist
     case "recording":
       return 2;
     case "complete":
+    case "partial":
       return 3;
     default:
       // waiting_for_data / failed: the read has finished once history coverage is known.
@@ -68,7 +70,7 @@ export function txCounter(scan: ScanStatusResponse): TxCounter {
 
 /** The wallet had nothing to read: the scan completed with zero transactions. */
 export function isEmptyWallet(scan: ScanStatusResponse): boolean {
-  return scan.status === "complete" && scan.counters.txTotal === 0 && scan.counters.txRead === 0;
+  return (scan.status === "complete" || scan.status === "partial") && scan.counters.txTotal === 0 && scan.counters.txRead === 0;
 }
 
 /** 0, 25, 50, 75 or 100: what the live region announces for the current counter (README §11). */

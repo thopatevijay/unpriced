@@ -1,5 +1,5 @@
-import { sql } from "drizzle-orm";
-import { deadRecords } from "@/db/schema";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { deadRecords, events, legs, type DeadRecordRow } from "@/db/schema";
 import type { DeadMarketRecord } from "@/core/records/types";
 import type { AnyDb } from "./types";
 
@@ -26,6 +26,23 @@ export async function upsertDeadRecords(
         deadRule: sql`excluded.dead_rule`,
         recordCoverage: sql`excluded.record_coverage`,
         receiptIds: sql`excluded.receipt_ids`,
+        factReceipts: sql`excluded.fact_receipts`,
       },
     });
+}
+
+/** Every mint the scan's wallet moved, spam events left out (M3-01: the mints the recording step looks at). */
+export async function listRecordMints(db: AnyDb, scanId: string): Promise<string[]> {
+  const rows = await db
+    .selectDistinct({ mint: legs.mint })
+    .from(legs)
+    .innerJoin(events, eq(legs.eventId, events.id))
+    .where(and(eq(events.scanId, scanId), ne(events.kind, "spam"), ne(events.kind, "failed_tx")))
+    .orderBy(asc(legs.mint));
+  return rows.map((r) => r.mint);
+}
+
+/** The scan's dead-market records, by mint. */
+export async function listDeadRecords(db: AnyDb, scanId: string): Promise<DeadRecordRow[]> {
+  return db.select().from(deadRecords).where(eq(deadRecords.scanId, scanId)).orderBy(asc(deadRecords.mint));
 }

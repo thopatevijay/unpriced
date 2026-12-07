@@ -14,6 +14,8 @@ const LEGAL: ReadonlyArray<readonly [ScanStatus, ScanStatus]> = [
   ["reading", "pricing"],
   ["pricing", "recording"],
   ["recording", "complete"],
+  // M3-01: a recording request failed; the records name the gaps.
+  ["recording", "partial"],
   ["reading", "waiting_for_data"],
   ["pricing", "waiting_for_data"],
   ["recording", "waiting_for_data"],
@@ -41,6 +43,9 @@ describe("scan state machine (M1-02)", () => {
   it.each([
     ["complete", "reading"],
     ["complete", "failed"],
+    ["partial", "failed"],
+    ["partial", "recording"],
+    ["pricing", "partial"],
     ["failed", "queued"],
     ["failed", "reading"],
     ["queued", "pricing"],
@@ -65,6 +70,7 @@ describe("scan state machine (M1-02)", () => {
   it("terminal states have no way out", () => {
     for (const to of SCAN_STATUSES) {
       expect(canTransition("complete", to)).toBe(false);
+      expect(canTransition("partial", to)).toBe(false);
       expect(canTransition("failed", to)).toBe(false);
     }
   });

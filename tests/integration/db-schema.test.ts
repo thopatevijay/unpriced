@@ -158,8 +158,9 @@ describe.skipIf(!isLocal)("db schema (M1-01)", () => {
         topHolderShare: null,
         securityFlags: null,
         deadRule: "reserve_below_100",
-        recordCoverage: ["holders"],
+        recordCoverage: ["top_holder_share"],
         receiptIds: [receiptId],
+        factReceipts: { reserve_usd_now: [receiptId], dead_rule: [receiptId] },
       },
     ]);
 

@@ -107,7 +107,7 @@ async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
 async function waitComplete(request: APIRequestContext, id: string): Promise<ScanStatus> {
   for (const until = Date.now() + 300_000; Date.now() < until; ) {
     const s = await json<ScanStatus>(request, `/api/scans/${id}`);
-    if (s.status === "complete" || s.status === "failed") return s;
+    if (s.status === "complete" || s.status === "partial" || s.status === "failed") return s;
     await new Promise((r) => setTimeout(r, 2000));
   }
   throw new Error(`scan ${id} did not finish in 5 min`);

@@ -139,6 +139,9 @@ export const tokenResponse = z.object({
   }),
 });
 
+/** `tokens/multi/{addresses}` (M3-01): the token data of each address CoinGecko knows (unknown ones are left out). */
+export const tokensMultiResponse = z.object({ data: z.array(tokenResponse.shape.data) });
+
 const relationId = z.object({ data: z.object({ id: z.string() }) });
 
 export const tokenPoolsResponse = z.object({

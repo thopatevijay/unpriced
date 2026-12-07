@@ -10,6 +10,7 @@ import { pricedNothing, quarterPercent, STATE_ICON, STEPS, stepStates, txCounter
 
 const STATE_TONE: Partial<Record<ScanStatusResponse["status"], string>> = {
   complete: "text-success",
+  partial: "text-warning",
   waiting_for_data: "text-warning",
   failed: "text-error",
 };

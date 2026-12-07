@@ -72,7 +72,7 @@ A token is **dead** when it has had no non-anomalous trade for ≥ 30 days, or i
 
 ### Scan state machine
 ```
-queued ─► reading ─► pricing ─► recording ─► complete
+queued ─► reading ─► pricing ─► recording ─► complete | partial (a recording request failed; records name the gaps)
    │         │          │           │
    └─────────┴──────────┴───────────┴──► waiting_for_data (circuit open) ─► resumes at checkpoint
                                      └──► failed (after retries; ranges marked, never silent)
