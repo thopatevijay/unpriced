@@ -1,0 +1,170 @@
+/* Print layout of a dead-token market record (dead-tokens.md "Print"): one record per page on A4 or Letter, serif
+   title, no site header, nav or buttons, links followed by their URL, the series table under the chart, and the
+   footer (scan id, generation time, attribution, disclaimer). Nothing needs colour: everything prints in black.
+   The paper is narrower than the md breakpoint, so the page is laid out here: facts (11 pt) on the left; chart and
+   numbered sources on the right; the daily series as a run of "day value" pairs across the page; then the footer. */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
+  body:has(.dead-record) > header,
+  body:has(.dead-record) > footer,
+  body:has(.dead-record) > a,
+  .dead-record .no-print,
+  .dead-record button,
+  .dead-record details,
+  .dead-record [data-testid^="dead-refs-"] {
+    display: none !important;
+  }
+  body:has(.dead-record) {
+    background: #fff;
+  }
+  .dead-record,
+  .dead-record * {
+    color: #000 !important;
+    background: transparent !important;
+  }
+
+  .dead-record {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    grid-template-areas:
+      "head head"
+      "facts chart"
+      "facts sources"
+      "series sources"
+      "foot sources";
+    grid-template-rows: auto auto auto auto 1fr;
+    align-items: start;
+    gap: 8pt 14pt;
+    max-width: none;
+    padding: 0;
+    font-size: 11pt;
+    line-height: 1.375;
+  }
+  .dead-record > header {
+    grid-area: head;
+  }
+  .dead-record .record-grid {
+    display: contents;
+  }
+  .dead-record .area-facts {
+    grid-area: facts;
+  }
+  .dead-record .area-chart {
+    grid-area: chart;
+  }
+  .dead-record > section[aria-labelledby="dead-sources"] {
+    grid-area: sources;
+  }
+  .dead-record .area-series {
+    grid-area: series;
+  }
+  .dead-record > footer {
+    grid-area: foot;
+  }
+  .dead-record section {
+    display: block;
+  }
+  .dead-record section > * + * {
+    margin-top: 4pt;
+  }
+  .dead-record h1 {
+    font-size: 18pt;
+  }
+  .dead-record h2 {
+    font-size: 12pt;
+  }
+  .dead-record .print-only {
+    display: block;
+  }
+
+  .dead-record [data-testid="dead-facts"] {
+    gap: 5pt;
+  }
+  .dead-record .fact {
+    grid-template-columns: 7.5rem 1fr;
+    column-gap: 8pt;
+    break-inside: avoid;
+  }
+  .dead-record [data-testid="dead-chart"] {
+    max-height: 40mm;
+  }
+  .dead-record [data-testid="dead-chart"] + p,
+  .dead-record .area-series {
+    font-size: 7.5pt;
+  }
+  /* The series as a run of pairs: dense, and still one value per day. */
+  .dead-record .print-series {
+    display: block;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    line-height: 1.35;
+  }
+  .dead-record .print-series li {
+    display: inline-block;
+    margin-right: 6pt;
+    white-space: nowrap;
+  }
+
+  /* Sources: small entries; each link prints as its URL only (the labels repeat). */
+  .dead-record [data-testid="dead-sources"] {
+    display: block;
+  }
+  .dead-record .source {
+    display: block;
+    margin-bottom: 4pt;
+    font-size: 7.5pt;
+    line-height: 1.35;
+    break-inside: avoid;
+  }
+  .dead-record .source > * {
+    display: block;
+  }
+  .dead-record .source,
+  .dead-record .source * {
+    line-height: 1.3 !important;
+  }
+  /* The endpoint's reference page is named by the request path above it; on paper only the public page prints. */
+  .dead-record .source a.docs-link {
+    display: none;
+  }
+  .dead-record .source code {
+    font-size: 7pt;
+  }
+  .dead-record .source a {
+    display: block;
+    min-height: 0;
+    font-size: 0;
+  }
+  .dead-record a[href^="http"]::after {
+    content: " " attr(href);
+    font-size: 7pt;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .dead-record .dead-print-footer {
+    display: block;
+    padding-top: 4pt;
+    font-size: 8pt;
+    line-height: 1.3;
+    break-inside: avoid;
+  }
+}
+
+/* Letter is 18 mm shorter than A4: the footer runs on as two lines and the chart's screen note is left out. */
+@media print {
+  .dead-record .dead-print-footer > * {
+    display: inline;
+    margin-right: 10pt;
+  }
+  .dead-record [data-testid="dead-chart"] + p {
+    display: none;
+  }
+}

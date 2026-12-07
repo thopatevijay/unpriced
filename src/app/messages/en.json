@@ -725,5 +725,125 @@
     "mark": "In your Koinly file",
   "markReference": "In your Koinly file: SOL, USDC or USDT side",
     "beforeAfter": "Your Koinly file listed {koinlyRows} missing prices. {fixed} of them now have a price."
+  },
+  "deadTokens": {
+    "list": {
+      "title": "Tokens that stopped trading",
+      "intro": "A token is listed when it has had no regular trade for 30 days or more, or when less than $100 is left across all its markets.",
+      "col": {
+        "token": "Token",
+        "rule": "Rule met",
+        "lastTrade": "Last trade",
+        "heldAtLast": "Held at last trade",
+        "record": "Record"
+      },
+      "open": "Open record",
+      "openLabel": "Open record for {token}",
+      "back": "Back to the fix list",
+      "running": "This scan is still running. Records are written in its last step.",
+      "runningLink": "See the scan's progress"
+    },
+    "rule": {
+      "noTrades": "No trades for {days, plural, one {# day} other {# days}}",
+      "lowReserve": "Less than $100 left in all its markets",
+      "asOf": "Checked when this record was written:"
+    },
+    "held": {
+      "amount": "{amount} tokens",
+      "none": "None",
+      "unknown": "Not known: this wallet's earlier history is incomplete, so the amount it held can't be counted.",
+      "noPrice": "No price at the last trade was recorded, so no value is shown."
+    },
+    "record": {
+      "title": "Market record: {symbol}",
+      "address": "Token address",
+      "section": {
+        "rule": "Rule met",
+        "lastTrade": "Last trade",
+        "reserve": "Money left in its markets now",
+        "pools": "Pools",
+        "series": "Daily traded volume",
+        "holders": "Holders and flags",
+        "sources": "Sources",
+        "held": "Held by this wallet at the last trade"
+      },
+      "lastTradeSize": "Size: {value} (USD, as CoinGecko reports it)",
+      "reserveTotal": "{value} across all its markets (USD, CoinGecko's total for this token)",
+      "pool": {
+        "inactive": "Inactive",
+        "active": "Traded in the last 30 days",
+        "bondingCurve": "Bonding curve",
+        "graduated": "Graduated",
+        "reserve": "Money left in this pool: {value}, as reported by CoinGecko for this pool. CoinGecko reports pools and the token total separately, so the two can differ.",
+        "lastTrade": "Last trade:",
+        "noLastTrade": "No last trade reported",
+        "label": "Pool {pool} on {dex}"
+      },
+      "top10": "Top 10 holders hold {share}",
+      "flag": {
+        "mintAuthority": "Mint authority",
+        "freezeAuthority": "Freeze authority",
+        "honeypot": "Honeypot",
+        "yes": "Yes",
+        "no": "No",
+        "notReported": "Not reported by CoinGecko"
+      },
+      "chart": {
+        "label": "Daily traded volume in USD, {count, plural, one {# day} other {# days}} with trades: {firstValue} on {firstDate}, {lastValue} on {lastDate}.",
+        "loading": "Loading daily series…",
+        "note": "Days with no trades have no point. CoinGecko keeps no history of the money left in a market, so the chart shows traded volume.",
+        "colDay": "Day (UTC)",
+        "colVolume": "Traded volume (USD)"
+      },
+      "showTable": "Show as table",
+      "gap": "CoinGecko had no data for {fact}.",
+      "print": "Print or save as PDF",
+      "backToList": "All tokens that stopped trading",
+      "source": {
+        "cite": "{count, plural, one {Source} other {Sources}}",
+        "citeLabel": "Source {n}",
+        "endpointDocs": "What this CoinGecko endpoint returns",
+        "fetched": "Fetched:",
+        "geckoTerminalToken": "Token on GeckoTerminal",
+        "geckoTerminalPool": "Pool on GeckoTerminal",
+        "coinGecko": "Coin on CoinGecko"
+      },
+      "historyNote": "History note: {summary}"
+    },
+    "fact": {
+      "last_trade_at": "the last trade time",
+      "last_trade_usd": "the size of the last trade",
+      "liquidity_series": "the daily traded volume",
+      "reserve_usd_now": "the money left in its markets",
+      "pool_status": "the pools",
+      "top_holder_share": "the top-10 holder share",
+      "security_flags": "the security flags",
+      "dead_rule": "the rule"
+    },
+    "factName": {
+      "last_trade_at": "Last trade time",
+      "last_trade_usd": "Last trade size",
+      "liquidity_series": "Daily traded volume",
+      "reserve_usd_now": "Money left in its markets",
+      "pool_status": "Pools",
+      "top_holder_share": "Top-10 holder share",
+      "security_flags": "Security flags",
+      "dead_rule": "Rule met"
+    },
+    "print": {
+      "footer": "Scan {scanId}, generated {time} UTC"
+    },
+    "disclaimer": {
+      "notTaxAdvice": "Facts only. This is not tax advice."
+    },
+    "partial": "CoinGecko did not answer for some requests while these records were written. Each record names what is missing.",
+    "empty": "No tokens in this wallet stopped trading.",
+    "emptyLink": "Back to the fix list",
+    "loading": "Loading…",
+    "error": {
+      "load": "Couldn't load the records.",
+      "retry": "Try again",
+      "notFound": "This scan has no record for this token."
+    }
   }
 }

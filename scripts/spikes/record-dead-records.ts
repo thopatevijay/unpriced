@@ -38,7 +38,10 @@ if ((mode !== "fixtures" && mode !== "live") || !arg) throw new Error("usage: re
 const base = process.env.DATABASE_URL ?? "";
 if (!/^postgres(ql)?:\/\/[^@]+@(localhost|127\.0\.0\.1)[:/]/.test(base)) throw new Error("DATABASE_URL must be a local Postgres");
 
-const DB = "unpriced_record_m301";
+// RECORD_DB / SPEND_TAG let a later ticket reuse the live mode with its own database and spend label (M3-02).
+const DB = process.env.RECORD_DB ?? "unpriced_record_m301";
+if (!/^[a-z0-9_]+$/.test(DB)) throw new Error("RECORD_DB must be a plain database name");
+const TAG = process.env.SPEND_TAG ?? "M3-01";
 const admin = new Pool({ connectionString: base, max: 1 });
 await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
 await admin.query(`CREATE DATABASE ${DB}`);
@@ -99,7 +102,7 @@ if (mode === "fixtures") {
   const out = join("tests/fixtures/coingecko", arg);
   mkdirSync(out, { recursive: true });
   await syntheticScan(rest);
-  const market = createCoingeckoMarket({ ...config, db, scanId, logger: log, fetch: liveFetch("M3-01 record fixtures", out) });
+  const market = createCoingeckoMarket({ ...config, db, scanId, logger: log, fetch: liveFetch(`${TAG} record fixtures`, out) });
   const result = await runRecording({ db, market, log, concurrency: 1 }, scanId);
   writeFileSync(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 1)}\n`);
   console.log(JSON.stringify({ result, liveCalls: live }));
@@ -114,11 +117,12 @@ if (mode === "fixtures") {
   const priced = createCoingeckoMarket({ ...config, db, scanId, logger: log, fetch: replay.fetch });
   while (!(await runPriceChunk({ db, market: priced, log, budgetMs: 600_000 }, scanId, false)).done);
   await pool.query("UPDATE scans SET status = 'recording' WHERE id = $1", [scanId]);
-  const market = createCoingeckoMarket({ ...config, db, scanId, logger: log, fetch: liveFetch("M3-01 live recording run", null) });
+  const market = createCoingeckoMarket({ ...config, db, scanId, logger: log, fetch: liveFetch(`${TAG} live recording run`, null) });
   const result = await runRecording({ db, market, log }, scanId);
+  await pool.query("UPDATE scans SET status = $2 WHERE id = $1", [scanId, result.status]);
   const { rows } = await pool.query<{ cg_calls: number }>("SELECT cg_calls FROM scans WHERE id = $1", [scanId]);
   const records = (await listDeadRecords(db, scanId)).map((r) => ({ mint: r.mint, deadRule: r.deadRule, lastTradeAt: r.lastTradeAt, reserveUsdNow: r.reserveUsdNow, coverage: r.recordCoverage }));
-  console.log(JSON.stringify({ wallet: arg, result, pricingReplayCalls: replay.calls.length, pricingMisses: replay.misses.length, recordingLiveCalls: live, scanCgCalls: rows[0]?.cg_calls, cap: config.maxCallsPerScan, records }, null, 1));
+  console.log(JSON.stringify({ scanId, wallet: arg, result, pricingReplayCalls: replay.calls.length, pricingMisses: replay.misses.length, recordingLiveCalls: live, scanCgCalls: rows[0]?.cg_calls, cap: config.maxCallsPerScan, records }, null, 1));
 }
 await pool.end();
 await admin.end();

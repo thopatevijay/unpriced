@@ -1,0 +1,1045 @@
+{
+  "recordedAt": "2026-12-07T08:57:03.604Z",
+  "source": "tests/fixtures/coingecko/records",
+  "rows": [
+    {
+      "scanId": "fixture-scan",
+      "mint": "6dY1p8rDdpUxuPvVHXg2WcASSPRAuVmJs1W6hma4pump",
+      "lastTradeAt": "2026-10-06T14:21:13.000Z",
+      "lastTradeUsd": "0.017123817657146231268975548099653310383493876485645785",
+      "liquiditySeries": [
+        {
+          "day": "2025-10-31",
+          "volumeUsd": "1.652541582455019",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-05-18",
+          "volumeUsd": "0.012006933893773905",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-06-30",
+          "volumeUsd": "0.01042959429407493",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-08-25",
+          "volumeUsd": "0.00550882860438672",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-10-06",
+          "volumeUsd": "0.03420022605778394",
+          "reserveUsd": null
+        }
+      ],
+      "reserveUsdNow": "2689.97217800157289833736649325",
+      "poolStatus": [
+        {
+          "dex": "pump-fun",
+          "pool": "4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
+          "status": "bonding_curve",
+          "graduated": false,
+          "reserveUsd": "2523.0951",
+          "lastTradeAt": "2026-10-06T14:21:13.000Z"
+        }
+      ],
+      "topHolderShare": null,
+      "securityFlags": {
+        "isHoneypot": null,
+        "mintAuthority": "no",
+        "freezeAuthority": "no"
+      },
+      "deadRule": "no_trade_30d",
+      "recordCoverage": [
+        "top_holder_share"
+      ],
+      "receiptIds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "factReceipts": {
+        "dead_rule": [
+          1,
+          6
+        ],
+        "pool_status": [
+          2,
+          4
+        ],
+        "last_trade_at": [
+          1,
+          6
+        ],
+        "last_trade_usd": [
+          6
+        ],
+        "security_flags": [
+          3
+        ],
+        "reserve_usd_now": [
+          1
+        ],
+        "liquidity_series": [
+          5
+        ]
+      },
+      "createdAt": "2026-12-07T08:57:03.604Z"
+    },
+    {
+      "scanId": "fixture-scan",
+      "mint": "Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT",
+      "lastTradeAt": "2026-11-22T13:25:02.000Z",
+      "lastTradeUsd": "0.004303780459816388213623817303767861823061396",
+      "liquiditySeries": [
+        {
+          "day": "2025-06-29",
+          "volumeUsd": "2.3270960861187047",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-07-15",
+          "volumeUsd": "0.0026754933602889538",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-07-16",
+          "volumeUsd": "141.0988149048529",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-07-17",
+          "volumeUsd": "54.706639675672875",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-07-21",
+          "volumeUsd": "52.60070074769742",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-07-24",
+          "volumeUsd": "0.540844107671694",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-07-31",
+          "volumeUsd": "0.353317165288231",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-08-01",
+          "volumeUsd": "2.777219351569492",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-08-07",
+          "volumeUsd": "23.326762200397603",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-08-18",
+          "volumeUsd": "0.05347966446696839",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-09-04",
+          "volumeUsd": "0.30033101026655595",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-09-16",
+          "volumeUsd": "2.679554895714906",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-09-19",
+          "volumeUsd": "0.5850084425722686",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-09-21",
+          "volumeUsd": "0.1271389522507651",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-09-22",
+          "volumeUsd": "2.1435436155491003",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-09-30",
+          "volumeUsd": "3.8585982188302497",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-10-01",
+          "volumeUsd": "29.12315150616477",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-10-02",
+          "volumeUsd": "29.03092248621359",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-10-04",
+          "volumeUsd": "0.021968032533606012",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-10-06",
+          "volumeUsd": "4.9510697763201295",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-10-08",
+          "volumeUsd": "5.621360937615363",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-10-16",
+          "volumeUsd": "0.12176934496566776",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-10-22",
+          "volumeUsd": "1.1677141287239996",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-10-26",
+          "volumeUsd": "3.9532137140380383",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-11-03",
+          "volumeUsd": "2.447096600190481",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-11-13",
+          "volumeUsd": "0.9043038565989034",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-11-14",
+          "volumeUsd": "52.40151346093866",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-12-11",
+          "volumeUsd": "0.705715513788668",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-12-13",
+          "volumeUsd": "0.35254329484836305",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-12-14",
+          "volumeUsd": "0.1274104910332789",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-12-15",
+          "volumeUsd": "3.590617985255855",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-12-19",
+          "volumeUsd": "6.237676952738005",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-12-20",
+          "volumeUsd": "1.456679464021706",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-12-22",
+          "volumeUsd": "1.3906573402162026",
+          "reserveUsd": null
+        },
+        {
+          "day": "2025-12-31",
+          "volumeUsd": "31.487423352681354",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-01-29",
+          "volumeUsd": "5.630311331868867",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-02-03",
+          "volumeUsd": "3.8635184277763512",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-02-16",
+          "volumeUsd": "4.708656733037279",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-02-26",
+          "volumeUsd": "0.008487076030818745",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-03-10",
+          "volumeUsd": "3.2247367979626596",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-03-14",
+          "volumeUsd": "0.17190832633759964",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-03-20",
+          "volumeUsd": "0.1782696419482937",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-03-30",
+          "volumeUsd": "0.1401610276866757",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-04-14",
+          "volumeUsd": "0.062446310943220756",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-05-26",
+          "volumeUsd": "0.02188546344412964",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-05-30",
+          "volumeUsd": "2.494743614965907",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-06-05",
+          "volumeUsd": "0.4752697027956203",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-06-29",
+          "volumeUsd": "3.227998351032141",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-07-21",
+          "volumeUsd": "0.07172850888164083",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-07-22",
+          "volumeUsd": "0.26370040807773576",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-08-21",
+          "volumeUsd": "0.42393377523293424",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-09-09",
+          "volumeUsd": "1.0116888893966445",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-09-23",
+          "volumeUsd": "3.672552984495618",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-09-27",
+          "volumeUsd": "2.6597745251546385",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-10-05",
+          "volumeUsd": "199.64448686825847",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-10-18",
+          "volumeUsd": "0.8757373133968285",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-10-29",
+          "volumeUsd": "0.30592825876055324",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-11-21",
+          "volumeUsd": "0.8759653270430388",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-11-22",
+          "volumeUsd": "1.2035539787693577",
+          "reserveUsd": null
+        }
+      ],
+      "reserveUsdNow": "7.8337812641740569201497434265",
+      "poolStatus": [
+        {
+          "dex": "raydium",
+          "pool": "783kPvwHwDXaU32kV8NK5dB4JVeMWQwe8a3WUNZFpupr",
+          "status": "active",
+          "graduated": null,
+          "reserveUsd": "16.0691",
+          "lastTradeAt": "2026-11-22T13:25:02.000Z"
+        }
+      ],
+      "topHolderShare": "37.8447",
+      "securityFlags": {
+        "isHoneypot": null,
+        "mintAuthority": "no",
+        "freezeAuthority": "no"
+      },
+      "deadRule": "reserve_below_100",
+      "recordCoverage": [],
+      "receiptIds": [
+        1,
+        7,
+        8,
+        9,
+        10
+      ],
+      "factReceipts": {
+        "dead_rule": [
+          1,
+          10
+        ],
+        "pool_status": [
+          7
+        ],
+        "last_trade_at": [
+          1,
+          10
+        ],
+        "last_trade_usd": [
+          10
+        ],
+        "security_flags": [
+          8
+        ],
+        "reserve_usd_now": [
+          1
+        ],
+        "liquidity_series": [
+          9
+        ],
+        "top_holder_share": [
+          8
+        ]
+      },
+      "createdAt": "2026-12-07T08:57:03.604Z"
+    },
+    {
+      "scanId": "fixture-scan",
+      "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "lastTradeAt": "2026-12-07T08:52:15.000Z",
+      "lastTradeUsd": null,
+      "liquiditySeries": [],
+      "reserveUsdNow": "2477491.367042484639899456837984275065929216121739728035589148814320005902757865298818719425677718702664",
+      "poolStatus": [],
+      "topHolderShare": null,
+      "securityFlags": null,
+      "deadRule": null,
+      "recordCoverage": [
+        "last_trade_usd",
+        "liquidity_series",
+        "pool_status",
+        "top_holder_share",
+        "security_flags"
+      ],
+      "receiptIds": [
+        1
+      ],
+      "factReceipts": {
+        "dead_rule": [
+          1
+        ],
+        "last_trade_at": [
+          1
+        ],
+        "reserve_usd_now": [
+          1
+        ]
+      },
+      "createdAt": "2026-12-07T08:57:03.604Z"
+    },
+    {
+      "scanId": "fixture-scan",
+      "mint": "EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump",
+      "lastTradeAt": "2026-11-30T12:54:55.000Z",
+      "lastTradeUsd": "0.0070565139309423043567205332943496299299896604419137425641890735043855239712",
+      "liquiditySeries": [
+        {
+          "day": "2025-09-16",
+          "volumeUsd": "13803.224033752605",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-11-25",
+          "volumeUsd": "0.030440560758491397",
+          "reserveUsd": null
+        },
+        {
+          "day": "2026-11-30",
+          "volumeUsd": "0.01135529083295912",
+          "reserveUsd": null
+        }
+      ],
+      "reserveUsdNow": "0.000000306205682224",
+      "poolStatus": [
+        {
+          "dex": "pumpswap",
+          "pool": "7U3D3A9m5iN8sSDkmPZFbicL3MqhB9aRXZA12HW8J2Y8",
+          "status": "active",
+          "graduated": null,
+          "reserveUsd": "6453618.0072",
+          "lastTradeAt": "2026-11-30T12:54:55.000Z"
+        }
+      ],
+      "topHolderShare": "99.9907",
+      "securityFlags": null,
+      "deadRule": "reserve_below_100",
+      "recordCoverage": [
+        "security_flags"
+      ],
+      "receiptIds": [
+        1,
+        11,
+        12,
+        13,
+        14
+      ],
+      "factReceipts": {
+        "dead_rule": [
+          1,
+          14
+        ],
+        "pool_status": [
+          12
+        ],
+        "last_trade_at": [
+          1,
+          14
+        ],
+        "last_trade_usd": [
+          14
+        ],
+        "reserve_usd_now": [
+          1
+        ],
+        "liquidity_series": [
+          13
+        ],
+        "top_holder_share": [
+          11
+        ]
+      },
+      "createdAt": "2026-12-07T08:57:03.604Z"
+    },
+    {
+      "scanId": "fixture-scan",
+      "mint": "H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1",
+      "lastTradeAt": "2024-04-22T05:52:30.000Z",
+      "lastTradeUsd": null,
+      "liquiditySeries": [
+        {
+          "day": "2024-03-14",
+          "volumeUsd": "934.1152693253855",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-03-15",
+          "volumeUsd": "322.13178437142994",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-03-16",
+          "volumeUsd": "43.26208133252",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-03-17",
+          "volumeUsd": "3.2786308889699995",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-03-18",
+          "volumeUsd": "8.78209480854",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-03-19",
+          "volumeUsd": "1.86351414548",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-03-20",
+          "volumeUsd": "19.765908472431",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-03-21",
+          "volumeUsd": "1.2435244213699999",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-03-22",
+          "volumeUsd": "5.65772734866",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-03-23",
+          "volumeUsd": "6.697119239669999",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-03-24",
+          "volumeUsd": "9.18864954517",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-03-29",
+          "volumeUsd": "7.18976865068",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-04-01",
+          "volumeUsd": "2.17096507822",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-04-02",
+          "volumeUsd": "7.006893529389999",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-04-03",
+          "volumeUsd": "0.1335989392",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-04-10",
+          "volumeUsd": "0.067148",
+          "reserveUsd": null
+        },
+        {
+          "day": "2024-04-22",
+          "volumeUsd": "0.060796",
+          "reserveUsd": null
+        }
+      ],
+      "reserveUsdNow": "0.22825128647999999999999999964911971817022695",
+      "poolStatus": [
+        {
+          "dex": "raydium",
+          "pool": "HGQfgRBkLK6QBpR5FYcPNJ8Nm53mPWtTPV76MJpJC8WK",
+          "status": "inactive",
+          "graduated": null,
+          "reserveUsd": "0.6891",
+          "lastTradeAt": "2024-04-22T05:52:30.000Z"
+        }
+      ],
+      "topHolderShare": "99.9268",
+      "securityFlags": {
+        "isHoneypot": null,
+        "mintAuthority": "no",
+        "freezeAuthority": "no"
+      },
+      "deadRule": "no_trade_30d",
+      "recordCoverage": [
+        "last_trade_usd"
+      ],
+      "receiptIds": [
+        1,
+        15,
+        16,
+        17
+      ],
+      "factReceipts": {
+        "dead_rule": [
+          1
+        ],
+        "pool_status": [
+          15
+        ],
+        "last_trade_at": [
+          1
+        ],
+        "security_flags": [
+          16
+        ],
+        "reserve_usd_now": [
+          1
+        ],
+        "liquidity_series": [
+          17
+        ],
+        "top_holder_share": [
+          16
+        ]
+      },
+      "createdAt": "2026-12-07T08:57:03.604Z"
+    }
+  ],
+  "receipts": [
+    {
+      "id": 1,
+      "endpoint": "/onchain/networks/solana/tokens/multi/6dY1p8rDdpUxuPvVHXg2WcASSPRAuVmJs1W6hma4pump,Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT,EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm,EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump,H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1",
+      "params": {
+        "include_inactive_source": true
+      },
+      "fetchedAt": "2026-12-07T10:50:35.684Z",
+      "responseSha256": "ab12567fefe3e8d3f3b7b10b053e8edb6e610cf3a33092696ba962c4f7364bbf",
+      "pool": null,
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": []
+    },
+    {
+      "id": 2,
+      "endpoint": "/onchain/networks/solana/tokens/6dY1p8rDdpUxuPvVHXg2WcASSPRAuVmJs1W6hma4pump/pools",
+      "params": {
+        "include_inactive_source": true
+      },
+      "fetchedAt": "2026-12-07T10:50:35.711Z",
+      "responseSha256": "6cd25400bd8cbd6790d3983d2e6a3a6759abcad43b0444d1c8be388367f6a90d",
+      "pool": null,
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/tokens/6dY1p8rDdpUxuPvVHXg2WcASSPRAuVmJs1W6hma4pump",
+          "label": "GeckoTerminal token"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "endpoint": "/onchain/networks/solana/tokens/6dY1p8rDdpUxuPvVHXg2WcASSPRAuVmJs1W6hma4pump/info",
+      "params": {},
+      "fetchedAt": "2026-12-07T10:50:35.741Z",
+      "responseSha256": "fec3c4a5188679d9e8be679871b1a5447eee2bef6c1ee78294d54a55c27edf3a",
+      "pool": null,
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/tokens/6dY1p8rDdpUxuPvVHXg2WcASSPRAuVmJs1W6hma4pump",
+          "label": "GeckoTerminal token"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "endpoint": "/onchain/networks/solana/pools/4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
+      "params": {},
+      "fetchedAt": "2026-12-07T10:50:35.765Z",
+      "responseSha256": "5347fde462e2585131d76f77c590e268720f7ab610a0918a3cebe975664720a4",
+      "pool": "4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
+      "dex": "pump-fun",
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": "2523.0951",
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/pools/4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
+          "label": "GeckoTerminal pool"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "endpoint": "/onchain/networks/solana/pools/4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq/ohlcv/day",
+      "params": {
+        "limit": 1000,
+        "aggregate": "1",
+        "before_timestamp": 1791296473
+      },
+      "fetchedAt": "2026-12-07T10:50:35.790Z",
+      "responseSha256": "9bc4de0734789d699e4dee31b121881278cc0c083a71b28d972cf450c04f9812",
+      "pool": "4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
+      "dex": null,
+      "block": null,
+      "candleTs": "2026-10-06T00:00:00.000Z",
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/pools/4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
+          "label": "GeckoTerminal pool"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "endpoint": "/onchain/networks/solana/pools/4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq/trades/range",
+      "params": {
+        "to": "1791296474",
+        "from": "1791296413",
+        "per_page": 300
+      },
+      "fetchedAt": "2026-12-07T10:50:35.844Z",
+      "responseSha256": "4031cf53fde2912d154ce440ecab375cc79648094b9cf8eb4fcca11cfdac914e",
+      "pool": "4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/pools/4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
+          "label": "GeckoTerminal pool"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "endpoint": "/onchain/networks/solana/tokens/Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT/pools",
+      "params": {
+        "include_inactive_source": true
+      },
+      "fetchedAt": "2026-12-07T10:50:35.881Z",
+      "responseSha256": "d1790cadc51ccda88724c239e2508aff8ea43b15dbd9374212d66f882dbbbc22",
+      "pool": null,
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/tokens/Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT",
+          "label": "GeckoTerminal token"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "endpoint": "/onchain/networks/solana/tokens/Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT/info",
+      "params": {},
+      "fetchedAt": "2026-12-07T10:50:35.883Z",
+      "responseSha256": "f14288a792e3c2bc1fe91cde866485b92fa73211ebf92b37aae551131b3ca2d6",
+      "pool": null,
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/tokens/Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT",
+          "label": "GeckoTerminal token"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "endpoint": "/onchain/networks/solana/pools/783kPvwHwDXaU32kV8NK5dB4JVeMWQwe8a3WUNZFpupr/ohlcv/day",
+      "params": {
+        "limit": 1000,
+        "aggregate": "1",
+        "before_timestamp": 1795353902
+      },
+      "fetchedAt": "2026-12-07T10:50:35.903Z",
+      "responseSha256": "d16ee431fd1eaf52a08ea7f2b5ba5498442d4f035af258b796bc0b8ca78a14ce",
+      "pool": "783kPvwHwDXaU32kV8NK5dB4JVeMWQwe8a3WUNZFpupr",
+      "dex": null,
+      "block": null,
+      "candleTs": "2026-11-22T00:00:00.000Z",
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/pools/783kPvwHwDXaU32kV8NK5dB4JVeMWQwe8a3WUNZFpupr",
+          "label": "GeckoTerminal pool"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "endpoint": "/onchain/networks/solana/pools/783kPvwHwDXaU32kV8NK5dB4JVeMWQwe8a3WUNZFpupr/trades/range",
+      "params": {
+        "to": "1795353903",
+        "from": "1795353842",
+        "per_page": 300
+      },
+      "fetchedAt": "2026-12-07T10:50:36.013Z",
+      "responseSha256": "993c2b6639c3dce5cdd1e40474c890f38b1eb00be78e486cc831542a55efbf45",
+      "pool": "783kPvwHwDXaU32kV8NK5dB4JVeMWQwe8a3WUNZFpupr",
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/pools/783kPvwHwDXaU32kV8NK5dB4JVeMWQwe8a3WUNZFpupr",
+          "label": "GeckoTerminal pool"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "endpoint": "/onchain/networks/solana/tokens/EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump/info",
+      "params": {},
+      "fetchedAt": "2026-12-07T10:50:36.145Z",
+      "responseSha256": "cb4ba63e1e341ebcefb5b3c14c570cf03b7e1efd21564012ee3b7b73c460ee18",
+      "pool": null,
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/tokens/EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump",
+          "label": "GeckoTerminal token"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "endpoint": "/onchain/networks/solana/tokens/EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump/pools",
+      "params": {
+        "include_inactive_source": true
+      },
+      "fetchedAt": "2026-12-07T10:50:36.282Z",
+      "responseSha256": "c6bfc1bbb30f122e90c60bff5446f9ac75d7544325bd0e81b5cf261f9a274c82",
+      "pool": null,
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/tokens/EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump",
+          "label": "GeckoTerminal token"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "endpoint": "/onchain/networks/solana/pools/7U3D3A9m5iN8sSDkmPZFbicL3MqhB9aRXZA12HW8J2Y8/ohlcv/day",
+      "params": {
+        "limit": 1000,
+        "aggregate": "1",
+        "before_timestamp": 1796043295
+      },
+      "fetchedAt": "2026-12-07T10:50:36.409Z",
+      "responseSha256": "034576174d70f175f9788acb559ba7db5bd0c76ee59d15df1243603b0ad63219",
+      "pool": "7U3D3A9m5iN8sSDkmPZFbicL3MqhB9aRXZA12HW8J2Y8",
+      "dex": null,
+      "block": null,
+      "candleTs": "2026-11-30T00:00:00.000Z",
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/pools/7U3D3A9m5iN8sSDkmPZFbicL3MqhB9aRXZA12HW8J2Y8",
+          "label": "GeckoTerminal pool"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "endpoint": "/onchain/networks/solana/pools/7U3D3A9m5iN8sSDkmPZFbicL3MqhB9aRXZA12HW8J2Y8/trades/range",
+      "params": {
+        "to": "1796043296",
+        "from": "1796043235",
+        "per_page": 300
+      },
+      "fetchedAt": "2026-12-07T10:50:36.547Z",
+      "responseSha256": "1a1000901819add18ecb01b62f1ecda2d95939f5fd0963b54df26e9d25fb920b",
+      "pool": "7U3D3A9m5iN8sSDkmPZFbicL3MqhB9aRXZA12HW8J2Y8",
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/pools/7U3D3A9m5iN8sSDkmPZFbicL3MqhB9aRXZA12HW8J2Y8",
+          "label": "GeckoTerminal pool"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "endpoint": "/onchain/networks/solana/tokens/H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1/pools",
+      "params": {
+        "include_inactive_source": true
+      },
+      "fetchedAt": "2026-12-07T10:50:36.680Z",
+      "responseSha256": "779ecded911fe26e102e63db8ed68150614dad19ceb15ba2646dbb941bde0ac6",
+      "pool": null,
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/tokens/H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1",
+          "label": "GeckoTerminal token"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "endpoint": "/onchain/networks/solana/tokens/H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1/info",
+      "params": {},
+      "fetchedAt": "2026-12-07T10:50:36.809Z",
+      "responseSha256": "5751a7a627d05c1071d63d9c1a720c2c31af3c1675702cfc17c46f2a4df8cec3",
+      "pool": null,
+      "dex": null,
+      "block": null,
+      "candleTs": null,
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/tokens/H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1",
+          "label": "GeckoTerminal token"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "endpoint": "/onchain/networks/solana/pools/HGQfgRBkLK6QBpR5FYcPNJ8Nm53mPWtTPV76MJpJC8WK/ohlcv/day",
+      "params": {
+        "limit": 1000,
+        "aggregate": "1",
+        "before_timestamp": 1713765150
+      },
+      "fetchedAt": "2026-12-07T10:50:36.943Z",
+      "responseSha256": "68e8e1a814efa13baffc3a4689149a11e3aee9f40f7db3a4d7ce4bd0a2750c8f",
+      "pool": "HGQfgRBkLK6QBpR5FYcPNJ8Nm53mPWtTPV76MJpJC8WK",
+      "dex": null,
+      "block": null,
+      "candleTs": "2024-04-22T00:00:00.000Z",
+      "liquidityUsd": null,
+      "publicLinks": [
+        {
+          "url": "https://www.geckoterminal.com/solana/pools/HGQfgRBkLK6QBpR5FYcPNJ8Nm53mPWtTPV76MJpJC8WK",
+          "label": "GeckoTerminal pool"
+        }
+      ]
+    }
+  ]
+}
