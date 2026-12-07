@@ -73,7 +73,8 @@ from the user's own transaction (Helius ledger). The local-time example assumes 
 |---|---|---|
 | `own_fill` | reference asset price in the matched trade, your rate, unit price | matched CoinGecko trade (endpoint, pool, block, time) |
 | `own_fill_candle_ref` | SOL/USDC pool candle price at the second or minute, your rate, unit price | pool OHLCV request, candle timeframe and time |
-| `implied_fill` | which token was priced first and how (its own tier, as a nested line), the exact swap ratio, unit price | the first token's source record |
+| `implied_fill` | which token was priced first and how (its own tier, as a nested line), the exact swap ratio ("{rate} {other} per 1 {first}", from the receipt's `implied` field), unit price. Owner decision 2 on #24: only the derived side is `implied_fill`; the side priced first shows its own tier (`own_fill`, `candle`, `same_block` …) with `tier.<id>.explainPricedFirst` where one exists, plus "This side of your swap was priced first. Your exact swap ratio then priced the other side, {symbol}." Owner decision 1: a swap side the dead-token rule would value at $0 is derived this way from a priced other side instead | the first token's source record |
+| `stable_reference` | "{symbol} price on CoinGecko" and the hourly price time used (ADR 0014), unit price | coin `market_chart/range` request (coin id, `vs_currency=usd`, `interval=hourly`) |
 | `same_block` | price from same-pool trades, number of trades used, block or ±1 min window | pool trades/range request |
 | `candle` | pool candle price, timeframe (second, minute or day) and candle time | pool OHLCV request, pool status (including inactive or bonding curve) |
 | `inactive_source` | "Last market price, {days} days before", last trade time | token request with the inactive-source flag, `last_trade_timestamp` |
@@ -90,7 +91,7 @@ chain; this token's issuer scales the displayed amount.").
 | loading | The sheet opens immediately with header (badge from the row) and section headings; values read "Loading…". |
 | empty | `needs_review` leg: no price and no receipt by design. The sheet says "No price was set for this event, so there is no receipt." plus the reason and the known amounts. |
 | error | Receipt fails to load: "Couldn't load this receipt." with Try again; the URL keeps `?receipt=` so a reload retries. Unknown receipt id in a shared link: "This receipt doesn't exist in this scan." with Close. |
-| partial | A public link is unavailable (no CoinGecko coin page; explorer down): the row says "CoinGecko coin page: not listed" instead of a dead link. A candle fell back from second to minute: the timeframe row says "minute (no trade in that second)". FX missing for that hour: value shown in USD with "No {fiat} rate for this hour." |
+| partial | A public link is unavailable (no CoinGecko coin page; explorer down): the row says "CoinGecko coin page: none in this scan's data" instead of a dead link (the scan does not look tokens up on CoinGecko's coin list, so it never claims a token is unlisted). A candle fell back from second to minute: the timeframe row says "minute (no trade in that second)". FX missing for that hour: value shown in USD with "No {fiat} rate for this hour." |
 | success | All sections filled; "Copy link" confirms with "Link copied" for 3 s in a polite live region. |
 
 ## Interactions and keyboard path
@@ -123,7 +124,7 @@ chain; this token's issuer scales the displayed amount.").
 | `receipt.section.reference.headingMinute` | Reference price at that minute |
 | `receipt.row.referencePrice` | {symbol} price |
 | `receipt.row.rate` | Your rate |
-| `receipt.row.rateValue` | {rate} {symbol} per token |
+| `receipt.row.rateValue` | {rate} {symbol} per {unit} (the leg's own token label, e.g. "SOL") |
 | `receipt.row.unitPrice` | Unit price |
 | `receipt.row.value` | Value |
 | `receipt.row.usdValue` | {usd} in US dollars |
@@ -140,7 +141,7 @@ chain; this token's issuer scales the displayed amount.").
 | `receipt.row.hash` | Response hash |
 | `receipt.link.geckoTerminal` | Pool on GeckoTerminal |
 | `receipt.link.coinGecko` | Token on CoinGecko |
-| `receipt.link.coinGeckoMissing` | CoinGecko coin page: not listed |
+| `receipt.link.coinGeckoMissing` | CoinGecko coin page: none in this scan's data |
 | `receipt.link.explorer` | Transaction on Solscan |
 | `receipt.inactive.lastPrice` | Last market price, {days, plural, one {# day} other {# days}} before |
 | `receipt.needsReview.noReceipt` | No price was set for this event, so there is no receipt. |

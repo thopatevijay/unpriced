@@ -30,7 +30,7 @@ function problems(m: GtManifest): string[] {
       if (!rows.some((r) => r.attributes.tx_hash === s.signature)) out.push(`${s.signature}: no row in ${s.coingecko}`);
     }
   }
-  const files = [...m.wallets.flatMap((w) => [...w.helius, ...w.coingecko]), ...m.referenceCandles, ...m.tokenPools];
+  const files = [...m.wallets.flatMap((w) => [...w.helius, ...w.coingecko]), ...m.referenceCandles, ...m.tokenPools, ...(m.coinCharts ?? [])];
   for (const f of files) {
     if (!existsSync(f)) out.push(`missing fixture ${f}`);
     else if (KEY_PATTERN.test(readFileSync(f, "utf8"))) out.push(`${f}: looks like it carries an API key`);

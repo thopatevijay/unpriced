@@ -28,6 +28,41 @@ export async function fetchEvents(id: string, cursor: string | null): Promise<Ev
   return eventsResponseSchema.parse(await res.json());
 }
 
+export interface FixQuery {
+  fiat: string;
+  view: "fix" | "spam";
+  tiers?: readonly string[];
+  reason?: string | null;
+}
+
+/** One page of the fix list (value at stake, descending) in `fiat`; the first page carries the summary. */
+export async function fetchFixPage(id: string, q: FixQuery, cursor: string | null): Promise<EventsResponse> {
+  const params = new URLSearchParams({ limit: String(EVENTS_PAGE_SIZE), view: q.view, fiat: q.fiat });
+  if (q.tiers && q.tiers.length > 0) params.set("tier", q.tiers.join(","));
+  if (q.reason) params.set("reason", q.reason);
+  if (cursor) params.set("cursor", cursor);
+  const res = await fetch(`/api/scans/${encodeURIComponent(id)}/events?${params}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`events ${res.status}`);
+  return eventsResponseSchema.parse(await res.json());
+}
+
+/** A receipt link that names no token movement of this scan. */
+export class ReceiptNotFoundError extends Error {
+  constructor() {
+    super("receipt not found");
+    this.name = "ReceiptNotFoundError";
+  }
+}
+
+/** One leg's event with its full receipt (the drawer). */
+export async function fetchLegReceipt(id: string, legId: number, fiat: string): Promise<EventsResponse> {
+  const params = new URLSearchParams({ leg: String(legId), fiat });
+  const res = await fetch(`/api/scans/${encodeURIComponent(id)}/events?${params}`, { cache: "no-store" });
+  if (res.status === 404) throw new ReceiptNotFoundError();
+  if (!res.ok) throw new Error(`receipt ${res.status}`);
+  return eventsResponseSchema.parse(await res.json());
+}
+
 /** Starts a new scan of the same wallet ("Scan again"); resolves to the new id, or null on any error. */
 export async function rescan(wallet: string): Promise<string | null> {
   try {

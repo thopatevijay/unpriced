@@ -23,17 +23,17 @@ describe("pool choice (AC3)", () => {
   it("before graduation: the bonding-curve pool", () => {
     const order = orderPools(MINT, new Date("2026-06-04T16:00:00Z"), pools(), { needBase: true });
     expect(order.ordered[0]!.address).toBe(BONDING);
-    expect(order.why.get(BONDING)).toBe("bonding curve, before its graduation at 2026-06-04T16:26:13.000Z");
+    expect(order.why.get(BONDING)).toEqual({ code: "bonding_curve", graduatedAt: "2026-06-04T16:26:13.000Z" });
     // The migrated pool did not exist yet.
-    expect(order.rejected).toEqual(expect.arrayContaining([{ pool: MIGRATED, reason: "created after the event (2026-06-04T16:26:12.000Z)" }]));
+    expect(order.rejected).toEqual(expect.arrayContaining([{ pool: MIGRATED, reason: { code: "created_after_event", createdAt: "2026-06-04T16:26:12.000Z" } }]));
   });
 
   it("after graduation: the migrated pool; the bonding curve is rejected", () => {
     const order = orderPools(MINT, new Date("2026-06-04T17:00:00Z"), pools(), { needBase: true });
     expect(order.ordered[0]!.address).toBe(MIGRATED);
-    expect(order.why.get(MIGRATED)).toContain("migrated pool of the bonding curve");
+    expect(order.why.get(MIGRATED)).toEqual({ code: "migrated_pool", bondingCurve: BONDING, graduatedAt: "2026-06-04T16:26:13.000Z" });
     expect(order.ordered.map((p) => p.address)).not.toContain(BONDING);
-    expect(order.rejected).toEqual(expect.arrayContaining([{ pool: BONDING, reason: "bonding curve graduated at 2026-06-04T16:26:13.000Z, before the event" }]));
+    expect(order.rejected).toEqual(expect.arrayContaining([{ pool: BONDING, reason: { code: "graduated_before_event", graduatedAt: "2026-06-04T16:26:13.000Z" } }]));
   });
 
   it("at the graduation instant the migrated pool wins (completed_at is inclusive)", () => {
@@ -52,15 +52,15 @@ describe("pool choice (AC3)", () => {
     const plain = pools().map((p) => ({ ...p, launchpad: null }));
     const order = orderPools(MINT, new Date("2026-12-01T00:00:00Z"), plain, { needBase: true });
     expect(order.ordered[0]!.address).toBe(MIGRATED); // reserve 7,624 is the highest
-    expect(order.rejected.find((r) => r.pool === "9r3AzZ7ZnqKWHmUFzPUZtx8gQVvgjWUhLrTcwkjN5gpC")!.reason).toContain("not this pool's base token");
+    expect(order.rejected.find((r) => r.pool === "9r3AzZ7ZnqKWHmUFzPUZtx8gQVvgjWUhLrTcwkjN5gpC")!.reason).toEqual({ code: "not_base_token" });
     const trades = orderPools(MINT, new Date("2026-12-01T00:00:00Z"), plain, { needBase: false });
     expect(trades.ordered.map((p) => p.address)).toContain("9r3AzZ7ZnqKWHmUFzPUZtx8gQVvgjWUhLrTcwkjN5gpC");
   });
 
   it("choosePool takes the first pool with evidence and lists the skipped ones in the receipt", () => {
     const order = orderPools(MINT, new Date("2026-12-01T00:00:00Z"), pools(), { needBase: true });
-    const chosen = choosePool(order, (p) => (p.address === MIGRATED ? null : "hit"), "no candle contains the block time")!;
+    const chosen = choosePool(order, (p) => (p.address === MIGRATED ? null : "hit"), { code: "no_candle_at_time" })!;
     expect(chosen.pool.address).not.toBe(MIGRATED);
-    expect(chosen.receipt.rejected).toEqual(expect.arrayContaining([{ pool: MIGRATED, reason: "no candle contains the block time" }]));
+    expect(chosen.receipt.rejected).toEqual(expect.arrayContaining([{ pool: MIGRATED, reason: { code: "no_candle_at_time" } }]));
   });
 });

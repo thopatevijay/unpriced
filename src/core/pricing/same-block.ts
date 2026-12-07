@@ -13,7 +13,7 @@ import { orderPools } from "./pool-choice";
 import { add, div, isPositive, mul, parseDecimal, rational, toDecimal, type Rational } from "./rational";
 import { SOL_MINT } from "./reference-assets";
 import { legFacts, type SourcedUsd } from "./sources";
-import type { LegPrice, PoolChoiceReceipt, PricingEvidence, SameBlockReceipt } from "./types";
+import type { LegPrice, PoolChoiceReason, PoolChoiceReceipt, PoolRejectReason, PricingEvidence, SameBlockReceipt } from "./types";
 
 /** First instant CoinGecko serves pool trades for (2026-05-01T00:00:00Z). */
 export const POOL_TRADES_FLOOR_MS = 1_777_593_600_000;
@@ -69,7 +69,7 @@ function nearest(fills: readonly Fill[], at: number): Fill[] {
 }
 
 /** Pools to search, in pool-choice order, then any other pool with trades of the token (by address). */
-function poolOrder(event: WalletEvent, mint: string, fills: readonly Fill[], evidence: PricingEvidence): { pools: string[]; why: Map<string, string>; rejected: PoolChoiceReceipt["rejected"] } {
+function poolOrder(event: WalletEvent, mint: string, fills: readonly Fill[], evidence: PricingEvidence): { pools: string[]; why: Map<string, PoolChoiceReason>; rejected: PoolChoiceReceipt["rejected"] } {
   const order = orderPools(mint, event.blockTime, evidence.pools?.[mint] ?? [], { needBase: false });
   const pools = order.ordered.map((p) => p.address);
   const why = new Map(order.why);
@@ -77,7 +77,7 @@ function poolOrder(event: WalletEvent, mint: string, fills: readonly Fill[], evi
   for (const pool of [...new Set(fills.map((f) => f.trade.pool))].sort()) {
     if (pools.includes(pool) || blocked.has(pool)) continue;
     pools.push(pool);
-    why.set(pool, "a pool with trades of the token in the window (not in the pool list)");
+    why.set(pool, { code: "traded_in_window" });
   }
   return { pools, why, rejected: order.rejected };
 }
@@ -111,19 +111,19 @@ export function sameBlockForLeg(event: WalletEvent, leg: Leg, evidence: PricingE
   const fills = (evidence.poolTrades ?? []).map((t) => fillOf(t, leg.mint)).filter((f): f is Fill => f !== null);
   if (fills.length === 0) return null;
   const { pools, why, rejected } = poolOrder(event, leg.mint, fills, evidence);
-  const choice = (pool: string, skipped: string[], reason: string): PoolChoiceReceipt => ({
-    chosen: pool, reason: why.get(pool) ?? "", rejected: [...rejected, ...skipped.map((p) => ({ pool: p, reason }))],
+  const choice = (pool: string, skipped: string[], reason: PoolRejectReason): PoolChoiceReceipt => ({
+    chosen: pool, reason: why.get(pool) ?? { code: "traded_in_window" }, rejected: [...rejected, ...skipped.map((p) => ({ pool: p, reason }))],
   });
   const skipped: string[] = [];
   for (const pool of pools) {
     const hit = fills.filter((f) => f.trade.pool === pool && f.trade.block === event.slot);
-    if (hit.length > 0) return priceFromFills(event, leg, hit, pool, "same_slot", choice(pool, skipped, "no trade of the token in the event's slot"));
+    if (hit.length > 0) return priceFromFills(event, leg, hit, pool, "same_slot", choice(pool, skipped, { code: "no_trade_in_slot" }));
     skipped.push(pool);
   }
   const skippedNear: string[] = [];
   for (const pool of pools) {
     const hit = nearest(fills.filter((f) => f.trade.pool === pool), event.blockTime.getTime());
-    if (hit.length > 0) return priceFromFills(event, leg, hit, pool, "nearest_60s", choice(pool, skippedNear, "no trade of the token within 60 s"));
+    if (hit.length > 0) return priceFromFills(event, leg, hit, pool, "nearest_60s", choice(pool, skippedNear, { code: "no_trade_within_60s" }));
     skippedNear.push(pool);
   }
   return null;

@@ -49,6 +49,9 @@
   --color-tier-candle: var(--tier-candle-fg);
   --color-tier-candle-bg: var(--tier-candle-bg);
   --color-tier-candle-line: var(--tier-candle-line);
+  --color-tier-stable-reference: var(--tier-stable-reference-fg);
+  --color-tier-stable-reference-bg: var(--tier-stable-reference-bg);
+  --color-tier-stable-reference-line: var(--tier-stable-reference-line);
   --color-tier-inactive-source: var(--tier-inactive-source-fg);
   --color-tier-inactive-source-bg: var(--tier-inactive-source-bg);
   --color-tier-inactive-source-line: var(--tier-inactive-source-line);

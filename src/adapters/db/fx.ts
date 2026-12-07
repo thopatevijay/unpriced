@@ -40,6 +40,8 @@ export interface FiatValueQuery {
   /** Restrict to events with `from ≤ block_time ≤ to` (a page of the events API). */
   from?: Date;
   to?: Date;
+  /** Restrict to these legs (a value-sorted page of the events API, M2-07). */
+  legIds?: readonly number[];
 }
 
 interface FiatRow {
@@ -60,7 +62,8 @@ const maxAge = sql.raw(`interval '${FX_MAX_AGE_MS / 1000} seconds'`);
 export async function getFiatValues(db: AnyDb, scanId: string, fiat: Fiat, q: FiatValueQuery = {}): Promise<LegFiatValue[]> {
   const fromFilter = q.from ? sql`AND e.block_time >= ${q.from.toISOString()}::timestamptz` : sql``;
   const toFilter = q.to ? sql`AND e.block_time <= ${q.to.toISOString()}::timestamptz` : sql``;
-  const eventFilter = sql`${fromFilter} ${toFilter}`;
+  const legFilter = q.legIds ? sql`AND l.id = ANY(${`{${q.legIds.join(",")}}`}::bigint[])` : sql``;
+  const eventFilter = sql`${fromFilter} ${toFilter} ${legFilter}`;
   const result = await db.execute(sql`
     SELECT l.id AS leg_id, e.signature, e.ix_index, l.n, e.block_time, pa.tier, pa.usd_unit_price,
            fx.hour AS fx_hour, fx.usd_to_fiat
@@ -115,6 +118,6 @@ export async function fxGapRange(db: AnyDb, scanId: string, fiat: Fiat): Promise
 }
 
 /** Rows of a raw `execute`: node-postgres and neon-http both return `{ rows }`. */
-function rowsOf<T>(result: unknown): T[] {
+export function rowsOf<T>(result: unknown): T[] {
   return (result as { rows: T[] }).rows;
 }

@@ -27,12 +27,16 @@ export interface ScanReplay {
 const canonical = (path: string, query: Iterable<[string, string]>): string =>
   `${path}?${[...query].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${k}=${v}`).join("&")}`;
 
-function load(dir: string): Map<string, { status: number; body: string }> {
-  const manifest = JSON.parse(readFileSync(join(ROOT, dir, "manifest.json"), "utf8")) as Entry[];
-  return new Map(manifest.map((e) => [canonical(e.path, Object.entries(e.params).map(([k, v]) => [k, String(v)])), { status: e.status, body: readFileSync(join(ROOT, dir, e.file), "utf8") }]));
+function load(dirs: string | readonly string[]): Map<string, { status: number; body: string }> {
+  return new Map(
+    (typeof dirs === "string" ? [dirs] : dirs).flatMap((dir) => {
+      const manifest = JSON.parse(readFileSync(join(ROOT, dir, "manifest.json"), "utf8")) as Entry[];
+      return manifest.map((e) => [canonical(e.path, Object.entries(e.params).map(([k, v]) => [k, String(v)])), { status: e.status, body: readFileSync(join(ROOT, dir, e.file), "utf8") }] as const);
+    }),
+  );
 }
 
-function responder(dir: string, inject: (n: number) => number | undefined) {
+function responder(dir: string | readonly string[], inject: (n: number) => number | undefined) {
   const recorded = load(dir);
   const calls: string[] = [];
   const misses: string[] = [];
@@ -59,8 +63,11 @@ export function scanReplayFetch(dir: string, inject: (n: number) => number | und
   return { fetch: doFetch, calls: r.calls, misses: r.misses };
 }
 
-/** A local server answering like `scanReplayFetch` (`COINGECKO_BASE_URL=<url>`), for code that builds its own client. */
-export async function startScanReplayServer(dir: string): Promise<Omit<ScanReplay, "fetch"> & { url: string; close: () => Promise<void> }> {
+/**
+ * A local server answering like `scanReplayFetch` (`COINGECKO_BASE_URL=<url>`), for code that builds its own client.
+ * Several recording folders can be served together (e.g. a price scan and its FX load, M2-07).
+ */
+export async function startScanReplayServer(dir: string | readonly string[]): Promise<Omit<ScanReplay, "fetch"> & { url: string; close: () => Promise<void> }> {
   const r = responder(dir, () => undefined);
   const server: Server = createServer((req, res) => {
     const { status, body } = r.respond(new URL(req.url ?? "/", "http://127.0.0.1"));

@@ -65,8 +65,8 @@ function checkStructure(s: Sample, events: readonly WalletEvent[]): void {
 }
 
 describe("netting invariant over every recorded transaction (AC3)", () => {
-  it(`covers the 5 M0-03 wallets and every case (${SAMPLES.length} transactions)`, () => {
-    expect(new Set(SAMPLES.map((s) => s.set.split(":")[0])).size).toBe(6);
+  it(`covers the 5 M0-03 wallets, the M2-07 SOL/USDC-only wallet and every case (${SAMPLES.length} transactions)`, () => {
+    expect(new Set(SAMPLES.map((s) => s.set.split(":")[0])).size).toBe(7);
     expect(SAMPLES.filter((s) => s.set.startsWith("case:")).length).toBeGreaterThanOrEqual(15);
   });
 

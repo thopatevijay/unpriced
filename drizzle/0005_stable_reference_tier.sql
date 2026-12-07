@@ -1,0 +1,1 @@
+ALTER TYPE "public"."price_tier" ADD VALUE 'stable_reference' BEFORE 'same_block';

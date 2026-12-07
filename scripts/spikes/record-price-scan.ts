@@ -7,9 +7,9 @@
  * in a header). A local Postgres only (a fresh database `unpriced_record_m206`).
  *
  *   DATABASE_URL=postgres://postgres:postgres@localhost:5532/unpriced \
- *     pnpm tsx --env-file=.env scripts/spikes/record-price-scan.ts <wallet-label> <fixture-dir>
+ *     pnpm tsx --env-file=.env scripts/spikes/record-price-scan.ts <wallet-label> <fixture-dir> [--fill]
  */
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -45,29 +45,51 @@ await migrate(drizzle({ client: pool, schema }), { migrationsFolder: "drizzle" }
 const out = join("tests/fixtures/coingecko", dir);
 mkdirSync(out, { recursive: true });
 type Params = Record<string, string | number | boolean>;
-const manifest: { file: string; path: string; params: Params; recordedAt: string; status: number; credits: null; note: string }[] = [];
+type Entry = { file: string; path: string; params: Params; recordedAt: string; status: number; credits: null; note: string };
+const manifest: Entry[] = [];
 let n = 0;
+// `--fill` (M2-07): replay the requests already recorded in <fixture-dir> and fetch live only the ones the price step
+// now plans that have no recording. The manifest keeps the entries the step used, in order; unused files are removed.
+const FILL = process.argv.includes("--fill");
+const canonical = (path: string, params: Iterable<[string, string]>): string =>
+  `${path}?${[...params].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => `${k}=${v}`).join("&")}`;
+const recorded = new Map<string, Entry>();
+if (FILL) {
+  for (const e of JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")) as Entry[]) {
+    recorded.set(canonical(e.path, Object.entries(e.params).map(([k, v]) => [k, String(v)])), e);
+    n = Math.max(n, Number(/-(\d+)\.json$/.exec(e.file)?.[1] ?? 0));
+  }
+}
+let live = 0;
 const kindOf = (path: string): string =>
   path.includes("/wallets/") ? "wallet-trades"
   : path.endsWith("/trades/range") ? "pool-trades"
   : path.includes("/ohlcv/") ? "ohlcv"
   : path.endsWith("/pools") ? "token-pools"
   : path.includes("/token_price/") ? "token-price"
+  : path.includes("/market_chart/") ? "coin-chart"
   : "other";
 // The manifest keeps numbers and booleans typed, like the other CoinGecko manifests.
 const typed = (q: URLSearchParams): Params =>
   Object.fromEntries([...q].map(([k, v]) => [k, ["limit", "per_page", "before_timestamp"].includes(k) ? Number(v) : v === "true" || v === "false" ? v === "true" : v]));
 const recordingFetch = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
   const reqUrl = new URL(input instanceof Request ? input.url : String(input));
+  const path = reqUrl.pathname.replace(/^\/api\/v3/, "");
+  const hit = recorded.get(canonical(path, reqUrl.searchParams.entries()));
+  if (hit) {
+    if (!manifest.includes(hit)) manifest.push(hit);
+    return new Response(readFileSync(join(out, hit.file), "utf8"), { status: hit.status, headers: { "content-type": "application/json" } });
+  }
   const started = Date.now();
   const res = await fetch(input, init);
   const body = await res.text();
-  const path = reqUrl.pathname.replace(/^\/api\/v3/, "");
-  appendFileSync(SPEND_LOG, `${JSON.stringify({ at: new Date().toISOString(), label: `price step replay recording (M2-06) ${path.split("/").slice(0, 6).join("/")}`, status: res.status, ms: Date.now() - started })}\n`);
+  const tag = FILL ? "M2-07b price-scan fill" : "price step replay recording (M2-06)";
+  appendFileSync(SPEND_LOG, `${JSON.stringify({ at: new Date().toISOString(), label: `${tag} ${path.split("/").slice(0, 6).join("/")}`, status: res.status, ms: Date.now() - started })}\n`);
   n += 1;
+  live += 1;
   const file = `${kindOf(path)}-${String(n).padStart(3, "0")}.json`;
   writeFileSync(join(out, file), body);
-  manifest.push({ file, path, params: typed(reqUrl.searchParams), recordedAt: new Date().toISOString(), status: res.status, credits: null, note: "M2-06 price step replay recording" });
+  manifest.push({ file, path, params: typed(reqUrl.searchParams), recordedAt: new Date().toISOString(), status: res.status, credits: null, note: FILL ? "M2-07 fill: a request the price step now plans" : "M2-06 price step replay recording" });
   return new Response(body, { status: res.status, headers: res.headers });
 }) as typeof fetch;
 
@@ -85,8 +107,10 @@ for (let chunk = 1; chunk <= 10; chunk++) {
   if (r.done) break;
 }
 writeFileSync(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 1)}\n`);
+const unused = [...recorded.values()].filter((e) => !manifest.includes(e));
+for (const e of unused) rmSync(join(out, e.file));
 const { rows } = await pool.query<{ cg_calls: number; legs_priced: number; pricing_coverage: unknown }>("SELECT cg_calls, legs_priced, pricing_coverage FROM scans WHERE id = $1", [scanId]);
-console.log(JSON.stringify({ wallet: label, ms: Date.now() - started, httpCalls: n, ...rows[0] }, null, 1));
+console.log(JSON.stringify({ wallet: label, ms: Date.now() - started, liveCalls: live, removed: unused.map((e) => e.file), ...rows[0] }, null, 1));
 await pool.end();
 await admin.end();
 process.exit(0);

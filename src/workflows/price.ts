@@ -30,7 +30,7 @@ import { isMarketError, type MarketData } from "@/core/market/port";
 import type { CachedTradePrice } from "@/core/market/types";
 import { countAssignments, coverageFacts, pricingCoverage } from "@/core/pricing/coverage";
 import { assignPrice } from "@/core/pricing/engine";
-import { evidenceIndex, toDone, trimCandles, type EvidenceIndex, type MarketPayload, type MarketResult } from "@/core/pricing/market-results";
+import { evidenceIndex, toDone, trimCandles, trimCoinPoints, type EvidenceIndex, type MarketPayload, type MarketResult } from "@/core/pricing/market-results";
 import { eventKey, planRequests, RUNG_SECONDS, type MarketRequest, type Plan } from "@/core/pricing/plan-requests";
 import type { HistoryGap } from "@/core/pricing/types";
 import type { PricingCoverage } from "@/core/scans/types";
@@ -225,6 +225,11 @@ async function fetchPayload(market: MarketData, r: MarketRequest, ctx: ScanConte
       return { kind: "pool_trades", trades: (await market.poolTradesRange(r.pool, at(r.from), at(r.to))).trades };
     case "token_prices":
       return { kind: "token_prices", prices: await market.tokenPrices(r.mints) };
+    case "coin_chart": {
+      const chart = await market.marketChartRange(r.coinId, "usd", at(r.from), at(r.to), "hourly");
+      const points = chart.prices.map((p) => ({ mint: r.mint, coinId: r.coinId, ts: p.ts, usd: p.value, receiptId: chart.receiptId }));
+      return { kind: "coin_chart", points: trimCoinPoints(points, ctx.timesMs) };
+    }
   }
 }
 

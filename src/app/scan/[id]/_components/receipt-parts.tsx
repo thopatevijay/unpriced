@@ -1,0 +1,39 @@
+// Building blocks of the receipt (receipt-drawer.md): item rows as a <dl> (label left, value right; long values
+// wrap), titled sections, and external links that say they open a new tab.
+import type { ReactNode } from "react";
+import { Icon } from "@/app/_components/Icon";
+import { t } from "@/app/lib/messages";
+
+export function Rows({ children }: { children: ReactNode }) {
+  return <dl className="grid grid-cols-[minmax(7rem,auto)_1fr] gap-x-4 gap-y-1 text-sm">{children}</dl>;
+}
+
+export function Row({ label, children, left = false }: { label: string; children: ReactNode; left?: boolean }) {
+  return (
+    <>
+      <dt className="text-ink-muted">{label}</dt>
+      <dd className={`min-w-0 [overflow-wrap:anywhere] ${left ? "text-left" : "text-right"}`}>{children}</dd>
+    </>
+  );
+}
+
+export function Section({ id, heading, children }: { id: string; heading: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="grid gap-2">
+      <h3 id={id} className="text-base font-semibold">
+        {heading}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-target items-center gap-2 md:min-h-target-dense">
+      {children}
+      <Icon name="external" />
+      <span className="sr-only">{t("common.newTab")}</span>
+    </a>
+  );
+}

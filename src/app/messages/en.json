@@ -213,6 +213,343 @@
       },
       "showDetails": "Show details",
       "hideDetails": "Hide details"
+    },
+    "pricing": {
+      "heading": "Price coverage",
+      "summary": "{priced} of {total} token movements have a price.",
+      "needsReview": "{count, plural, one {# token movement needs} other {# token movements need}} review:",
+      "empty": "No token movements to price in this wallet.",
+      "pending": "Price coverage appears when pricing has finished.",
+      "facts": "Where CoinGecko has no record",
+      "chip": "{label}: {count, plural, one {# token movement} other {# token movements}}"
+    }
+  },
+  "tier": {
+    "own_fill": {
+      "label": "Your trade",
+      "explain": "Priced from your own swap: the exact amounts you traded, times the USD price CoinGecko recorded for that same trade.",
+      "explainPricedFirst": "Priced from your own swap: the USD price CoinGecko recorded for this token in that same trade."
+    },
+    "own_fill_candle_ref": {
+      "label": "Your trade, pool price",
+      "explain": "Priced from your own swap's exact amounts, times the SOL/USDC pool price at that second or minute. CoinGecko had no record of the trade itself."
+    },
+    "implied_fill": {
+      "label": "Your swap ratio",
+      "explain": "One side of your swap was priced first from CoinGecko data, then your exact swap ratio priced the other side."
+    },
+    "stable_reference": {
+      "label": "Stablecoin price",
+      "explain": "USDC and USDT are priced from CoinGecko's own price for the coin, at the last hourly price at or before this transaction."
+    },
+    "same_block": {
+      "label": "Same-block trades",
+      "explain": "Priced from other trades in the same pool, in the same block or within one minute. CoinGecko holds these trades from 1 May 2026 onward.",
+      "explainPricedFirst": "Priced from other trades in the same pool, in the same block as your swap or within one minute of it."
+    },
+    "candle": {
+      "label": "Pool price",
+      "explain": "Priced from the pool's price at the time of the event. Used for airdrops, transfers in and other events with no swap of your own.",
+      "explainPricedFirst": "Priced from the pool's price at the time of your swap."
+    },
+    "inactive_source": {
+      "label": "Last market price",
+      "explain": "The token had stopped trading before this event. This is its last market price, {days, plural, one {# day} other {# days}} before.",
+      "explainNoDays": "The token had stopped trading before this event. This is its last market price.",
+      "explainNoMarket": "The token's markets had ended before this transfer out ({rule}), so it is valued at $0. Its last market price is kept in this receipt as evidence.",
+      "rule": {
+        "reserve_below_100": "less than $100 was left across all its pools",
+        "no_trade_30d": "no trade for 30 days or more"
+      }
+    },
+    "needs_review": {
+      "label": "Needs review",
+      "explain": "No reliable price was found, and none was guessed. The reason says why."
+    }
+  },
+  "reviewReason": {
+    "multi_asset": {
+      "label": "Several tokens at once",
+      "explain": "This transaction moved several tokens together, so an exact price for each one can't be read from it."
+    },
+    "scaled_token": {
+      "label": "Amount that changes over time",
+      "explain": "This token's displayed amount is scaled by its issuer over time, and the scale in force at this moment couldn't be confirmed."
+    },
+    "budget": {
+      "label": "Scan limit reached",
+      "explain": "The scan used its full allowance of market-data requests before it reached this event. Scan again later to price it."
+    },
+    "no_market": {
+      "label": "No market found",
+      "explain": "No CoinGecko trade, pool price or token price for this token at this time was found in the data this scan fetched.",
+      "explainSol": "CoinGecko returned no SOL/USDC pool price for this time (by the second, minute or hour), so this SOL amount has no price here.",
+      "explainSolHour": "CoinGecko returned no hourly SOL/USDC pool price for this hour (only the hourly price is asked for SOL that is not part of a swap), so this SOL amount has no price here."
+    },
+    "history_gap": {
+      "label": "Missing history",
+      "explain": "Part of this wallet's history couldn't be read, so this event's amounts can't be confirmed."
+    },
+    "spam_excluded": {
+      "label": "Spam: not priced",
+      "explain": "A token sent to this wallet without being asked for, marked as spam. It is kept in the list but not priced."
+    },
+    "other": {
+      "label": "Needs review",
+      "explain": "No reliable price for this event. Reason code: {code}."
+    }
+  },
+  "fx": {
+    "label": "FX: hourly, CoinGecko",
+    "explain": "Prices are stored in US dollars. Other currencies use CoinGecko's hourly exchange rate for the hour of each event.",
+    "loading": "Loading {fiat} rates…"
+  },
+  "fixList": {
+    "title": "Prices for your wallet",
+    "caption": "Events that need a price",
+    "wallet": "Wallet",
+    "beforeAfter": {
+      "sentence": "Before: {before, plural, one {# event} other {# events}} moved a token other than SOL, USDC or USDT. After Unpriced: {after} of them still {after, plural, one {needs} other {need}} review.",
+      "how": "How this is counted",
+      "howBody": "\"Before\" counts the events in this scan that moved at least one token other than SOL, USDC or USDT, the tokens a price list of major coins covers. \"After\" counts those of them whose main token movement is still marked Needs review; they are listed under the Needs review filter. Spam is not counted in either.",
+      "heading": "Before and after"
+    },
+    "filter": {
+      "label": "Show evidence",
+      "all": "All",
+      "count": "{count, plural, one {# event shown} other {# events shown}}",
+      "button": "{label}, {count}"
+    },
+    "col": {
+      "token": "Token",
+      "what": "What happened",
+      "value": "Value ({fiat})",
+      "evidence": "Evidence",
+      "receipt": "Receipt"
+    },
+    "row": {
+      "sold": "Sold {amount} tokens for {received} {symbol}",
+      "bought": "Bought {amount} tokens for {paid} {symbol}",
+      "swapped": "Swapped {amount} {symbol} for {received} {symbolReceived}",
+      "received": "Received {amount} {symbol}",
+      "sent": "Sent {amount} {symbol}",
+      "kindAmount": "{kind}: {amount} {symbol}",
+      "tokens": "tokens",
+      "noPrice": "no price",
+      "receipt": "Receipt",
+      "details": "Details",
+      "receiptFor": "Receipt for: {what}",
+      "detailsFor": "Details for: {what}",
+      "tokenAddress": "Token address {address}",
+      "inUsd": "No rate for this hour: shown in US dollars"
+    },
+    "group": "{label}, {count, plural, one {# event} other {# events}}",
+    "more": "Show 50 more",
+    "loadingMore": "Loading 50 more…",
+    "spam": {
+      "collapsed": "{count, plural, one {# spam token hidden} other {# spam tokens hidden}}.",
+      "show": "Show",
+      "hide": "Hide",
+      "label": "Spam: not priced",
+      "caption": "Spam events, not priced"
+    },
+    "empty": {
+      "allPriced": "Nothing to fix. Every event in this wallet already has a reliable price.",
+      "noEvents": "No token movements to price in this wallet.",
+      "filter": "No events with this evidence.",
+      "filterActive": "Filter on: {filter}",
+      "clearFilter": "Clear filter"
+    },
+    "loading": {
+      "rows": "Loading…",
+      "currency": "Updating values to {fiat}…",
+      "notAvailable": "Not available until the prices load."
+    },
+    "error": {
+      "load": "Couldn't load the prices.",
+      "retry": "Try again",
+      "fxMissing": "No {fiat} rate for {count, plural, one {# event} other {# events}}; shown in USD."
+    },
+    "currency": {
+      "label": "Currency"
+    },
+    "next": {
+      "heading": "Next steps",
+      "export": "Export for your tax tool",
+      "deadTokens": "Tokens that stopped trading",
+      "unavailable": "not available yet"
+    },
+    "captionAll": "All events",
+    "sort": {
+      "label": "Sorted by event value, largest first: the most money that moved in the event, which for a swap can be the other side. Each row shows the value of the movement it describes."
+    },
+    "showing": "Showing {shown} of {total, plural, one {# event} other {# events}}"
+  },
+  "receipt": {
+    "title": "Receipt",
+    "close": "Close receipt",
+    "section": {
+      "yourTransaction": {
+        "heading": "Your transaction"
+      },
+      "reference": {
+        "heading": "Reference price at that second",
+        "headingMinute": "Reference price at that minute",
+        "headingPrice": "Price used",
+        "headingHour": "Pool price for that hour",
+        "headingDay": "Pool price for that day",
+        "headingCoin": "CoinGecko coin price for that hour"
+      },
+      "why": {
+        "heading": "Why this evidence"
+      },
+      "source": {
+        "heading": "Matched CoinGecko trade",
+        "headingCandle": "CoinGecko pool price",
+        "headingPoolTrades": "CoinGecko pool trades",
+        "headingTokenPrice": "CoinGecko token price",
+        "headingNone": "CoinGecko record",
+        "headingCoinPrice": "CoinGecko coin price"
+      },
+      "links": {
+        "heading": "Check it yourself"
+      }
+    },
+    "headline": {
+      "sell": "{amount} tokens for {received} {symbol}",
+      "buy": "{paid} {symbol} for {amount} tokens",
+      "swap": "{amount} {symbol} for {received} {symbolReceived}",
+      "receive": "Received {amount} {symbol}",
+      "send": "Sent {amount} {symbol}"
+    },
+    "row": {
+      "sold": "Sold",
+      "received": "Received",
+      "sent": "Sent",
+      "paid": "Paid",
+      "amount": "{amount} {symbol}",
+      "time": "Time",
+      "txId": "Transaction ID",
+      "tokenAddress": "Token address",
+      "pricedToken": "Token priced",
+      "referencePrice": "{symbol} price",
+      "rate": "Your rate",
+      "rateValue": "{rate} {symbol} per {unit}",
+      "unitPrice": "Unit price",
+      "unitPriceValue": "{price} per {unit}",
+      "value": "Value",
+      "usdValue": "{usd} in US dollars",
+      "pricedFirst": "Priced first",
+      "pricedFirstValue": "{symbol} at {price}, from {source}",
+      "ratio": "Exact swap ratio",
+      "tradesUsed": "Trades used",
+      "match": "Matched",
+      "matchSameSlot": "Same block",
+      "matchNearest": "Nearest trades within 1 minute",
+      "window": "Window searched",
+      "lastTrade": "Last trade",
+      "reserve": "Money left in its markets",
+      "request": "Request",
+      "pool": "Pool",
+      "dex": "Exchange",
+      "block": "Block",
+      "tradeId": "CoinGecko trade ID",
+      "tradeTime": "Trade time",
+      "candleTime": "Candle time",
+      "timeframe": "Timeframe",
+      "candleClose": "Pool price (close)",
+      "fetched": "Fetched",
+      "hash": "Response hash",
+      "poolChoice": "Pool chosen because",
+      "reason": "Reason",
+      "bound": "Checked against the pool price",
+      "boundValue": "within {pct}% ({status})",
+      "ratioValue": "{rate} {other} per 1 {first}",
+      "coinPrice": "{symbol} price on CoinGecko",
+      "pointTime": "Price time (hourly)",
+      "otherPools": "Other pools checked ({count})",
+      "pricedFirstAt": "{symbol} at {price}",
+      "pricedFirstHow": "from {source}",
+      "pricedByRatio": "Priced by the ratio",
+      "pricedByRatioThis": "this side, {symbol}, at {price} each",
+      "pricedByRatioOther": "the other side, {symbol}, at {price} each",
+      "usedFor": "Used for"
+    },
+    "timeframe": {
+      "second": "second",
+      "minute": "minute",
+      "hour": "hour",
+      "day": "day"
+    },
+    "copy": {
+      "txId": "Copy transaction ID",
+      "tokenAddress": "Copy token address",
+      "request": "Copy request",
+      "pool": "Copy pool address",
+      "hash": "Copy response hash"
+    },
+    "link": {
+      "geckoTerminal": "Pool on GeckoTerminal",
+      "coinGecko": "Token on CoinGecko",
+      "coinGeckoMissing": "CoinGecko coin page: none in this scan's data",
+      "explorer": "Transaction on Solscan"
+    },
+    "inactive": {
+      "lastPrice": "Last market price, {days, plural, one {# day} other {# days}} before",
+      "noMarket": "No market: the last price was {price}; its markets had ended"
+    },
+    "needsReview": {
+      "noReceipt": "No price was set for this event, so there is no receipt.",
+      "nothingGuessed": "Nothing was guessed."
+    },
+    "note": {
+      "transferFee": "A transfer fee of {fee} tokens was withheld; the price uses the amount you received.",
+      "scaled": "Amounts are shown as stored on chain; this token's issuer scales the displayed amount.",
+      "fxGap": "No {fiat} rate for this hour; the value is shown in US dollars.",
+      "feeLeg": "This is a network fee, tip, deposit or platform fee: not part of the trade price."
+    },
+    "copyLink": "Copy link",
+    "copied": "Link copied",
+    "error": {
+      "load": "Couldn't load this receipt.",
+      "notFound": "This receipt doesn't exist in this scan."
+    },
+    "loading": "Loading…",
+    "source": {
+      "trade": "a CoinGecko trade in this transaction",
+      "cached_trade": "a CoinGecko trade in this transaction",
+      "candle": "the pool price at that time",
+      "pool_trades": "other trades in the same pool",
+      "token_price": "CoinGecko's last token price",
+      "coin_price": "CoinGecko's hourly coin price",
+      "purpose": {
+        "trades": "the matched trade",
+        "pools": "the pool list, to pick which side to price first (most money in its pools)",
+        "ohlcv": "the pool price",
+        "pool_trades": "trades in the same pool",
+        "token_price": "the last token price",
+        "coin_chart": "the coin price"
+      }
+    },
+    "poolChoice": {
+      "canonical_sol_usdc": "the main SOL/USDC pool, used for every SOL price",
+      "bonding_curve": "the token's launch pool (bonding curve), which had not finished its launch",
+      "bonding_curve_before": "the token's launch pool (bonding curve), before its launch finished on {time}",
+      "migrated_pool": "the pool the token moved to when its launch finished on {time}",
+      "most_reserve": "among the pools left, it holds the most money today ({reserve}, per CoinGecko), and it had a price at that time",
+      "most_reserve_none": "it had a price at that time; CoinGecko reports no money left in it today",
+      "traded_in_window": "it had trades of the token around that time, though it is not in CoinGecko's pool list for the token"
+    },
+    "poolRejected": {
+      "created_after_event": "created later, on {time}",
+      "not_base_token": "its prices are for the other token in the pair",
+      "graduated_before_event": "launch pool whose launch had already finished, on {time}",
+      "no_candle_at_time": "no price for that time",
+      "no_trade_in_slot": "no trade of the token in the same block",
+      "no_trade_within_60s": "no trade of the token within 1 minute"
+    },
+    "why": {
+      "pricedFirstThen": "This side of your swap was priced first. Your exact swap ratio then priced the other side, {symbol}."
     }
   }
 }

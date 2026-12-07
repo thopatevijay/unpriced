@@ -8,6 +8,7 @@ export const PRICE_TIERS = [
   "own_fill",
   "own_fill_candle_ref",
   "implied_fill",
+  "stable_reference",
   "same_block",
   "candle",
   "inactive_source",
@@ -99,6 +100,8 @@ export interface PricingEvidence {
   poolCandles?: readonly SourcedCandle[];
   /** `tokenPrices` rows by mint (with `include_inactive_source`): `inactive_source` and the dead rule. */
   tokenPrices?: Readonly<Record<string, TokenPrice>>;
+  /** CoinGecko's hourly coin price points of USDC/USDT (`market_chart/range`): `stable_reference` (ADR 0014). */
+  coinPrices?: readonly CoinPricePoint[];
   /** Slot ranges the ledger marks as incomplete: an unpriced leg inside one is needs_review `history_gap`. */
   historyGaps?: readonly HistoryGap[];
   /** True when the scan's market-call budget ran out: an unpriced leg is needs_review `budget`. */
@@ -111,12 +114,16 @@ export interface PriceReceipt {
   /**
    * `trade`: a CoinGecko trade of this transaction; `cached_trade`: the same from trade_price_cache; `candle`: a
    * pool candle; `pool_trades`: other trades in the pool (same_block); `token_price`: CoinGecko's last price
-   * of a token whose market ended (inactive_source).
+   * of a token whose market ended (inactive_source); `coin_price`: CoinGecko's hourly price of the coin
+   * (stable_reference, ADR 0014).
    */
-  source: "trade" | "cached_trade" | "candle" | "pool_trades" | "token_price";
+  source: "trade" | "cached_trade" | "candle" | "pool_trades" | "token_price" | "coin_price";
   /** Every receipt behind the number; the first is the assignment's `receiptId`. */
   receiptIds: number[];
-  /** `token`/`reference` for own fill, `liquid`/`derived` for implied fill. */
+  /**
+   * `token`/`reference` for own fill; `liquid` for the side of a swap priced first (by its own tier) and `derived`
+   * for the side priced from it through the exact swap ratio (`implied_fill`).
+   */
   role: "token" | "reference" | "liquid" | "derived";
   /** The leg whose sourced USD this price comes from (itself when sourced directly). */
   pricedFrom: number;
@@ -146,6 +153,41 @@ export interface PriceReceipt {
   poolChoice?: PoolChoiceReceipt | null;
   /** `inactive_source`: the market's last trade, how long before the event, and the dead rule when it held. */
   inactive?: InactiveReceipt | null;
+  /** `implied_fill` (the derived leg only, M2-07 owner decision): which leg was priced first, by which tier, and the exact swap ratio. */
+  implied?: ImpliedReceipt | null;
+  /** `stable_reference`: the CoinGecko coin and the hourly point used. */
+  coinPrice?: CoinPriceReceipt | null;
+}
+
+export interface ImpliedReceipt {
+  /** The leg priced first (from its own source) and its mint. */
+  pricedFirstLeg: number;
+  pricedFirstMint: string;
+  /** The tier that priced the first leg (absent on receipts stored before the M2-07 owner decision). */
+  pricedFirstTier?: Exclude<PriceTier, "needs_review" | "implied_fill" | "inactive_source">;
+  /** The other trade leg, whose price follows from the ratio. */
+  otherLeg: number;
+  otherMint: string;
+  /** Exact other-leg whole tokens per priced-first whole token, as `"n/d"`. */
+  ratio: string;
+}
+
+/** One hourly point of CoinGecko's coin price for a reference stablecoin (ADR 0014). */
+export interface CoinPricePoint {
+  mint: string;
+  coinId: string;
+  ts: Date;
+  /** USD, decimal string as CoinGecko gave it. */
+  usd: string;
+  receiptId: number;
+}
+
+export interface CoinPriceReceipt {
+  coinId: string;
+  vsCurrency: "usd";
+  interval: "hourly";
+  /** ISO time of the point used (at or before the block time). */
+  pointAt: string;
 }
 
 export interface SameBlockReceipt {
@@ -158,10 +200,30 @@ export interface SameBlockReceipt {
   tradeIds: string[];
 }
 
+/**
+ * Why a pool was chosen, as a code plus its values (M2-07). The UI maps every code to plain words, and an
+ * unmapped code fails typecheck there. Never engine prose.
+ */
+export type PoolChoiceReason =
+  | { code: "canonical_sol_usdc" }
+  | { code: "bonding_curve"; graduatedAt: string | null }
+  | { code: "migrated_pool"; bondingCurve: string; graduatedAt: string }
+  | { code: "most_reserve"; reserveUsd: string | null }
+  | { code: "traded_in_window" };
+
+/** Why a pool was ruled out or skipped, as a code plus its values. */
+export type PoolRejectReason =
+  | { code: "created_after_event"; createdAt: string }
+  | { code: "not_base_token" }
+  | { code: "graduated_before_event"; graduatedAt: string }
+  | { code: "no_candle_at_time" }
+  | { code: "no_trade_in_slot" }
+  | { code: "no_trade_within_60s" };
+
 export interface PoolChoiceReceipt {
   chosen: string;
-  reason: string;
-  rejected: { pool: string; reason: string }[];
+  reason: PoolChoiceReason;
+  rejected: { pool: string; reason: PoolRejectReason }[];
 }
 
 export interface InactiveReceipt {

@@ -4,7 +4,7 @@ import type { Leg, WalletEvent } from "@/core/ledger/types";
 import type { PoolTrade, SourcedCandle, TokenPool, TokenPrice, WalletTrade } from "@/core/market/types";
 import type { MarketPayload, MarketResult } from "@/core/pricing/market-results";
 import type { MarketRequest } from "@/core/pricing/plan-requests";
-import type { PriceAssignment, PriceReceipt } from "@/core/pricing/types";
+import type { CoinPricePoint, PriceAssignment, PriceReceipt } from "@/core/pricing/types";
 import type { HistoryCoverage, PricePhase, PricingCoverage } from "@/core/scans/types";
 import type { AnyDb } from "./types";
 
@@ -71,6 +71,8 @@ function revive(payload: Obj): MarketPayload {
       return { kind: "ohlcv", candles: list("candles").map((c) => ({ ...c, ts: date(c.ts) })) as unknown as SourcedCandle[], empty: payload.empty === true };
     case "token_prices":
       return { kind: "token_prices", prices: list("prices").map((p) => ({ ...p, lastTradeAt: maybeDate(p.lastTradeAt) })) as unknown as TokenPrice[] };
+    case "coin_chart":
+      return { kind: "coin_chart", points: list("points").map((p) => ({ ...p, ts: date(p.ts) })) as unknown as CoinPricePoint[] };
     default:
       throw new Error(`unknown stored market payload kind: ${String(payload.kind)}`);
   }

@@ -69,10 +69,10 @@ export function candleForLeg(event: WalletEvent, leg: Leg, evidence: PricingEvid
   if (leg.mint === SOL_MINT) {
     const hit = candleAt(evidence.referenceCandles, CANONICAL_SOL_USDC_POOL, event.blockTime);
     if (!hit) return null;
-    return priceFromCandle(event, leg, hit, { chosen: CANONICAL_SOL_USDC_POOL, reason: "canonical SOL/USDC pool for SOL", rejected: [] });
+    return priceFromCandle(event, leg, hit, { chosen: CANONICAL_SOL_USDC_POOL, reason: { code: "canonical_sol_usdc" }, rejected: [] });
   }
   const order = orderPools(leg.mint, event.blockTime, evidence.pools?.[leg.mint] ?? [], { needBase: true });
-  const chosen = choosePool(order, (pool) => candleAt(evidence.poolCandles, pool.address, event.blockTime), "no candle contains the block time");
+  const chosen = choosePool(order, (pool) => candleAt(evidence.poolCandles, pool.address, event.blockTime), { code: "no_candle_at_time" });
   return chosen ? priceFromCandle(event, leg, chosen.found, chosen.receipt) : null;
 }
 

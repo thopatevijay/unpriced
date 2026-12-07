@@ -46,7 +46,7 @@ describe("candle (AC2)", () => {
     expect(p.assignment.usdUnitPrice).toBe(c.close);
     // Pools where Xsc9qv is the quote token are rejected: their candles price the other token.
     expect(p.receipt!.poolChoice!.rejected).toEqual(expect.arrayContaining([
-      { pool: "B4VFURUHHzyt8YzBGBV9jiarBvjh1EbMAbRNBnNqaxUD", reason: expect.stringContaining("not this pool's base token") },
+      { pool: "B4VFURUHHzyt8YzBGBV9jiarBvjh1EbMAbRNBnNqaxUD", reason: { code: "not_base_token" } },
     ]));
   });
 

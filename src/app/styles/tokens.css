@@ -55,6 +55,9 @@
  * @contrast --tier-candle-fg on --tier-candle-bg min 4.5
  * @contrast --tier-candle-fg on --surface min 4.5
  * @contrast --tier-candle-fg on --page min 4.5
+ * @contrast --tier-stable-reference-fg on --tier-stable-reference-bg min 4.5
+ * @contrast --tier-stable-reference-fg on --surface min 4.5
+ * @contrast --tier-stable-reference-fg on --page min 4.5
  * @contrast --tier-inactive-source-fg on --tier-inactive-source-bg min 4.5
  * @contrast --tier-inactive-source-fg on --surface min 4.5
  * @contrast --tier-inactive-source-fg on --page min 4.5
@@ -117,6 +120,9 @@
   --tier-candle-fg: #8a2f6b;
   --tier-candle-bg: #f6e5ef;
   --tier-candle-line: #d9a6c6;
+  --tier-stable-reference-fg: #8a2f6b;
+  --tier-stable-reference-bg: #f6e5ef;
+  --tier-stable-reference-line: #d9a6c6;
   --tier-inactive-source-fg: #5c5446;
   --tier-inactive-source-bg: #ece8e0;
   --tier-inactive-source-line: #c2b9a8;
@@ -243,6 +249,9 @@
   --tier-candle-fg: #f5b8dc;
   --tier-candle-bg: #3f1c33;
   --tier-candle-line: #7a3d63;
+  --tier-stable-reference-fg: #f5b8dc;
+  --tier-stable-reference-bg: #3f1c33;
+  --tier-stable-reference-line: #7a3d63;
   --tier-inactive-source-fg: #cec5b5;
   --tier-inactive-source-bg: #36322b;
   --tier-inactive-source-line: #6b6355;

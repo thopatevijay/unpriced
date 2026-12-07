@@ -1,10 +1,10 @@
 "use client";
 // The scan page (docs/design/screens/scan-progress.md): polls GET /api/scans/:id per ADR 0010 and lists
-// the raw events. Layout: one column at 375; panel above the table at md; at lg a sticky 4/12 panel beside
+// the raw events while the scan runs; once it is terminal, the fix list replaces it (M2-07, FixPage). Layout: one column at 375; panel above the table at md; at lg a sticky 4/12 panel beside
 // the 8/12 event list.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Address } from "@/app/_components/Address";
 import { Banner } from "@/app/_components/Banner";
 import { t } from "@/app/lib/messages";
@@ -12,6 +12,7 @@ import { useHidden, useOnline } from "@/app/lib/use-browser";
 import type { ScanStatusResponse } from "@/core/scans/api-schemas";
 import { CoverageBanner } from "./CoverageBanner";
 import { EventsSection } from "./EventsSection";
+import { FixPage } from "./FixPage";
 import { ProgressPanel, ProgressPanelLoading, StateLine, type PanelStatus } from "./ProgressPanel";
 import { ScanFailed } from "./ScanFailed";
 import { useScanStatus } from "./use-scan";
@@ -51,6 +52,7 @@ function Scan({ id }: { id: string }) {
   const scan = query.data;
   const empty = scan ? isEmptyWallet(scan) : false;
   const terminal = scan?.status === "complete" || scan?.status === "failed";
+  if (scan && terminal && !empty) return <FixPage id={id} scan={scan} />;
   const status = scan
     ? statusLine(scan, { hidden, online, unreachable: query.isError, nextPollMs, updatedAt: query.dataUpdatedAt || query.errorUpdatedAt, now })
     : null;
@@ -100,7 +102,9 @@ export function ScanView({ id }: { id: string }) {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 0 } } }));
   return (
     <QueryClientProvider client={client}>
-      <Scan id={id} />
+      <Suspense>
+        <Scan id={id} />
+      </Suspense>
     </QueryClientProvider>
   );
 }

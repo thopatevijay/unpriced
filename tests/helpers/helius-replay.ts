@@ -49,6 +49,8 @@ export const WALLET_SCRIPTS: Record<string, { address: string; script: ReplayScr
       ["pre-dec-2022", ["full-p1.json", "pre2022-full-p1.json"]],
       ["token2022-holder", ["full-p1.json"]],
       ["large-wallet", ["full-p1.json"]],
+      // M2-07: a real public wallet whose history moves only SOL and USDC (the "Nothing to fix" state).
+      ["stable-only", ["full-p1.json"]],
     ] as const
   ).map(([label, full]) => {
     const manifest = JSON.parse(readFileSync(join(ROOT, label, "manifest.json"), "utf8")) as { address: string };

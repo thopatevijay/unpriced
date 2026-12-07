@@ -23,3 +23,33 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Receipt drawer (receipt-drawer.md): the perforated top edge, and the slide in by --motion-drawer-shift over
+   --motion-base (from the right at md and up, from below at 375); reduced motion sets both to 0. */
+@layer components {
+  .receipt-perf {
+    height: 8px;
+    background: var(--surface);
+    mask: radial-gradient(circle at 6px 0, transparent 3.5px, #000 4px) 0 0 / 12px 8px repeat-x;
+  }
+  .drawer-in {
+    animation: drawer-in-up var(--motion-base) var(--motion-ease);
+  }
+  @media (min-width: 48rem) {
+    .drawer-in {
+      animation-name: drawer-in-side;
+    }
+  }
+  @keyframes drawer-in-up {
+    from {
+      transform: translateY(var(--motion-drawer-shift));
+      opacity: 0;
+    }
+  }
+  @keyframes drawer-in-side {
+    from {
+      transform: translateX(var(--motion-drawer-shift));
+      opacity: 0;
+    }
+  }
+}

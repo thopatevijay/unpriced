@@ -40,6 +40,8 @@ export interface GtManifest {
   poolCandles?: string[];
   /** Pool trades/range windows (±60 s) around the legs M2-05's `same_block` tier can price. */
   poolTrades?: string[];
+  /** CoinGecko hourly coin charts of USDC/USDT (`/coins/{id}/market_chart/range`) for M2-07's `stable_reference` (ADR 0014). */
+  coinCharts?: string[];
   wallets: GtWallet[];
   swaps: GtSwap[];
 }

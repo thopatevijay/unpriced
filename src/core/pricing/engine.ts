@@ -2,6 +2,7 @@
 // Pure and deterministic: no clock, no randomness, no I/O. Every assignment except needs_review carries
 // a receipt; every needs_review carries a reason.
 import type { Leg, WalletEvent } from "../ledger/types";
+import { impliedFromPricedSide } from "./implied-fill";
 import { isScaledUnresolved, scaledLegPricing } from "./scaled";
 import { tradeLegs } from "./sources";
 import { unpricedReason } from "./reasons";
@@ -37,7 +38,13 @@ export function assignPrice(event: WalletEvent, legs: readonly Leg[], evidence: 
       if (!done.has(priced.n) && pending.some((l) => l.n === priced.n)) done.set(priced.n, priced);
     }
   }
-  return legs.map((leg) => finalise(event, leg, done.get(leg.n), evidence));
+  const final = new Map(legs.map((leg) => [leg.n, finalise(event, leg, done.get(leg.n), evidence)] as const));
+  // M2-07 owner decision 1 (#24): a swap leg whose other side is priced is never valued at the dead-token $0.
+  for (const p of impliedFromPricedSide(event, legs, final)) {
+    const leg = legs.find((l) => l.n === p.n);
+    if (leg) final.set(p.n, p.assignment.tier === "implied_fill" ? finalise(event, leg, p, evidence) : p);
+  }
+  return legs.map((leg) => final.get(leg.n)!);
 }
 
 /**

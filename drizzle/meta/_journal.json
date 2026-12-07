@@ -36,6 +36,13 @@
       "when": 1796607907903,
       "tag": "0004_price_checkpoint",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796614626555,
+      "tag": "0005_stable_reference_tier",
+      "breakpoints": true
     }
   ]
 }

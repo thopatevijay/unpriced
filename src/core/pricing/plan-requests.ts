@@ -5,6 +5,7 @@
 //      No `token` filter: measured 2026-12-07, it drops the hops of a route that do not touch the token, and
 //      own_fill needs the reference mint's hop; the windows are already cut to [first swap, last swap].
 //   2. SOL legs: the canonical SOL/USDC candle ladder (a swap's SOL leg second → minute → hour, others hour);
+//      USDC/USDT legs: CoinGecko's hourly coin chart on a 90-day grid (ADR 0014). Their pools are never fetched;
 //   3. other mints: their pools;
 //   4. pool trades ±60 s around the leg on its first pools (after CoinGecko's trades floor), merged per pool;
 //   5. pool candles of the first pools whose base token is the mint, second → minute → hour, pool by pool;
@@ -17,6 +18,7 @@ import { MAX_TRADE_WINDOW_MS } from "../market/port";
 import { assignPrice } from "./engine";
 import { orderPools } from "./pool-choice";
 import { CANONICAL_SOL_USDC_POOL, SOL_MINT } from "./reference-assets";
+import { isStableMint, STABLE_COIN_IDS, STABLE_MAX_AGE_MS } from "./stable-reference";
 import { POOL_TRADES_FLOOR_MS, SAME_BLOCK_WINDOW_MS } from "./same-block";
 import type { PoolEvidence, PricingEvidence } from "./types";
 
@@ -37,7 +39,8 @@ export type MarketRequest =
   | { kind: "token_pools"; key: string; mint: string }
   | { kind: "ohlcv"; key: string; pool: string; timeframe: CandleRung; beforeTs: number; limit: number }
   | { kind: "pool_trades"; key: string; pool: string; from: number; to: number }
-  | { kind: "token_prices"; key: string; mints: string[] };
+  | { kind: "token_prices"; key: string; mints: string[] }
+  | { kind: "coin_chart"; key: string; mint: string; coinId: string; from: number; to: number };
 
 /** A request already made: `ok` false when it failed (it is not retried, and its legs end as `budget`). */
 export interface DoneRequest {
@@ -77,6 +80,22 @@ export const walletTradesKey = (from: number, to: number): string => `wt:${from}
 export const tokenPoolsKey = (mint: string): string => `tp:${mint}`;
 export const ohlcvKey = (pool: string, tf: CandleRung, beforeTs: number): string => `ohlcv:${pool}:${tf}:${beforeTs}:${OHLCV_LIMIT}`;
 export const poolTradesKey = (pool: string, from: number, to: number): string => `pt:${pool}:${from}:${to}`;
+export const coinChartKey = (coinId: string, from: number, to: number): string => `cc:${coinId}:${from}:${to}`;
+
+/** Grid cell of a stablecoin chart request: 90 days (hourly `market_chart/range` serves at most 100). */
+export const COIN_CHART_CELL_SECONDS = 90 * 86_400;
+
+/**
+ * The grid request whose hourly points price a USDC/USDT leg at `t`: its 90-day cell, starting 2 h early so the
+ * last point before the cell's first hours is in it too (a point applies up to STABLE_MAX_AGE_MS after its time).
+ */
+export function coinChartRequest(mint: string, t: number): MarketRequest & { kind: "coin_chart" } {
+  const coinId = STABLE_COIN_IDS[mint] ?? "";
+  const start = t - (t % COIN_CHART_CELL_SECONDS);
+  const from = start - STABLE_MAX_AGE_MS / SECOND;
+  const to = start + COIN_CHART_CELL_SECONDS;
+  return { kind: "coin_chart", key: coinChartKey(coinId, from, to), mint, coinId, from, to };
+}
 
 /** FNV-1a (32-bit) in hex: a short, stable key for a batch of mints. */
 function fnv1a(text: string): string {
@@ -176,6 +195,14 @@ function solNeed(event: WalletEvent, leg: Leg, done: Done, needs: Needs): void {
   ladderNeed(rungs.map((tf) => ohlcvRequest(CANONICAL_SOL_USDC_POOL, tf, t)), done, needs, event);
 }
 
+/** A USDC/USDT leg: CoinGecko's hourly coin chart for its 90-day cell (ADR 0014); a failed one marks the event waiting. */
+function stableNeed(event: WalletEvent, leg: Leg, done: Done, needs: Needs): void {
+  const r = coinChartRequest(leg.mint, unix(event.blockTime));
+  const state = done.has(r.key);
+  if (state === undefined) needs.add(r, event);
+  else if (state === false) needs.waiting.add(eventKey(event));
+}
+
 /** The pools stage: a token leg nothing else priced needs its mint's pools. */
 function poolsNeed(event: WalletEvent, leg: Leg, input: PlanInput, done: Done, needs: Needs): void {
   const state = done.has(tokenPoolsKey(leg.mint));
@@ -218,6 +245,8 @@ function stageNeeds(stage: LegStage, events: readonly WalletEvent[], input: Plan
     for (const leg of unpricedLegs(event, stage === "trades" ? beforeTrades(evidence) : evidence)) {
       if (leg.mint === SOL_MINT) {
         if (stage === "reference") solNeed(event, leg, done, needs);
+      } else if (isStableMint(leg.mint)) {
+        if (stage === "reference") stableNeed(event, leg, done, needs);
       } else if (stage === "pools") poolsNeed(event, leg, input, done, needs);
       else if (stage === "trades") tradesNeed(event, leg, input, needs);
       else if (stage === "candles") candlesNeed(event, leg, input, done, needs);

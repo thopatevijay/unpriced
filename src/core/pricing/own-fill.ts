@@ -21,8 +21,8 @@ export interface PricedLegInput {
   ratio: Rational | null;
   extraReceiptIds?: readonly number[];
   notes: string[];
-  /** M2-05 receipt fields (label, same-block trades, pool choice, inactive market, candle detail). */
-  receiptExtra?: Partial<Pick<PriceReceipt, "label" | "sameBlock" | "poolChoice" | "inactive" | "candle">>;
+  /** Tier receipt fields (M2-05: label, same-block trades, pool choice, inactive market, candle; M2-07: implied, coin price). */
+  receiptExtra?: Partial<Pick<PriceReceipt, "label" | "sameBlock" | "poolChoice" | "inactive" | "candle" | "implied" | "coinPrice">>;
   /** Overrides the stored price (inactive_source's $0 "no market"); the receipt keeps `src` as evidence. */
   unitOverride?: Rational;
 }

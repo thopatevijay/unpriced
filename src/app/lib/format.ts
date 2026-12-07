@@ -71,6 +71,59 @@ export function clockTime(date: Date, timeZone?: string): string {
   return new Intl.DateTimeFormat(DATE_LOCALE, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone, timeZoneName }).format(date);
 }
 
+const moneyFormats = new Map<string, Intl.NumberFormat>();
+function moneyFormat(fiat: string, unit: boolean): Intl.NumberFormat {
+  const key = `${fiat}:${unit}`;
+  let f = moneyFormats.get(key);
+  if (!f) {
+    const currency = fiat.toUpperCase();
+    f = unit
+      ? new Intl.NumberFormat(LOCALE, { style: "currency", currency, maximumSignificantDigits: 4 })
+      : new Intl.NumberFormat(LOCALE, { style: "currency", currency, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    moneyFormats.set(key, f);
+  }
+  return f;
+}
+
+/**
+ * A fiat amount from an exact decimal string (README §9): two fraction digits for totals (`$30.99`); a value
+ * under 1 that would round to 0.00 keeps four significant digits instead, so a real value never reads as zero.
+ */
+export function formatMoney(value: string, fiat: string): string {
+  const n = Number(value);
+  if (n !== 0 && Math.abs(n) < 0.005) return moneyFormat(fiat, true).format(n);
+  return moneyFormat(fiat, false).format(n);
+}
+
+/** A unit price: four significant digits under 1 (`$0.000003964`), two fraction digits otherwise; never exponent. */
+export function formatUnitPrice(value: string, fiat: string): string {
+  const n = Number(value);
+  return n !== 0 && Math.abs(n) < 1 ? moneyFormat(fiat, true).format(n) : moneyFormat(fiat, false).format(n);
+}
+
+/** A plain decimal string with at most `digits` significant digits, never in exponent notation: `0.00000007089`. */
+export function significant(value: string, digits = 4): string {
+  return new Intl.NumberFormat(LOCALE, { maximumSignificantDigits: digits }).format(Number(value));
+}
+
+const localSecondsFormat = new Intl.DateTimeFormat(DATE_LOCALE, {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hourCycle: "h23",
+  timeZoneName: "short",
+});
+const utcSecondsFormat = new Intl.DateTimeFormat(DATE_LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+
+/** Receipts (README §9): "5 Dec 2026, 16:04:22 GMT+5:30 (10:34:22 UTC)", local and UTC to the second. */
+export function receiptTime(iso: string): string {
+  const d = new Date(iso);
+  return `${localSecondsFormat.format(d)} (${utcSecondsFormat.format(d)} UTC)`;
+}
+
 /** "3 minutes ago" style, for the cached-scan line only (never for event times). */
 export function timeAgo(from: Date, now: Date = new Date()): string {
   const seconds = Math.max(0, Math.round((now.getTime() - from.getTime()) / 1000));

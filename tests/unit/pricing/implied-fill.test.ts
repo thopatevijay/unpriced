@@ -39,7 +39,10 @@ describe("implied_fill (AC3)", () => {
     const out = assignPrice(e, e.legs, { trades, liquidity });
     const liquid = byMint(e, out, TSLAX);
     const derived = byMint(e, out, IDLE);
-    expect([liquid.assignment.tier, derived.assignment.tier]).toEqual(["implied_fill", "implied_fill"]);
+    // M2-07 owner decision 2 (#24): the leg priced first keeps its own tier (this transaction's trade: own_fill).
+    expect([liquid.assignment.tier, derived.assignment.tier]).toEqual(["own_fill", "implied_fill"]);
+    expect(liquid.receipt!.implied ?? null).toBeNull();
+    expect(derived.receipt!.implied).toMatchObject({ pricedFirstLeg: liquid.n, pricedFirstMint: TSLAX, pricedFirstTier: "own_fill", otherLeg: derived.n, otherMint: IDLE });
     expect(liquid.receipt!.role).toBe("liquid");
     expect(derived.receipt!.role).toBe("derived");
     expect(derived.receipt!.pricedFrom).toBe(liquid.n);
@@ -63,7 +66,9 @@ describe("implied_fill (AC3)", () => {
     const out = assignPrice(e, e.legs, evidence);
     const liquid = byMint(e, out, TSLAX);
     const derived = byMint(e, out, IDLE);
-    expect(liquid.assignment.tier).toBe("implied_fill");
+    expect(liquid.assignment.tier).toBe("candle");
+    expect(derived.assignment.tier).toBe("implied_fill");
+    expect(derived.receipt!.implied?.pricedFirstTier).toBe("candle");
     expect(liquid.receipt!.candle).toMatchObject({ pool: "8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF", timeframe: "minute:1", ts: "2026-12-05T12:26:00.000Z" });
     expect(liquid.assignment.receiptId).toBe(receiptIdOf("ohlcv-tslax-usdc-token-to-token-minute.json"));
     expect(equals(value(derived, e.legs[derived.n]!), value(liquid, e.legs[liquid.n]!))).toBe(true);

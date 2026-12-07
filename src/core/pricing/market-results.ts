@@ -8,14 +8,16 @@ import type { CandleRung, DoneRequest, MarketRequest } from "./plan-requests";
 import { RUNG_SECONDS } from "./plan-requests";
 import { CANONICAL_SOL_USDC_POOL } from "./reference-assets";
 import { SAME_BLOCK_WINDOW_MS } from "./same-block";
-import type { HistoryGap, LiquidityEvidence, PoolEvidence, PricingEvidence } from "./types";
+import { STABLE_MAX_AGE_MS } from "./stable-reference";
+import type { CoinPricePoint, HistoryGap, LiquidityEvidence, PoolEvidence, PricingEvidence } from "./types";
 
 export type MarketPayload =
   | { kind: "wallet_trades"; trades: WalletTrade[] }
   | { kind: "token_pools"; pools: TokenPool[] }
   | { kind: "ohlcv"; candles: SourcedCandle[]; /** CoinGecko returned no candle at all (before trimming). */ empty?: boolean }
   | { kind: "pool_trades"; trades: PoolTrade[] }
-  | { kind: "token_prices"; prices: TokenPrice[] };
+  | { kind: "token_prices"; prices: TokenPrice[] }
+  | { kind: "coin_chart"; points: CoinPricePoint[] };
 
 /** `ok: false`: the request failed after retries or got an error status (`httpStatus`, null when none was received). */
 export type MarketResult =
@@ -40,6 +42,24 @@ export function trimCandles(candles: readonly SourcedCandle[], timesMs: readonly
   return candles.filter((c) => wanted.has(c.ts.getTime()));
 }
 
+/** Keeps the coin price points stable_reference can use for one of `timesMs`: at or before it, at most 2 h older. */
+export function trimCoinPoints(points: readonly CoinPricePoint[], timesMs: readonly number[]): CoinPricePoint[] {
+  const sorted = [...timesMs].sort((a, b) => a - b);
+  return points.filter((p) => {
+    const ts = p.ts.getTime();
+    // The first event time at or after the point; the point is usable when it is within the max age.
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (sorted[mid]! < ts) lo = mid + 1;
+      else hi = mid;
+    }
+    const t = sorted[lo];
+    return t !== undefined && t - ts <= STABLE_MAX_AGE_MS;
+  });
+}
+
 export interface EvidenceIndex {
   evidenceFor(event: WalletEvent, budgetExhausted?: boolean): PricingEvidence;
   poolsOf(mint: string): readonly PoolEvidence[] | undefined;
@@ -53,12 +73,13 @@ interface Collected {
   poolTrades: PoolTrade[];
   pools: Record<string, PoolEvidence[]>;
   prices: Record<string, TokenPrice>;
+  coinPoints: CoinPricePoint[];
   answeredPools: Set<string>;
   requestedPools: Set<string>;
 }
 
 function collect(results: readonly MarketResult[]): Collected {
-  const c: Collected = { trades: new Map(), candles: new Map(), poolTrades: [], pools: {}, prices: {}, answeredPools: new Set(), requestedPools: new Set() };
+  const c: Collected = { trades: new Map(), candles: new Map(), poolTrades: [], pools: {}, prices: {}, coinPoints: [], answeredPools: new Set(), requestedPools: new Set() };
   for (const r of results) {
     if (r.request.kind === "token_pools") c.requestedPools.add(r.request.mint);
     if (r.request.kind === "token_pools" && isAnswer(r)) c.answeredPools.add(r.request.mint);
@@ -69,6 +90,7 @@ function collect(results: readonly MarketResult[]): Collected {
     if (d.kind === "pool_trades") c.poolTrades.push(...d.trades);
     if (d.kind === "token_pools" && r.request.kind === "token_pools") c.pools[r.request.mint] = d.pools;
     if (d.kind === "token_prices") for (const p of d.prices) c.prices[p.mint] = p;
+    if (d.kind === "coin_chart") c.coinPoints.push(...d.points);
   }
   c.poolTrades.sort((a, b) => a.blockTime.getTime() - b.blockTime.getTime());
   return c;
@@ -137,6 +159,7 @@ export function evidenceIndex(
         pools: c.pools,
         poolTrades: tradesNear(c.poolTrades, ms),
         tokenPrices: c.prices,
+        coinPrices: c.coinPoints.filter((p) => p.ts.getTime() <= ms && ms - p.ts.getTime() <= STABLE_MAX_AGE_MS),
         historyGaps: extra.historyGaps ?? [],
         budgetExhausted,
       };

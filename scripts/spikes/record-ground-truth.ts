@@ -7,6 +7,7 @@
  *   node --env-file=.env scripts/spikes/record-ground-truth.ts helius  <label> <address> <pages> [paginationToken]
  *   node --env-file=.env scripts/spikes/record-ground-truth.ts wallet  <label> <wallet> <fromUnix> <toUnix>
  *   node --env-file=.env scripts/spikes/record-ground-truth.ts candles <label> <pool> <second|minute|hour> <beforeUnix> <limit>
+ *   node --env-file=.env scripts/spikes/record-ground-truth.ts coinchart <coinId> <fromUnix> <toUnix>   (M2-07)
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,7 +19,7 @@ const FULL_LIMIT = 50;
 
 interface RecordEntry {
   file: string;
-  kind: "helius-full" | "wallet-trades" | "ohlcv" | "token-pools" | "pool-trades";
+  kind: "helius-full" | "wallet-trades" | "ohlcv" | "token-pools" | "pool-trades" | "coin-chart";
   recordedAt: string;
   path: string;
   params: unknown;
@@ -123,8 +124,21 @@ async function range(pool: string, from: string, to: string): Promise<void> {
   }
 }
 
+/** M2-07 (ADR 0014): CoinGecko's hourly coin chart (USD) for one 90-day grid cell of `coinChartRequest`. */
+async function coinChart(coinId: string, from: string, to: string): Promise<void> {
+  const cg = client();
+  const params = { vs_currency: "usd", from, to, interval: "hourly" as const };
+  const r = await run(`M2-07b coin chart ${coinId} (ground truth)`, () => cg.coins.marketChart.getRange(coinId, params));
+  const rows = Array.isArray((r.body as { prices?: unknown[] } | null)?.prices) ? (r.body as { prices: unknown[] }).prices.length : 0;
+  record("coingecko", `coin-chart-${coinId}-${from}-${to}`, r.body, {
+    kind: "coin-chart", path: `/coins/${coinId}/market_chart/range`, params, status: r.status, rows, credits: null, nextPage: null,
+  });
+  console.log(JSON.stringify({ status: r.status, rows }));
+}
+
 const [cmd, label, address, a, b, c] = process.argv.slice(2);
-if (cmd === "range" && label && address && a) await range(label, address, a);
+if (cmd === "coinchart" && label && address && a) await coinChart(label, address, a);
+else if (cmd === "range" && label && address && a) await range(label, address, a);
 else if (cmd === "pools" && label) await pools(label);
 else if (cmd === "helius" && label && address && a) await helius(label, address, Number(a), b);
 else if (cmd === "wallet" && label && address && a && b) await wallet(label, address, a, b);

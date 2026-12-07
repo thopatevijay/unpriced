@@ -135,7 +135,7 @@ function coverageSection(r: ReportInput): string[] {
   return [
     "## Pricing coverage, tier mix and needs_review reasons",
     "",
-    `Every event of the ${r.manifest.wallets.length} wallets' recorded event sets (${c.events} events), priced with the recorded evidence: CoinGecko wallet trades, the SOL/USDC reference candles, token pools (first page, inactive included) for the mints the earlier tiers left unpriced, and, for those legs, second/minute/hour candles and ±60 s pool trades of the first pools (up to 5) that pool choice tries. Spam legs are excluded (${c.spamLegs}). Coverage = legs assigned a tier other than \`needs_review\` / non-spam legs = ${c.priced}/${c.legs}.`,
+    `Every event of the ${r.manifest.wallets.length} wallets' recorded event sets (${c.events} events), priced with the recorded evidence: CoinGecko wallet trades, the SOL/USDC reference candles, CoinGecko's hourly USDC/USDT coin charts (\`stable_reference\`, ADR 0014), token pools (first page, inactive included) for the mints the earlier tiers left unpriced, and, for those legs, second/minute/hour candles and ±60 s pool trades of the first pools (up to 5) that pool choice tries. Spam legs are excluded (${c.spamLegs}). Coverage = legs assigned a tier other than \`needs_review\` / non-spam legs = ${c.priced}/${c.legs}.`,
     "",
     "| Tier | Legs |",
     "|---|---|",

@@ -485,6 +485,14 @@
     "tests/fixtures/ground-truth/coingecko/token-pools-Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh.json",
     "tests/fixtures/ground-truth/coingecko/token-pools-jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL.json"
   ],
+  "coinCharts": [
+    "tests/fixtures/ground-truth/coingecko/coin-chart-tether-1632952800-1640736000.json",
+    "tests/fixtures/ground-truth/coingecko/coin-chart-usd-coin-1632952800-1640736000.json",
+    "tests/fixtures/ground-truth/coingecko/coin-chart-usd-coin-1702936800-1710720000.json",
+    "tests/fixtures/ground-truth/coingecko/coin-chart-usd-coin-1780696800-1788480000.json",
+    "tests/fixtures/ground-truth/coingecko/coin-chart-usd-coin-1788472800-1796256000.json",
+    "tests/fixtures/ground-truth/coingecko/coin-chart-usd-coin-1796248800-1804032000.json"
+  ],
   "wallets": [
     {
       "label": "pumpfun-trader",

@@ -107,13 +107,14 @@ A gap is always stated with its size ("14 transactions before December 2022"), n
 
 Every price carries one tier (docs/architecture.md §2, ADR 0005). The badge is icon + label on the
 tier's tint; the receipt also shows the tier ID (`own_fill`) for traceability. Colour groups tiers
-into four families; the icon shape tells the seven apart.
+into four families; the icon shape tells the eight apart.
 
 | Tier | Icon (shape) | Label | Colour tokens | Plain explanation (`tier.<id>.explain`) |
 |---|---|---|---|---|
 | `own_fill` | `tier-own-fill`: solid disc | Your trade | `--tier-own-fill-fg` / `-bg` / `-line` (blue, own trade) | Priced from your own swap: the exact amounts you traded, times the USD price CoinGecko recorded for that same trade. |
 | `own_fill_candle_ref` | `tier-own-fill-candle-ref`: half-filled disc | Your trade, pool price | `--tier-own-fill-candle-ref-fg` / `-bg` / `-line` (blue) | Priced from your own swap's exact amounts, times the SOL/USDC pool price at that second or minute. CoinGecko had no record of the trade itself. |
-| `implied_fill` | `tier-implied-fill`: two opposed arrows | Your swap ratio | `--tier-implied-fill-fg` / `-bg` / `-line` (blue) | A token-for-token swap: the more traded token was priced first, then your exact swap ratio priced the other. |
+| `implied_fill` | `tier-implied-fill`: two opposed arrows | Your swap ratio | `--tier-implied-fill-fg` / `-bg` / `-line` (blue) | One side of your swap was priced first from CoinGecko data, then your exact swap ratio priced the other side. |
+| `stable_reference` | `tier-stable-reference`: circle with two bars (=) | Stablecoin price | `--tier-stable-reference-fg` / `-bg` / `-line` (purple, market reference) | USDC and USDT are priced from CoinGecko's own price for the coin, at the last hourly price at or before this transaction. (ADR 0014) |
 | `same_block` | `tier-same-block`: square split in four | Same-block trades | `--tier-same-block-fg` / `-bg` / `-line` (purple, market reference) | Priced from other trades in the same pool, in the same block or within one minute. CoinGecko holds these trades from 1 May 2026 onward. |
 | `candle` | `tier-candle`: candlestick | Pool price | `--tier-candle-fg` / `-bg` / `-line` (purple) | Priced from the pool's price at the time of the event. Used for airdrops, transfers in and other events with no swap of your own. |
 | `inactive_source` | `tier-inactive-source`: clock face | Last market price | `--tier-inactive-source-fg` / `-bg` / `-line` (warm neutral, stale) | The token had stopped trading before this event. This is its last market price, {days} days before. |
@@ -132,7 +133,7 @@ list. Reason icons are 16 px, drawn in `--tier-needs-review-fg`.
 | `multi_asset` | `reason-multi-asset`: three overlapping circles | Several tokens at once | `--tier-needs-review-fg` | This transaction moved several tokens together, so an exact price for each one can't be read from it. |
 | `scaled_token` | `reason-scaled-token`: a multiplication sign in a square | Amount that changes over time | `--tier-needs-review-fg` | This token's displayed amount is scaled by its issuer over time, and the scale in force at this moment couldn't be confirmed. |
 | `budget` | `reason-budget`: a full gauge | Scan limit reached | `--tier-needs-review-fg` | The scan used its full allowance of market-data requests before it reached this event. Scan again later to price it. |
-| `no_market` | `reason-no-market`: a circle with a slash | No market found | `--tier-needs-review-fg` | CoinGecko has no trade, pool or price for this token at this time. |
+| `no_market` | `reason-no-market`: a circle with a slash | No market found | `--tier-needs-review-fg` | No CoinGecko trade, pool price or token price for this token at this time was found in the data this scan fetched. |
 | `history_gap` | `reason-history-gap`: a line with a break | Missing history | `--tier-needs-review-fg` | Part of this wallet's history couldn't be read, so this event's amounts can't be confirmed. |
 | any other code | `tier-needs-review` | Needs review | `--tier-needs-review-fg` | No reliable price for this event. Reason code: {code}. |
 
@@ -393,6 +394,9 @@ tier pairs need 4.5:1; borders that carry state, the button edge and the focus r
 | `--tier-candle-fg` on `--tier-candle-bg` | 4.5 | 6.44 | 8.96 |
 | `--tier-candle-fg` on `--surface` | 4.5 | 7.78 | 9.55 |
 | `--tier-candle-fg` on `--page` | 4.5 | 7.02 | 10.64 |
+| `--tier-stable-reference-fg` on `--tier-stable-reference-bg` | 4.5 | 6.44 | 8.96 |
+| `--tier-stable-reference-fg` on `--surface` | 4.5 | 7.78 | 9.55 |
+| `--tier-stable-reference-fg` on `--page` | 4.5 | 7.02 | 10.64 |
 | `--tier-inactive-source-fg` on `--tier-inactive-source-bg` | 4.5 | 6.11 | 7.45 |
 | `--tier-inactive-source-fg` on `--surface` | 4.5 | 7.47 | 9.18 |
 | `--tier-inactive-source-fg` on `--page` | 4.5 | 6.74 | 10.23 |
@@ -434,9 +438,10 @@ tier pairs need 4.5:1; borders that carry state, the button edge and the focus r
 
 1. `truncated(reason)` codes: `tx_cap` and `read_failed` are proposed here; M1-03 owns the enum and
    the cap value (architecture §1 says 20,000 supported).
-2. The fix list's "before" count needs one definition (M2-07): with a Koinly file it is the user's
-   own missing-price rows; without one, the spec proposes "token movements with no CoinGecko coin
-   price at that time". Copy must say which one is shown.
+2. ~~The fix list's "before" count needs one definition.~~ Decided in M2-07: without a Koinly file,
+   "before" is this scan's non-spam events that moved a token other than SOL, USDC or USDT, and
+   "after" is those of them whose main token movement is still `needs_review`; the copy names that definition
+   (`screens/fix-list.md`, BeforeAfter). With a Koinly file, M3-05 uses the user's own missing-price rows.
 3. Dead-token "liquidity series": CoinGecko gives reserve now and daily OHLCV volume
    (`pool-ohlcv/dead-pool-day.json`); a historical reserve series was not found in M0-04. The record
    spec charts daily traded volume and states reserve now, and calls it that, until M3-01 confirms a

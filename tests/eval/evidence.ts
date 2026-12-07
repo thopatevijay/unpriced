@@ -8,7 +8,8 @@ import { basename } from "node:path";
 import * as m from "@/adapters/coingecko/mappers";
 import * as s from "@/adapters/coingecko/schemas";
 import type { PoolTrade, SourcedCandle, WalletTrade } from "@/core/market/types";
-import type { LiquidityEvidence, PoolEvidence, PricingEvidence } from "@/core/pricing/types";
+import { STABLE_COIN_IDS } from "@/core/pricing/stable-reference";
+import type { CoinPricePoint, LiquidityEvidence, PoolEvidence, PricingEvidence } from "@/core/pricing/types";
 import { readJson, type GtManifest } from "./dataset";
 
 export interface RecordedEvidence {
@@ -23,6 +24,8 @@ export interface RecordedEvidence {
   poolCandles: SourcedCandle[];
   /** Pool trades in the ±60 s windows around the legs M2-05's `same_block` can price. */
   poolTrades: PoolTrade[];
+  /** USDC/USDT hourly coin price points (M2-07, ADR 0014) for `stable_reference`. */
+  coinPrices: CoinPricePoint[];
 }
 
 const tfOf = (path: string): "second" | "minute" | "hour" =>
@@ -71,7 +74,17 @@ export function loadEvidence(manifest: GtManifest): RecordedEvidence {
     if (!pool) continue;
     poolTrades.push(...s.poolTradesRangeResponse.parse(readJson(path)).data.map((row) => m.toPoolTrade(row, pool, id)));
   }
-  return { trades, candlesByBucket, liquidity, pools, poolCandles, poolTrades };
+  const mintOf = Object.fromEntries(Object.entries(STABLE_COIN_IDS).map(([mint, id]) => [id, mint]));
+  const coinPrices: CoinPricePoint[] = [];
+  for (const path of manifest.coinCharts ?? []) {
+    const id = receipt++;
+    const coinId = /coin-chart-([a-z0-9-]+?)-\d+-\d+\.json$/.exec(path)?.[1];
+    const mint = coinId ? mintOf[coinId] : undefined;
+    if (!coinId || !mint) continue;
+    const chart = m.toMarketChart(s.marketChartRangeResponse.parse(readJson(path)), coinId, "usd", id);
+    coinPrices.push(...chart.prices.map((p) => ({ mint, coinId, ts: p.ts, usd: p.value, receiptId: id })));
+  }
+  return { trades, candlesByBucket, liquidity, pools, poolCandles, poolTrades, coinPrices };
 }
 
 /** The evidence for one event: its own trades and the reference candles whose bucket holds its block time. */
@@ -85,6 +98,7 @@ export function evidenceFor(rec: RecordedEvidence, signature: string, blockTime:
     pools: rec.pools,
     poolCandles: rec.poolCandles,
     poolTrades: rec.poolTrades,
+    coinPrices: rec.coinPrices,
   };
 }
 

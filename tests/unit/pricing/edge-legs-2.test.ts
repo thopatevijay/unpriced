@@ -22,7 +22,7 @@ function expectSolCandle(p: LegPrice, timeframe: string): void {
   expect(p.assignment.tier).toBe("candle");
   expect(p.receipt!.sourceMint).toBe(SOL_MINT);
   expect(p.receipt!.candle).toMatchObject({ pool: CANONICAL_SOL_USDC_POOL, timeframe });
-  expect(p.receipt!.poolChoice).toEqual({ chosen: CANONICAL_SOL_USDC_POOL, reason: "canonical SOL/USDC pool for SOL", rejected: [] });
+  expect(p.receipt!.poolChoice).toEqual({ chosen: CANONICAL_SOL_USDC_POOL, reason: { code: "canonical_sol_usdc" }, rejected: [] });
 }
 
 describe("edge legs priced by M2-05 (B6 #23)", () => {

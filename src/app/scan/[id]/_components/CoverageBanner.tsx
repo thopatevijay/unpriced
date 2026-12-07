@@ -1,11 +1,15 @@
 "use client";
 // CoverageBanner (docs/design/README.md §7): shown once history_coverage is known. Not dismissible; after
 // the first view of a scan it collapses to its title line (kept per scan in sessionStorage).
+// PricingCoverageSummary (README §7, M2-07): the scan's own pricing_coverage counts, never rounded to
+// percentages; each needs-review reason is a chip that filters the fix list.
 import { useEffect, useState } from "react";
 import { Banner } from "@/app/_components/Banner";
+import { Icon } from "@/app/_components/Icon";
 import { formatDateUtc } from "@/app/lib/format";
 import { t } from "@/app/lib/messages";
-import type { ScanStatusResponse } from "@/core/scans/api-schemas";
+import type { PricingCoverageResponse, ScanStatusResponse } from "@/core/scans/api-schemas";
+import { reasonIcon, reasonText } from "./fix-view";
 
 interface Props {
   scanId: string;
@@ -72,6 +76,79 @@ export function CoverageBanner({ scanId, scan, oldestEventTime }: Props) {
           </button>
         ) : null}
       </Banner>
+    </section>
+  );
+}
+
+const sum = (r: Record<string, number>) => Object.values(r).reduce((a, n) => a + n, 0);
+
+interface SummaryProps {
+  coverage: PricingCoverageResponse | null;
+  /** The reason the list is filtered to, if any. */
+  activeReason: string | null;
+  onReason: (reason: string | null) => void;
+  /** `spam_excluded` opens the spam row instead of filtering. */
+  onSpam: () => void;
+}
+
+function ReasonChips({ needsReview, activeReason, onReason, onSpam }: { needsReview: Record<string, number> } & Omit<SummaryProps, "coverage">) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {Object.entries(needsReview).map(([reason, count]) => {
+        const spam = reason === "spam_excluded";
+        const pressed = !spam && activeReason === reason;
+        const tone = pressed ? "border-tier-needs-review-line bg-tier-needs-review-bg font-semibold" : "border-line-strong bg-surface";
+        return (
+          <li key={reason}>
+            <button
+              type="button"
+              aria-pressed={spam ? undefined : pressed}
+              onClick={() => (spam ? onSpam() : onReason(pressed ? null : reason))}
+              className={`inline-flex min-h-target items-center gap-1.5 rounded-sm border px-2.5 text-sm text-ink md:min-h-target-dense ${tone}`}
+              data-testid={`reason-chip-${reason}`}
+            >
+              <span className="text-tier-needs-review">
+                <Icon name={reasonIcon(reason)} />
+              </span>
+              {t("coverage.pricing.chip", { label: reasonText(reason).label, count })}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function SummaryBody({ coverage, ...chips }: SummaryProps) {
+  if (!coverage) return <p>{t("coverage.pricing.pending")}</p>;
+  if ((coverage.legsTotal ?? 0) === 0) return <p>{t("coverage.pricing.empty")}</p>;
+  const review = sum(coverage.needsReview);
+  return (
+    <>
+      <p data-testid="pricing-summary">{t("coverage.pricing.summary", { priced: sum(coverage.priced), total: coverage.legsTotal ?? 0 })}</p>
+      {review > 0 ? <p>{t("coverage.pricing.needsReview", { count: review })}</p> : null}
+      {review > 0 ? <ReasonChips needsReview={coverage.needsReview} {...chips} /> : null}
+      {coverage.facts.length > 0 ? (
+        <div className="grid gap-1">
+          <h3 className="text-sm font-semibold">{t("coverage.pricing.facts")}</h3>
+          <ul className="grid gap-1 text-sm [overflow-wrap:anywhere]">
+            {coverage.facts.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export function PricingCoverageSummary(props: SummaryProps) {
+  return (
+    <section aria-labelledby="pricing-coverage-title" className="grid content-start gap-2 rounded-md border border-info-line bg-info-bg p-4" data-testid="pricing-coverage">
+      <h2 id="pricing-coverage-title" className="text-base font-semibold">
+        {t("coverage.pricing.heading")}
+      </h2>
+      <SummaryBody {...props} />
     </section>
   );
 }

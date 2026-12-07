@@ -71,6 +71,56 @@ const PATHS = {
   ),
   external: <path d="M9.5 2.5h4v4M13.5 2.5L7.5 8.5M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" />,
   "own-fill": <circle cx="8" cy="8" r="5.5" fill="currentColor" stroke="none" />,
+  // Evidence tiers and needs_review reasons (docs/design/specimen.html symbols, README §5).
+  "tier-own-fill-candle-ref": (
+    <>
+      <circle cx="8" cy="8" r="5.25" />
+      <path d="M8 2.75a5.25 5.25 0 0 0 0 10.5z" fill="currentColor" />
+    </>
+  ),
+  "tier-implied-fill": <path d="M2.5 5.5h10M10 3l2.5 2.5L10 8M13.5 10.5h-10M6 8l-2.5 2.5L6 13" />,
+  "tier-stable-reference": (
+    <>
+      <circle cx="8" cy="8" r="5.75" />
+      <path d="M5.25 6.75h5.5M5.25 9.25h5.5" />
+    </>
+  ),
+  "tier-same-block": (
+    <>
+      <rect x="2.5" y="2.5" width="11" height="11" rx="1" />
+      <path d="M2.5 8h11M8 2.5v11" />
+    </>
+  ),
+  "tier-inactive-source": (
+    <>
+      <circle cx="8" cy="8" r="5.75" />
+      <path d="M8 4.75V8l2.25 1.5" />
+    </>
+  ),
+  "tier-needs-review": (
+    <>
+      <circle cx="8" cy="8" r="5.75" strokeDasharray="2.4 1.6" />
+      <path d="M6.5 6.4a1.6 1.6 0 1 1 2.2 1.5c-.45.2-.7.55-.7 1v.35" />
+      <circle cx="8" cy="11.1" r=".55" fill="currentColor" />
+    </>
+  ),
+  "reason-multi-asset": (
+    <>
+      <circle cx="5.5" cy="6" r="3" />
+      <circle cx="10.5" cy="6" r="3" />
+      <circle cx="8" cy="10.5" r="3" />
+    </>
+  ),
+  "reason-scaled-token": (
+    <>
+      <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" />
+      <path d="M5.75 5.75l4.5 4.5M10.25 5.75l-4.5 4.5" />
+    </>
+  ),
+  "reason-budget": <path d="M2.5 11.5a5.5 5.5 0 1 1 11 0M8 11.5l4-3" />,
+  "reason-no-market": <path d="M2.25 8a5.75 5.75 0 1 0 11.5 0a5.75 5.75 0 1 0 -11.5 0M4 12L12 4" />,
+  "reason-history-gap": <path d="M1.5 8h4.5M10 8h4.5M6.5 5l-1 6M10.5 5l-1 6" />,
+  close: <path d="M4 4l8 8M12 4l-8 8" />,
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

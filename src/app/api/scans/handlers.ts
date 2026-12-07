@@ -9,14 +9,16 @@ import {
   getScan,
   incrementCapped,
   insertScan,
-  listEventsPage,
+  fixSummary,
+  getReceipts,
+  listFixPage,
   releaseExpiredDedupeKey,
   takeTokens,
   type AnyDb,
   type BucketConfig,
-  type LegFiatValue,
 } from "@/adapters/db";
 import { checkBot, type BotVerdict } from "@/adapters/botid/check";
+import { fiatValueIndex, toCoverageResponse, toEventResponse, toLegReceipt, toSummary } from "./events-body";
 import { logger as rootLogger, scanLogger } from "@/adapters/logging/logger";
 import {
   createScanBodySchema,
@@ -26,7 +28,6 @@ import {
   EVENTS_PAGE_MAX,
   scanIdSchema,
   type EventsResponse,
-  type LegResponse,
   type ApiErrorCode,
   type CreateScanResponse,
   type ScanStatusResponse,
@@ -206,32 +207,39 @@ export function createScanHandlers(deps: ScanApiDeps) {
     return "loading";
   }
 
-  /** GET /api/scans/:id/events?cursor=&limit=&fiat= → one keyset page of events and legs, priced in `fiat`. */
+  /**
+   * GET /api/scans/:id/events?cursor=&limit=&fiat=&view=&tier=&reason=&leg= → one keyset page of events in fix-list
+   * order (value at stake, descending), priced in `fiat`. The first page carries the fix-list summary; `leg` returns
+   * that leg's event with its full receipt (the drawer).
+   */
   async function listEvents(rawId: string, url: URL): Promise<Response> {
     if (!scanIdSchema.safeParse(rawId).success) return apiError(404, "not_found", "No scan with that id.");
     const query = eventsQuerySchema.safeParse(Object.fromEntries(url.searchParams));
-    if (!query.success) return apiError(400, "invalid_request", `limit must be 1–${EVENTS_PAGE_MAX}; cursor must come from a previous page.`);
-    const fiat = (query.data.fiat ?? DEFAULT_FIAT).toLowerCase();
+    if (!query.success) return apiError(400, "invalid_request", `limit must be 1–${EVENTS_PAGE_MAX}; cursor must come from a previous page; view, tier and reason must be known values.`);
+    const q = query.data;
+    const fiat = (q.fiat ?? DEFAULT_FIAT).toLowerCase();
     if (!isSupportedFiat(fiat)) return apiError(400, "unsupported_fiat", "That currency is not supported.");
-    const after = query.data.cursor === undefined ? null : decodeEventCursor(query.data.cursor);
-    if (query.data.cursor !== undefined && !after) return apiError(400, "invalid_request", "That cursor is not valid.");
+    const after = q.cursor === undefined ? null : decodeEventCursor(q.cursor);
+    if (q.cursor !== undefined && !after) return apiError(400, "invalid_request", "That cursor is not valid.");
     const db = deps.db();
-    if (!(await getScan(db, rawId))) return apiError(404, "not_found", "No scan with that id.");
-    const rows = await listEventsPage(db, rawId, after, query.data.limit);
-    const page = rows.slice(0, query.data.limit);
+    const scan = await getScan(db, rawId);
+    if (!scan) return apiError(404, "not_found", "No scan with that id.");
+    const rows = await listFixPage(db, rawId, { view: q.leg ? "all" : q.view, tiers: q.tier, reason: q.reason, after, limit: q.limit, legId: q.leg });
+    const page = rows.slice(0, q.limit);
+    const leg = q.leg ? page[0]?.legs.find((l) => l.id === q.leg) : undefined;
+    if (q.leg && !leg) return apiError(404, "not_found", "No token movement with that id in this scan.");
+    const legIds = page.flatMap((e) => e.legs.map((l) => l.id));
+    const fiatValues = fiatValueIndex(legIds.length > 0 ? await getFiatValues(db, rawId, fiat, { legIds }) : []);
     const lastRow = page.at(-1);
-    const prices = lastRow ? await getFiatValues(db, rawId, fiat, { from: page[0]!.blockTime, to: lastRow.blockTime }) : [];
-    const priceOf = new Map(prices.map((p) => [`${p.signature}:${p.ixIndex}:${p.n}`, toLegPrice(p)]));
     const body: EventsResponse = {
-      events: page.map((e) => ({
-        ...e,
-        blockTime: e.blockTime.toISOString(),
-        legs: e.legs.map((l) => ({ ...l, price: priceOf.get(`${e.signature}:${e.ixIndex}:${l.n}`) ?? null })),
-      })),
-      nextCursor: rows.length > query.data.limit && lastRow ? encodeEventCursor(lastRow) : null,
+      events: page.map((e) => toEventResponse(e, fiatValues)),
+      nextCursor: rows.length > q.limit && lastRow ? encodeEventCursor({ ...lastRow, valueUsd: lastRow.sortValue }) : null,
       fiat,
       fxLabel: FX_LABEL,
       fxStatus: fiat === "usd" ? "ready" : await fxStatusFor(db, rawId, fiat),
+      summary: !q.cursor && !q.leg ? toSummary(await fixSummary(db, rawId)) : null,
+      coverage: toCoverageResponse(scan.pricingCoverage),
+      receipt: leg && page[0] ? toLegReceipt(page[0], leg, await getReceipts(db, leg.receipt?.receiptIds ?? [])) : null,
     };
     return Response.json(body, { headers: { "cache-control": "no-store" } });
   }
@@ -243,10 +251,6 @@ export function createScanHandlers(deps: ScanApiDeps) {
 export const FX_LOAD_BUCKET: BucketConfig = { capacity: 1, refillPerSecond: 1 / 300 };
 
 const defaultFxRunner = async (): Promise<FxJobRunner> => (await import("@/adapters/workflow/fx-runner")).workflowFxRunner;
-
-function toLegPrice(p: LegFiatValue): LegResponse["price"] {
-  return { tier: p.tier, usdUnitPrice: p.usdUnitPrice, fiatUnitPrice: p.fiatUnitPrice, fx: p.fx, rateHour: p.rateHour?.toISOString() ?? null };
-}
 
 export function toStatusResponse(scan: Scan, historyGapTransactions: number | null = null): ScanStatusResponse {
   const pricingCoverage: Record<string, number> = {};

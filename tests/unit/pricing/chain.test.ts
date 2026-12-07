@@ -125,8 +125,9 @@ describe("full chain over the 5 M0-03 wallets (AC8)", () => {
     expect(total.same_block ?? 0).toBeGreaterThan(0);
     expect(total.candle ?? 0).toBeGreaterThan(0);
     // Measured on the recorded evidence (posted on issue #22); a change here is a change in pricing behaviour.
+    // M2-07 owner decision 2 (#24): the 50 implied pairs' first legs now carry their own tier (own_fill, 216 -> 266).
     expect(total).toEqual({
-      own_fill: 216, own_fill_candle_ref: 2, implied_fill: 100, same_block: 6, candle: 490,
+      own_fill: 266, own_fill_candle_ref: 2, implied_fill: 50, same_block: 6, candle: 490,
       "needs_review:no_market": 91, "needs_review:multi_asset": 9, "needs_review:history_gap": 37,
     });
   });

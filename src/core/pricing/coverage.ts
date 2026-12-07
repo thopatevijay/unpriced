@@ -3,6 +3,7 @@
 // returned nothing is stated ("CoinGecko has no record before X"), never hidden. Pure.
 import type { CoverageFact, PricingCoverage } from "../scans/types";
 import type { MarketResult } from "./market-results";
+import { CANONICAL_SOL_USDC_POOL } from "./reference-assets";
 import type { PriceTier } from "./types";
 
 export interface CoverageCounts {
@@ -53,10 +54,26 @@ export function coverageFacts(results: readonly MarketResult[]): CoverageFact[] 
 }
 
 /** Plain-language line for a fact. Facts only. */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "13 Aug 2025" (UTC) from an ISO time; the text itself when it is not one. */
+function day(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+
+/** What a fact's source is, in plain words (M2-07): "the SOL/USDC pool 58oQCh…hLYQo2, prices by the hour". */
+function sourceText(source: string): string {
+  const m = /^pool ([1-9A-HJ-NP-Za-km-z]{32,44}) (second|minute|hour) candles$/.exec(source);
+  if (!m?.[1]) return source;
+  const short = `${m[1].slice(0, 6)}…${m[1].slice(-6)}`;
+  return `${m[1] === CANONICAL_SOL_USDC_POOL ? "the SOL/USDC pool" : "pool"} ${short}, prices by the ${m[2]}`;
+}
+
 export function coverageFactText(fact: CoverageFact): string {
   return fact.noRecordBefore === null
-    ? `CoinGecko has no record for the times asked (${fact.source})`
-    : `CoinGecko has no record before ${fact.noRecordBefore} (${fact.source})`;
+    ? `CoinGecko has no record for the times asked: ${sourceText(fact.source)}`
+    : `CoinGecko has no record before ${day(fact.noRecordBefore)}: ${sourceText(fact.source)}`;
 }
 
 export function pricingCoverage(input: {
