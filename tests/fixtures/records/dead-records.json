@@ -7,6 +7,8 @@
       "mint": "6dY1p8rDdpUxuPvVHXg2WcASSPRAuVmJs1W6hma4pump",
       "lastTradeAt": "2026-10-06T14:21:13.000Z",
       "lastTradeUsd": "0.017123817657146231268975548099653310383493876485645785",
+      "lastTradePriceUsd": "0.000003424763531429246253795109619930662076698775297129157",
+      "lastTradePriceSource": "trade",
       "liquiditySeries": [
         {
           "day": "2025-10-31",
@@ -87,6 +89,9 @@
         ],
         "liquidity_series": [
           5
+        ],
+        "last_trade_price_usd": [
+          6
         ]
       },
       "createdAt": "2026-12-07T08:57:03.604Z"
@@ -96,6 +101,8 @@
       "mint": "Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT",
       "lastTradeAt": "2026-11-22T13:25:02.000Z",
       "lastTradeUsd": "0.004303780459816388213623817303767861823061396",
+      "lastTradePriceUsd": "0.000006254660473849638594135696700476",
+      "lastTradePriceSource": "trade",
       "liquiditySeries": [
         {
           "day": "2025-06-29",
@@ -445,6 +452,9 @@
         ],
         "top_holder_share": [
           8
+        ],
+        "last_trade_price_usd": [
+          10
         ]
       },
       "createdAt": "2026-12-07T08:57:03.604Z"
@@ -454,6 +464,8 @@
       "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
       "lastTradeAt": "2026-12-07T08:52:15.000Z",
       "lastTradeUsd": null,
+      "lastTradePriceUsd": null,
+      "lastTradePriceSource": null,
       "liquiditySeries": [],
       "reserveUsdNow": "2477491.367042484639899456837984275065929216121739728035589148814320005902757865298818719425677718702664",
       "poolStatus": [],
@@ -465,7 +477,8 @@
         "liquidity_series",
         "pool_status",
         "top_holder_share",
-        "security_flags"
+        "security_flags",
+        "last_trade_price_usd"
       ],
       "receiptIds": [
         1
@@ -488,6 +501,8 @@
       "mint": "EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump",
       "lastTradeAt": "2026-11-30T12:54:55.000Z",
       "lastTradeUsd": "0.0070565139309423043567205332943496299299896604419137425641890735043855239712",
+      "lastTradePriceUsd": "0.0000000153417150536750931084233168662798862729796973312272163436986848",
+      "lastTradePriceSource": "trade",
       "liquiditySeries": [
         {
           "day": "2025-09-16",
@@ -535,7 +550,7 @@
           14
         ],
         "pool_status": [
-          12
+          11
         ],
         "last_trade_at": [
           1,
@@ -551,7 +566,10 @@
           13
         ],
         "top_holder_share": [
-          11
+          12
+        ],
+        "last_trade_price_usd": [
+          14
         ]
       },
       "createdAt": "2026-12-07T08:57:03.604Z"
@@ -561,6 +579,8 @@
       "mint": "H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1",
       "lastTradeAt": "2024-04-22T05:52:30.000Z",
       "lastTradeUsd": null,
+      "lastTradePriceUsd": "0.000000013311008579422799",
+      "lastTradePriceSource": "day_close",
       "liquiditySeries": [
         {
           "day": "2024-03-14",
@@ -680,13 +700,13 @@
           1
         ],
         "pool_status": [
-          15
+          16
         ],
         "last_trade_at": [
           1
         ],
         "security_flags": [
-          16
+          15
         ],
         "reserve_usd_now": [
           1
@@ -695,7 +715,10 @@
           17
         ],
         "top_holder_share": [
-          16
+          15
+        ],
+        "last_trade_price_usd": [
+          17
         ]
       },
       "createdAt": "2026-12-07T08:57:03.604Z"
@@ -708,7 +731,7 @@
       "params": {
         "include_inactive_source": true
       },
-      "fetchedAt": "2026-12-07T10:50:35.684Z",
+      "fetchedAt": "2026-12-07T12:41:56.258Z",
       "responseSha256": "ab12567fefe3e8d3f3b7b10b053e8edb6e610cf3a33092696ba962c4f7364bbf",
       "pool": null,
       "dex": null,
@@ -723,7 +746,7 @@
       "params": {
         "include_inactive_source": true
       },
-      "fetchedAt": "2026-12-07T10:50:35.711Z",
+      "fetchedAt": "2026-12-07T12:41:56.263Z",
       "responseSha256": "6cd25400bd8cbd6790d3983d2e6a3a6759abcad43b0444d1c8be388367f6a90d",
       "pool": null,
       "dex": null,
@@ -741,7 +764,7 @@
       "id": 3,
       "endpoint": "/onchain/networks/solana/tokens/6dY1p8rDdpUxuPvVHXg2WcASSPRAuVmJs1W6hma4pump/info",
       "params": {},
-      "fetchedAt": "2026-12-07T10:50:35.741Z",
+      "fetchedAt": "2026-12-07T12:41:56.268Z",
       "responseSha256": "fec3c4a5188679d9e8be679871b1a5447eee2bef6c1ee78294d54a55c27edf3a",
       "pool": null,
       "dex": null,
@@ -759,7 +782,7 @@
       "id": 4,
       "endpoint": "/onchain/networks/solana/pools/4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
       "params": {},
-      "fetchedAt": "2026-12-07T10:50:35.765Z",
+      "fetchedAt": "2026-12-07T12:41:56.271Z",
       "responseSha256": "5347fde462e2585131d76f77c590e268720f7ab610a0918a3cebe975664720a4",
       "pool": "4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
       "dex": "pump-fun",
@@ -778,11 +801,12 @@
       "endpoint": "/onchain/networks/solana/pools/4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq/ohlcv/day",
       "params": {
         "limit": 1000,
+        "token": "6dY1p8rDdpUxuPvVHXg2WcASSPRAuVmJs1W6hma4pump",
         "aggregate": "1",
         "before_timestamp": 1791296473
       },
-      "fetchedAt": "2026-12-07T10:50:35.790Z",
-      "responseSha256": "9bc4de0734789d699e4dee31b121881278cc0c083a71b28d972cf450c04f9812",
+      "fetchedAt": "2026-12-07T12:41:56.275Z",
+      "responseSha256": "7635c81ffd868e9c20b14761762a1c368ce4ead294bc3d9d5ea357298f5d52de",
       "pool": "4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
       "dex": null,
       "block": null,
@@ -803,7 +827,7 @@
         "from": "1791296413",
         "per_page": 300
       },
-      "fetchedAt": "2026-12-07T10:50:35.844Z",
+      "fetchedAt": "2026-12-07T12:41:56.280Z",
       "responseSha256": "4031cf53fde2912d154ce440ecab375cc79648094b9cf8eb4fcca11cfdac914e",
       "pool": "4iJBde3Yi7QW8moNYwDGnkq9hAdDHK4E8GVysBE5kvJq",
       "dex": null,
@@ -823,7 +847,7 @@
       "params": {
         "include_inactive_source": true
       },
-      "fetchedAt": "2026-12-07T10:50:35.881Z",
+      "fetchedAt": "2026-12-07T12:41:56.283Z",
       "responseSha256": "d1790cadc51ccda88724c239e2508aff8ea43b15dbd9374212d66f882dbbbc22",
       "pool": null,
       "dex": null,
@@ -841,7 +865,7 @@
       "id": 8,
       "endpoint": "/onchain/networks/solana/tokens/Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT/info",
       "params": {},
-      "fetchedAt": "2026-12-07T10:50:35.883Z",
+      "fetchedAt": "2026-12-07T12:41:56.323Z",
       "responseSha256": "f14288a792e3c2bc1fe91cde866485b92fa73211ebf92b37aae551131b3ca2d6",
       "pool": null,
       "dex": null,
@@ -860,11 +884,12 @@
       "endpoint": "/onchain/networks/solana/pools/783kPvwHwDXaU32kV8NK5dB4JVeMWQwe8a3WUNZFpupr/ohlcv/day",
       "params": {
         "limit": 1000,
+        "token": "Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT",
         "aggregate": "1",
         "before_timestamp": 1795353902
       },
-      "fetchedAt": "2026-12-07T10:50:35.903Z",
-      "responseSha256": "d16ee431fd1eaf52a08ea7f2b5ba5498442d4f035af258b796bc0b8ca78a14ce",
+      "fetchedAt": "2026-12-07T12:41:56.456Z",
+      "responseSha256": "e39614ca502b5e2586dde7e50e4567b8fa5c7ec49e7a1cad0406d151cc09b4a3",
       "pool": "783kPvwHwDXaU32kV8NK5dB4JVeMWQwe8a3WUNZFpupr",
       "dex": null,
       "block": null,
@@ -885,7 +910,7 @@
         "from": "1795353842",
         "per_page": 300
       },
-      "fetchedAt": "2026-12-07T10:50:36.013Z",
+      "fetchedAt": "2026-12-07T12:41:56.589Z",
       "responseSha256": "993c2b6639c3dce5cdd1e40474c890f38b1eb00be78e486cc831542a55efbf45",
       "pool": "783kPvwHwDXaU32kV8NK5dB4JVeMWQwe8a3WUNZFpupr",
       "dex": null,
@@ -901,10 +926,12 @@
     },
     {
       "id": 11,
-      "endpoint": "/onchain/networks/solana/tokens/EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump/info",
-      "params": {},
-      "fetchedAt": "2026-12-07T10:50:36.145Z",
-      "responseSha256": "cb4ba63e1e341ebcefb5b3c14c570cf03b7e1efd21564012ee3b7b73c460ee18",
+      "endpoint": "/onchain/networks/solana/tokens/EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump/pools",
+      "params": {
+        "include_inactive_source": true
+      },
+      "fetchedAt": "2026-12-07T12:41:56.722Z",
+      "responseSha256": "c6bfc1bbb30f122e90c60bff5446f9ac75d7544325bd0e81b5cf261f9a274c82",
       "pool": null,
       "dex": null,
       "block": null,
@@ -919,12 +946,10 @@
     },
     {
       "id": 12,
-      "endpoint": "/onchain/networks/solana/tokens/EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump/pools",
-      "params": {
-        "include_inactive_source": true
-      },
-      "fetchedAt": "2026-12-07T10:50:36.282Z",
-      "responseSha256": "c6bfc1bbb30f122e90c60bff5446f9ac75d7544325bd0e81b5cf261f9a274c82",
+      "endpoint": "/onchain/networks/solana/tokens/EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump/info",
+      "params": {},
+      "fetchedAt": "2026-12-07T12:41:56.856Z",
+      "responseSha256": "cb4ba63e1e341ebcefb5b3c14c570cf03b7e1efd21564012ee3b7b73c460ee18",
       "pool": null,
       "dex": null,
       "block": null,
@@ -942,11 +967,12 @@
       "endpoint": "/onchain/networks/solana/pools/7U3D3A9m5iN8sSDkmPZFbicL3MqhB9aRXZA12HW8J2Y8/ohlcv/day",
       "params": {
         "limit": 1000,
+        "token": "EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump",
         "aggregate": "1",
         "before_timestamp": 1796043295
       },
-      "fetchedAt": "2026-12-07T10:50:36.409Z",
-      "responseSha256": "034576174d70f175f9788acb559ba7db5bd0c76ee59d15df1243603b0ad63219",
+      "fetchedAt": "2026-12-07T12:41:56.989Z",
+      "responseSha256": "8ac48616891f26a2cbc5e220ac181875b0765ae022cfd2913a932e3d1f13612c",
       "pool": "7U3D3A9m5iN8sSDkmPZFbicL3MqhB9aRXZA12HW8J2Y8",
       "dex": null,
       "block": null,
@@ -967,7 +993,7 @@
         "from": "1796043235",
         "per_page": 300
       },
-      "fetchedAt": "2026-12-07T10:50:36.547Z",
+      "fetchedAt": "2026-12-07T12:41:57.124Z",
       "responseSha256": "1a1000901819add18ecb01b62f1ecda2d95939f5fd0963b54df26e9d25fb920b",
       "pool": "7U3D3A9m5iN8sSDkmPZFbicL3MqhB9aRXZA12HW8J2Y8",
       "dex": null,
@@ -983,12 +1009,10 @@
     },
     {
       "id": 15,
-      "endpoint": "/onchain/networks/solana/tokens/H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1/pools",
-      "params": {
-        "include_inactive_source": true
-      },
-      "fetchedAt": "2026-12-07T10:50:36.680Z",
-      "responseSha256": "779ecded911fe26e102e63db8ed68150614dad19ceb15ba2646dbb941bde0ac6",
+      "endpoint": "/onchain/networks/solana/tokens/H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1/info",
+      "params": {},
+      "fetchedAt": "2026-12-07T12:41:57.256Z",
+      "responseSha256": "5751a7a627d05c1071d63d9c1a720c2c31af3c1675702cfc17c46f2a4df8cec3",
       "pool": null,
       "dex": null,
       "block": null,
@@ -1003,10 +1027,12 @@
     },
     {
       "id": 16,
-      "endpoint": "/onchain/networks/solana/tokens/H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1/info",
-      "params": {},
-      "fetchedAt": "2026-12-07T10:50:36.809Z",
-      "responseSha256": "5751a7a627d05c1071d63d9c1a720c2c31af3c1675702cfc17c46f2a4df8cec3",
+      "endpoint": "/onchain/networks/solana/tokens/H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1/pools",
+      "params": {
+        "include_inactive_source": true
+      },
+      "fetchedAt": "2026-12-07T12:41:57.389Z",
+      "responseSha256": "779ecded911fe26e102e63db8ed68150614dad19ceb15ba2646dbb941bde0ac6",
       "pool": null,
       "dex": null,
       "block": null,
@@ -1024,11 +1050,12 @@
       "endpoint": "/onchain/networks/solana/pools/HGQfgRBkLK6QBpR5FYcPNJ8Nm53mPWtTPV76MJpJC8WK/ohlcv/day",
       "params": {
         "limit": 1000,
+        "token": "H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1",
         "aggregate": "1",
         "before_timestamp": 1713765150
       },
-      "fetchedAt": "2026-12-07T10:50:36.943Z",
-      "responseSha256": "68e8e1a814efa13baffc3a4689149a11e3aee9f40f7db3a4d7ce4bd0a2750c8f",
+      "fetchedAt": "2026-12-07T12:41:57.522Z",
+      "responseSha256": "739a5837f017426260c33243f23f9716671ff2559f225b8f4fffb396bad8ca3a",
       "pool": "HGQfgRBkLK6QBpR5FYcPNJ8Nm53mPWtTPV76MJpJC8WK",
       "dex": null,
       "block": null,

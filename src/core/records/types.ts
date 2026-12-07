@@ -1,5 +1,6 @@
 // Dead-market record types (architecture §2). Facts only: what CoinGecko reports about a token's market, never
 // an outcome or advice. M3-01 builds the record; M1-01 defined the shape the `dead_records` table stores.
+import type { LastTradePriceSource } from "./price";
 
 export const DEAD_RULES = ["no_trade_30d", "reserve_below_100"] as const;
 export type DeadRule = (typeof DEAD_RULES)[number];
@@ -16,6 +17,7 @@ export const RECORD_FACTS = [
   "top_holder_share",
   "security_flags",
   "dead_rule",
+  "last_trade_price_usd",
 ] as const;
 export type RecordFact = (typeof RECORD_FACTS)[number];
 
@@ -56,6 +58,10 @@ export interface DeadMarketRecord {
   lastTradeAt: Date | null;
   /** Decimal string: the USD volume of that trade. */
   lastTradeUsd: string | null;
+  /** Decimal string: the token's USD unit price at that trade (M3-09); null when it is in `recordCoverage`. */
+  lastTradePriceUsd: string | null;
+  /** Where that price comes from; null with the price. */
+  lastTradePriceSource: LastTradePriceSource | null;
   liquiditySeries: LiquidityPoint[];
   /** Decimal string: total reserve across all pools now. */
   reserveUsdNow: string | null;

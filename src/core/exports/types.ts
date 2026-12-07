@@ -39,8 +39,18 @@ export interface ExportEvent {
   legs: ExportLeg[];
 }
 
-/** A dead-market record without its liquidity series: exports carry no CoinGecko series (organiser rule). */
-export type ExportDeadRecord = Omit<DeadMarketRecord, "liquiditySeries">;
+/**
+ * A dead-market record without its liquidity series: exports carry no CoinGecko series (organiser rule). M3-09 adds
+ * the derived value at the last trade (held × last-trade price, then the hourly rate in the export's fiat).
+ */
+export type ExportDeadRecord = Omit<DeadMarketRecord, "liquiditySeries"> & {
+  /** Exact USD value; null when the held amount is unknown or there is no last-trade price. */
+  valueAtLastTradeUsd: string | null;
+  /** The same in the export's fiat; null with the USD value or when no rate is stored for that hour. */
+  valueAtLastTradeFiat: string | null;
+  /** `ok`, `fx_gap` (no rate within 2 h before the last trade), or null when there is no USD value. */
+  valueAtLastTradeFx: "ok" | "fx_gap" | null;
+};
 
 export interface ExportScan {
   id: string;

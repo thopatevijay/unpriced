@@ -46,6 +46,8 @@ export interface Candle {
   low: string;
   close: string;
   volume: string;
+  /** The OHLCV request's `token` side (`base`, `quote` or a token address, M3-09); absent means `base`. */
+  token?: string;
 }
 
 // ---- MarketData port domain types (M2-02). Every value that can price a leg carries the id of the

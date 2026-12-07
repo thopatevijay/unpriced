@@ -28,7 +28,8 @@ export interface MarketData {
   /** The token's top pools (first page, 20), with `last_trade_timestamp` per pool. */
   tokenPools(mint: string, options: { includeInactive: boolean }): Promise<TokenPool[]>;
   /** Up to `limit` (≤ 1000) candles ending with the one that contains `beforeTs`, newest first. */
-  poolOhlcv(pool: string, timeframe: OhlcvTimeframe, aggregate: number, beforeTs: Date, limit: number): Promise<SourcedCandle[]>;
+  /** `token`: which side the candles price (`base`, `quote` or a token address; default `base`, M3-09). */
+  poolOhlcv(pool: string, timeframe: OhlcvTimeframe, aggregate: number, beforeTs: Date, limit: number, token?: string): Promise<SourcedCandle[]>;
   /** Current USD prices with `last_trade_timestamp` and `total_reserve_in_usd`, inactive sources included. */
   tokenPrices(mints: readonly string[]): Promise<TokenPrice[]>;
   /** Token data (`tokens/multi`, ≤ 50 per call, inactive sources included): last trade time and total reserve. */

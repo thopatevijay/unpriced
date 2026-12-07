@@ -18,6 +18,8 @@ export async function upsertDeadRecords(
       set: {
         lastTradeAt: sql`excluded.last_trade_at`,
         lastTradeUsd: sql`excluded.last_trade_usd`,
+        lastTradePriceUsd: sql`excluded.last_trade_price_usd`,
+        lastTradePriceSource: sql`excluded.last_trade_price_source`,
         liquiditySeries: sql`excluded.liquidity_series`,
         reserveUsdNow: sql`excluded.reserve_usd_now`,
         poolStatus: sql`excluded.pool_status`,

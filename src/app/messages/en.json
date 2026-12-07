@@ -742,7 +742,8 @@
         "rule": "Rule met",
         "lastTrade": "Last trade",
         "heldAtLast": "Held at last trade",
-        "record": "Record"
+        "record": "Record",
+        "valueAtLast": "Value at last trade ({fiat})"
       },
       "open": "Open record",
       "openLabel": "Open record for {token}",
@@ -756,10 +757,16 @@
       "asOf": "Checked when this record was written:"
     },
     "held": {
-      "amount": "{amount} tokens",
+      "amount": "{amount} {one, select, yes {token} other {tokens}}",
       "none": "None",
       "unknown": "Not known: this wallet's earlier history is incomplete, so the amount it held can't be counted.",
       "noPrice": "No price at the last trade was recorded, so no value is shown."
+    },
+    "value": {
+      "fxGap": "No {fiat} rate is stored for the hour of the last trade, so no {fiat} value is shown.",
+      "fxGapShort": "No {fiat} rate for that hour",
+      "unknown": "Not known: this wallet's earlier history is incomplete, so the amount it held can't be counted.",
+      "held": "Amount held: {amount}"
     },
     "record": {
       "title": "Market record: {symbol}",
@@ -775,6 +782,13 @@
         "held": "Held by this wallet at the last trade"
       },
       "lastTradeSize": "Size: {value} (USD, as CoinGecko reports it)",
+      "price": "Price: {price} per token (USD)",
+      "priceSource": {
+        "trade": "Price of the last trade (CoinGecko trades)",
+        "dayClose": "Day close on the last trade day (CoinGecko pool candle)"
+      },
+      "valueAtLast": "Value at last trade ({fiat}): {value}",
+      "valueBasis": "Amount held × {source, select, trade {price of the last trade} other {day close on the last trade day}}{fx, select, usd {} other { × the hourly USD to {fiat} rate for that hour (FX: hourly, CoinGecko)}}.",
       "reserveTotal": "{value} across all its markets (USD, CoinGecko's total for this token)",
       "pool": {
         "inactive": "Inactive",
@@ -811,6 +825,7 @@
         "citeLabel": "Source {n}",
         "endpointDocs": "What this CoinGecko endpoint returns",
         "fetched": "Fetched:",
+        "hash": "Response hash (SHA-256):",
         "geckoTerminalToken": "Token on GeckoTerminal",
         "geckoTerminalPool": "Pool on GeckoTerminal",
         "coinGecko": "Coin on CoinGecko"
@@ -825,7 +840,8 @@
       "pool_status": "the pools",
       "top_holder_share": "the top-10 holder share",
       "security_flags": "the security flags",
-      "dead_rule": "the rule"
+      "dead_rule": "the rule",
+      "last_trade_price_usd": "the price at the last trade"
     },
     "factName": {
       "last_trade_at": "Last trade time",
@@ -835,7 +851,8 @@
       "pool_status": "Pools",
       "top_holder_share": "Top-10 holder share",
       "security_flags": "Security flags",
-      "dead_rule": "Rule met"
+      "dead_rule": "Rule met",
+      "last_trade_price_usd": "Price at last trade"
     },
     "print": {
       "footer": "Scan {scanId}, generated {time} UTC"

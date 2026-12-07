@@ -1,4 +1,5 @@
-// FactsTable (dead-tokens.md): last trade (time and size), money left now (the token total; a pool's own reserve is
+// FactsTable (dead-tokens.md): last trade (time, size, the token's price then with its source, and the value of the
+// amount held at that price in the chosen fiat, M3-09), money left now (the token total; a pool's own reserve is
 // labelled as CoinGecko's per-pool figure, BL-01 7477348304), pools with status ("Graduated" only when CoinGecko says
 // so, BL-01 7477347132), holders and flags as CoinGecko reports them (named, never scored). A fact CoinGecko did
 // not give shows CoverageGap text instead.
@@ -6,12 +7,13 @@ import type { ReactNode } from "react";
 import { Address } from "@/app/_components/Address";
 import { formatMoney, significant } from "@/app/lib/format";
 import { t } from "@/app/lib/messages";
+import type { LastTradeValue } from "@/core/records/price";
 import type { PoolStatus, RecordFact, SecurityFlags } from "@/core/records/types";
 import type { DeadRecordRow } from "@/db/schema";
 import { LocalTime } from "./LocalTime";
 import { CoverageGap, RuleMet } from "./parts";
 import { SourceRefs } from "./SourcesList";
-import { heldView, isGap, rulesMet, type HeldView, type SourceView } from "./view-model";
+import { heldView, isGap, priceSourceLabel, priceText, rulesMet, valueBasis, valueView, type HeldView, type SourceView } from "./view-model";
 
 function Fact({ id, heading, children }: { id: string; heading: string; children: ReactNode }) {
   return (
@@ -86,7 +88,32 @@ function Flags({ f }: { f: SecurityFlags }) {
   );
 }
 
-export function FactsTable({ row, held, sources }: { row: DeadRecordRow; held: HeldView | null; sources: readonly SourceView[] }) {
+/** The value of the amount held at the last trade's price in the chosen fiat, or why there is none. */
+function LastValue({ row, heldRaw, value }: { row: DeadRecordRow; heldRaw: string | null; value: LastTradeValue }) {
+  const v = valueView(row, heldRaw === null ? null : { raw: heldRaw }, value);
+  const fiat = value.fiat.toUpperCase();
+  return (
+    <div className="grid gap-0.5" data-testid="dead-value" data-kind={v.kind}>
+      {v.kind === "value" ? (
+        <span className="font-semibold tabular-nums">{t("deadTokens.record.valueAtLast", { fiat, value: v.text })}</span>
+      ) : (
+        <span className="text-ink-muted">{v.text}</span>
+      )}
+      {v.kind === "value" && row.lastTradePriceSource ? <span className="text-sm text-ink-muted" data-testid="dead-value-basis">{valueBasis(row.lastTradePriceSource, value.fiat)}</span> : null}
+    </div>
+  );
+}
+
+interface FactsTableProps {
+  row: DeadRecordRow;
+  held: HeldView | null;
+  /** Raw held amount (signed) for the value line; null when the wallet held none. */
+  heldRaw: string | null;
+  value: LastTradeValue;
+  sources: readonly SourceView[];
+}
+
+export function FactsTable({ row, held, heldRaw, value, sources }: FactsTableProps) {
   const h = held ?? heldView(null);
   return (
     <dl className="grid gap-4" data-testid="dead-facts">
@@ -101,10 +128,18 @@ export function FactsTable({ row, held, sources }: { row: DeadRecordRow; held: H
         <OrGap row={row} sources={sources} fact="last_trade_usd">
           {row.lastTradeUsd ? <span>{t("deadTokens.record.lastTradeSize", { value: formatMoney(row.lastTradeUsd, "usd") })}</span> : null}
         </OrGap>
+        <OrGap row={row} sources={sources} fact="last_trade_price_usd">
+          {row.lastTradePriceUsd && row.lastTradePriceSource ? (
+            <>
+              <span data-testid="dead-price">{priceText(row.lastTradePriceUsd)}</span>
+              <span className="text-sm text-ink-muted" data-testid="dead-price-source">{priceSourceLabel(row.lastTradePriceSource)}</span>
+            </>
+          ) : null}
+        </OrGap>
+        <LastValue row={row} heldRaw={heldRaw} value={value} />
       </Fact>
       <Fact id="held" heading={t("deadTokens.record.section.held")}>
         <span className={h.known ? "" : "text-ink-muted"}>{h.text}</span>
-        {h.known ? <span className="text-sm text-ink-muted">{t("deadTokens.held.noPrice")}</span> : null}
       </Fact>
       <Fact id="reserve" heading={t("deadTokens.record.section.reserve")}>
         <OrGap row={row} sources={sources} fact="reserve_usd_now">

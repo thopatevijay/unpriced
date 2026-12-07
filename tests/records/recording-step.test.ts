@@ -84,6 +84,9 @@ describe.skipIf(!isLocal)("recording step (M3-01)", () => {
     expect(await rowsOf(id)).toEqual(rowsFirst);
     expect(rowsFirst).toHaveLength(5);
     expect(rowsFirst).toEqual(baseline);
+    // M3-09: the last-trade price and its source are part of the rows a re-run reproduces (4 dead tokens, 1 live).
+    expect(rowsFirst.map((r) => r.lastTradePriceSource ?? "none").sort()).toEqual(["day_close", "none", "trade", "trade", "trade"]);
+    expect(rowsFirst.filter((r) => r.lastTradePriceUsd !== null)).toHaveLength(4);
     const { rows } = await probe.query<{ n: number }>("SELECT count(*)::int AS n FROM dead_records WHERE scan_id = $1", [id]);
     expect(rows[0]!.n).toBe(5);
   });
@@ -98,7 +101,8 @@ describe.skipIf(!isLocal)("recording step (M3-01)", () => {
 
     const rows = await rowsOf(id);
     const thad = rows.find((r) => r.mint === MINTS.thad)!;
-    expect(thad.recordCoverage).toEqual(["last_trade_usd", "liquidity_series", "pool_status", "top_holder_share", "security_flags"]);
+    expect(thad.recordCoverage).toEqual(["last_trade_usd", "liquidity_series", "pool_status", "top_holder_share", "security_flags", "last_trade_price_usd"]);
+    expect([thad.lastTradePriceUsd, thad.lastTradePriceSource]).toEqual([null, null]);
     // The batch facts still stand for it.
     expect(thad.deadRule).toBe("no_trade_30d");
     expect(thad.reserveUsdNow).not.toBeNull();

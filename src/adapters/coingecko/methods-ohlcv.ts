@@ -15,7 +15,12 @@ export interface OhlcvRequest {
   aggregate: number;
   beforeTs: Date;
   limit: number;
+  /** CoinGecko's `token` param (`base`, `quote` or a token address): which side the candles price. Default `base`. */
+  token?: string;
 }
+
+/** The side a request without `token` prices (CoinGecko's default). */
+export const DEFAULT_OHLCV_TOKEN = "base";
 
 function windowKey(r: OhlcvRequest): OhlcWindowKey {
   if (!OHLCV_AGGREGATES[r.timeframe]?.includes(r.aggregate)) {
@@ -26,7 +31,8 @@ function windowKey(r: OhlcvRequest): OhlcWindowKey {
   }
   // Whole seconds: the API takes unix seconds, and the cache key must match what was asked.
   const beforeTs = new Date(Math.floor(r.beforeTs.getTime() / 1000) * 1000);
-  return { pool: r.pool, timeframe: `${r.timeframe}:${r.aggregate}`, beforeTs, limit: r.limit, candleSeconds: candleSeconds(r.timeframe, r.aggregate) };
+  const token = r.token ?? DEFAULT_OHLCV_TOKEN;
+  return { pool: r.pool, timeframe: `${r.timeframe}:${r.aggregate}`, token, beforeTs, limit: r.limit, candleSeconds: candleSeconds(r.timeframe, r.aggregate) };
 }
 
 export async function poolOhlcvMethod(ctx: MethodContext, r: OhlcvRequest): Promise<SourcedCandle[]> {
@@ -34,7 +40,8 @@ export async function poolOhlcvMethod(ctx: MethodContext, r: OhlcvRequest): Prom
   const cached = await readOhlcWindow(ctx.db, key);
   if (cached) return cached;
   const before = key.beforeTs.getTime() / 1000;
-  const q = { aggregate: String(r.aggregate), before_timestamp: before, limit: r.limit };
+  // `token` is sent only when asked for, so a base-side request stays byte-identical to the M2 requests (and fixtures).
+  const q = { aggregate: String(r.aggregate), before_timestamp: before, limit: r.limit, ...(r.token ? { token: r.token } : {}) };
   const got = await ctx.fetchValid(
     {
       path: `/onchain/networks/${N}/pools/${r.pool}/ohlcv/${r.timeframe}`,
@@ -47,7 +54,7 @@ export async function poolOhlcvMethod(ctx: MethodContext, r: OhlcvRequest): Prom
       return { pool: r.pool, candleTs: newest ? new Date(newest[0] * 1000) : null };
     },
   );
-  const candles = toCandles(got.data, r.pool, key.timeframe, got.receiptId);
+  const candles = toCandles(got.data, r.pool, key.timeframe, got.receiptId).map((c) => (key.token === DEFAULT_OHLCV_TOKEN ? c : { ...c, token: key.token }));
   await writeOhlcWindow(ctx.db, key, candles, got.receiptId, got.fetchedAt);
   return candles;
 }

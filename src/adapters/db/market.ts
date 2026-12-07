@@ -51,7 +51,7 @@ export async function upsertCandles(db: AnyDb, items: readonly Candle[]): Promis
     .insert(ohlcCache)
     .values([...items])
     .onConflictDoUpdate({
-      target: [ohlcCache.pool, ohlcCache.timeframe, ohlcCache.ts],
+      target: [ohlcCache.pool, ohlcCache.timeframe, ohlcCache.token, ohlcCache.ts],
       set: {
         open: sql`excluded.o`,
         high: sql`excluded.h`,

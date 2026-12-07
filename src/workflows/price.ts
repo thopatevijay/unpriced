@@ -135,7 +135,7 @@ async function cachedKeys(db: AnyDb, requests: readonly MarketRequest[]): Promis
   const out = new Set<string>();
   for (const r of requests) {
     if (r.kind !== "ohlcv") continue;
-    const key = { pool: r.pool, timeframe: `${r.timeframe}:1`, beforeTs: new Date(r.beforeTs * 1000), limit: r.limit, candleSeconds: RUNG_SECONDS[r.timeframe] };
+    const key = { pool: r.pool, timeframe: `${r.timeframe}:1`, token: "base", beforeTs: new Date(r.beforeTs * 1000), limit: r.limit, candleSeconds: RUNG_SECONDS[r.timeframe] };
     if (await readOhlcWindow(db, key)) out.add(r.key);
   }
   return out;

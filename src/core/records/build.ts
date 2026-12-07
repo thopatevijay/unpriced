@@ -4,6 +4,7 @@
 import type { PoolInfo, PoolTrade, SourcedCandle, TokenInfo, TokenPool, TokenPrice } from "../market/types";
 import { DEAD_NO_TRADE_MS, lastTradeAt as lastNonAnomalous } from "./dead-rule";
 import { isDead, knownTrades } from "./is-dead";
+import { lastTradePrice } from "./price";
 import { RECORD_FACTS, type DeadMarketRecord, type LiquidityPoint, type PoolStatus, type RecordFact, type SecurityFlags } from "./types";
 
 /** A fetched fact source: its value, or why there is none (`failed`: the request failed; else not available). */
@@ -90,6 +91,8 @@ export function buildDeadMarketRecord(mint: string, facts: RecordFacts): DeadMar
 
   const candles = value(facts.candles) ?? [];
   if (candles.length > 0) factReceipts.liquidity_series = ids(candles.map((c) => c.receiptId));
+  const price = lastTradePrice(mint, lastTradeAt, last, candles);
+  if (price) factReceipts.last_trade_price_usd = price.receiptIds;
 
   const reserveUsdNow = token?.totalReserveUsd ?? null;
   if (token && reserveUsdNow !== null) factReceipts.reserve_usd_now = [token.receiptId];
@@ -112,6 +115,8 @@ export function buildDeadMarketRecord(mint: string, facts: RecordFacts): DeadMar
     mint,
     lastTradeAt,
     lastTradeUsd: last?.volumeUsd ?? null,
+    lastTradePriceUsd: price?.usd ?? null,
+    lastTradePriceSource: price?.source ?? null,
     liquiditySeries: series(candles),
     reserveUsdNow,
     poolStatus: poolStatusList,

@@ -115,3 +115,14 @@ targetRules = ["generic-api-key"]
 regexTarget = "match"
 paths = ['''^tests/helpers/chain-evidence\.ts$''']
 regexes = ['''^token2022-holder"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']
+
+# The dead-record fixture (M3-09) and the manifest of its recorded CoinGecko set store request params; the day
+# OHLCV request carries `token=<mint>` (a public Solana mint address), which generic-api-key reads as
+# "token = <secret>". Only that exact shape (a base58 pubkey), only in those two files.
+[[allowlists]]
+description = "Solana mint addresses in the dead-record fixture's receipt params (M3-09)"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''^tests/fixtures/records/dead-records\.json$''', '''^tests/fixtures/coingecko/records/manifest\.json$''']
+regexes = ['''^"?token"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']

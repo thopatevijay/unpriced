@@ -152,6 +152,8 @@ describe.skipIf(!isLocal)("db schema (M1-01)", () => {
         mint: "DeadMint1111111111111111111111111111111111",
         lastTradeAt: null,
         lastTradeUsd: null,
+        lastTradePriceUsd: null,
+        lastTradePriceSource: null,
         liquiditySeries: [],
         reserveUsdNow: "12.5",
         poolStatus: [],

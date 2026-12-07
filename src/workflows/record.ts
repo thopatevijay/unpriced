@@ -2,8 +2,10 @@
 // reference assets SOL/USDC/USDT left out), upserted on `(scan_id, mint)`. Calls, through the market adapter (shared
 // bucket, per-scan cap, breaker, receipts): `tokens/multi` (≤ 50 mints per call) for every mint; then, for each mint
 // that data shows dead, token pools (inactive and bonding-curve pools included), `pool()` for its own launchpad pool,
-// day OHLCV of the last-traded pool (`ohlc_cache`), `trades/range` around its last trade (only on or after
+// day OHLCV of the last-traded pool priced for this mint (`token=<mint>`, `ohlc_cache`), `trades/range` around its last trade (only on or after
 // 2026-05-01) and token info. A token that is not dead keeps the tokens/multi facts only (the cap goes to the dead).
+// The record also states the token's USD price at its last trade (M3-09): the trade's own price, or before 2026-05-01
+// the day close of that candle series; 0 extra calls.
 // A CoinGecko failure (5xx, timeout, cap, breaker, schema) marks only the facts it would have given, in that mint's
 // `record_coverage`; the scan then ends `partial`, never `failed`. When the `tokens/multi` batch itself fails, the
 // mints of that batch get no further requests (CoinGecko is failing; the cap is kept): every fact is in coverage.
@@ -106,7 +108,8 @@ async function gatherFacts(market: MarketData | null, attempt: Attempt, mint: st
     const last = lastTradedPool(pools.value);
     if (last?.lastTradeAt) {
       const lastAt = last.lastTradeAt;
-      candles = await attempt("pool_ohlcv_day", mint, () => m.poolOhlcv(last.address, "day", 1, lastAt, SERIES_DAYS));
+      // token=<mint>: the candles price this token whichever side of the pool it is (M3-09); same one call.
+      candles = await attempt("pool_ohlcv_day", mint, () => m.poolOhlcv(last.address, "day", 1, lastAt, SERIES_DAYS, mint));
       if (lastAt.getTime() >= POOL_TRADES_FLOOR_MS) {
         const w = lastTradeWindow(lastAt);
         const got = await attempt("pool_trades_range", mint, () => m.poolTradesRange(last.address, w.from, w.to));

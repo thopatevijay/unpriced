@@ -17,7 +17,7 @@ export { countTransactionsBeforeSlot, listEventsPage, upsertEvents, upsertLegs, 
 export { insertPriceAssignments, upsertPriceAssignments, type LegPriceAssignment } from "./pricing";
 export { upsertCandles, upsertFxHourly, upsertReceipt, upsertTradePrices } from "./market";
 export { listDeadRecords, listRecordMints, upsertDeadRecords } from "./records";
-export { loadDeadRecord, loadDeadTokens, type DeadTokenList, type DeadTokenRecord, type HeldAmount } from "./dead-tokens";
+export { deadRecordValues, heldAtLastTrade, loadDeadRecord, loadDeadTokens, type DeadTokenList, type DeadTokenRecord, type HeldAmount } from "./dead-tokens";
 export { fxGapRange, getFiatValues, listFxRates, type FiatValueQuery, type FxGapRange, type LegFiatValue } from "./fx";
 export {
   commitReadPage,

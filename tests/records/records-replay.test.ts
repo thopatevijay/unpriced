@@ -102,7 +102,30 @@ describe.skipIf(!isLocal)("dead-market records from recorded CoinGecko responses
     expect(r.lastTradeAt?.toISOString()).toBe("2026-12-07T08:52:15.000Z");
     expect(Number(r.reserveUsdNow)).toBeGreaterThan(1_000_000);
     expect(Object.keys(r.factReceipts).sort()).toEqual(["dead_rule", "last_trade_at", "reserve_usd_now"]);
-    expect(r.recordCoverage).toEqual(["last_trade_usd", "liquidity_series", "pool_status", "top_holder_share", "security_flags"]);
+    expect(r.recordCoverage).toEqual(["last_trade_usd", "liquidity_series", "pool_status", "top_holder_share", "security_flags", "last_trade_price_usd"]);
+    expect([r.lastTradePriceUsd, r.lastTradePriceSource]).toEqual([null, null]);
+  });
+
+  it("M3-09: every dead token has its last-trade price with a receipt: the trade's own price, or the day close before May 2026", async () => {
+    const dead = [...rows.values()].filter((r) => r.deadRule !== null);
+    expect(dead).toHaveLength(4);
+    for (const r of dead) {
+      expect(r.lastTradePriceUsd, r.mint).toMatch(/^\d+(\.\d+)?$/);
+      expect(r.factReceipts.last_trade_price_usd, r.mint).toHaveLength(1);
+      expect(r.recordCoverage).not.toContain("last_trade_price_usd");
+    }
+    // Last trades on or after 2026-05-01: the trades/range response that also gives the trade size.
+    for (const m of [MINTS.dinger, MINTS.gaza, MINTS.solc]) {
+      expect(row(m).lastTradePriceSource, m).toBe("trade");
+      expect(row(m).factReceipts.last_trade_price_usd).toEqual(row(m).factReceipts.last_trade_usd);
+    }
+    // THAD (2024): the close of 22 Apr 2024 from the day candles requested with token=<THAD mint>.
+    expect([row(MINTS.thad).lastTradePriceSource, row(MINTS.thad).lastTradePriceUsd]).toEqual(["day_close", "0.000000013311008579422799"]);
+    const [thadReceipt] = row(MINTS.thad).factReceipts.last_trade_price_usd!;
+    expect(row(MINTS.thad).factReceipts.liquidity_series).toEqual([thadReceipt]);
+    const { rows: rc } = await probe.query<{ endpoint: string; params: Record<string, unknown> }>("SELECT endpoint, params FROM receipts WHERE id = $1", [thadReceipt]);
+    expect(rc[0]!.endpoint).toBe("/onchain/networks/solana/pools/HGQfgRBkLK6QBpR5FYcPNJ8Nm53mPWtTPV76MJpJC8WK/ohlcv/day");
+    expect(rc[0]!.params).toMatchObject({ token: MINTS.thad });
   });
 
   it("every fact has a receipt id unless it is listed in record_coverage", () => {

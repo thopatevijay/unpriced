@@ -8,6 +8,7 @@ import { displaySymbol } from "@/core/ledger/symbol";
 import type { EventKind, LegDirection, LegRole } from "@/core/ledger/types";
 import type { Fiat } from "@/core/pricing/currencies";
 import type { NeedsReviewReason, PriceReceipt, PriceTier } from "@/core/pricing/types";
+import { deadRecordValues, heldAtLastTrade } from "./dead-tokens";
 import { getFiatValues, rowsOf } from "./fx";
 import { getScan } from "./scans";
 import type { AnyDb } from "./types";
@@ -69,10 +70,11 @@ function toLeg(r: Row, fiatByLeg: ReadonlyMap<number, string | null>): ExportLeg
   };
 }
 
-async function exportDeadRecords(db: AnyDb, scanId: string): Promise<ExportDeadRecord[]> {
+async function exportDeadRecords(db: AnyDb, scanId: string, fiat: Fiat): Promise<ExportDeadRecord[]> {
   const rows = await db
     .select({
       mint: deadRecords.mint, lastTradeAt: deadRecords.lastTradeAt, lastTradeUsd: deadRecords.lastTradeUsd,
+      lastTradePriceUsd: deadRecords.lastTradePriceUsd, lastTradePriceSource: deadRecords.lastTradePriceSource,
       reserveUsdNow: deadRecords.reserveUsdNow, poolStatus: deadRecords.poolStatus, topHolderShare: deadRecords.topHolderShare,
       securityFlags: deadRecords.securityFlags, deadRule: deadRecords.deadRule, recordCoverage: deadRecords.recordCoverage,
       receiptIds: deadRecords.receiptIds, factReceipts: deadRecords.factReceipts,
@@ -80,7 +82,18 @@ async function exportDeadRecords(db: AnyDb, scanId: string): Promise<ExportDeadR
     .from(deadRecords)
     .where(eq(deadRecords.scanId, scanId))
     .orderBy(deadRecords.mint);
-  return rows.map((r) => ({ ...r, deadRule: r.deadRule as ExportDeadRecord["deadRule"] }));
+  // M3-09: only the derived value at the last trade (held × price × hourly FX), never the price's response.
+  const values = await deadRecordValues(db, scanId, rows, await heldAtLastTrade(db, scanId), fiat);
+  return rows.map((r) => {
+    const v = values.get(r.mint);
+    return {
+      ...r,
+      deadRule: r.deadRule as ExportDeadRecord["deadRule"],
+      valueAtLastTradeUsd: v?.usd ?? null,
+      valueAtLastTradeFiat: v?.value ?? null,
+      valueAtLastTradeFx: v?.fx ?? null,
+    };
+  });
 }
 
 export interface ExportScanQuery {
@@ -96,7 +109,7 @@ export async function loadExportScan(db: AnyDb, scanId: string, q: ExportScanQue
   if (!scan) return undefined;
   const fiatValues = await getFiatValues(db, scanId, q.fiat);
   const fiatByLeg = new Map(fiatValues.map((v) => [v.legId, v.fiatUnitPrice]));
-  const [events, dead] = await Promise.all([exportEvents(db, scanId, fiatByLeg), exportDeadRecords(db, scanId)]);
+  const [events, dead] = await Promise.all([exportEvents(db, scanId, fiatByLeg), exportDeadRecords(db, scanId, q.fiat)]);
   return {
     id: scan.id,
     wallet: scan.wallet,

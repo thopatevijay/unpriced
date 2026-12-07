@@ -50,6 +50,9 @@ function Source({ s }: { s: SourceView }) {
       <span className="text-ink-muted">
         {t("deadTokens.record.source.fetched")} <LocalTime iso={s.fetchedAt} />
       </span>
+      <span className="text-ink-muted" data-testid="dead-source-hash">
+        {t("deadTokens.record.source.hash")} <code className="font-mono text-xs break-all">{s.responseSha256}</code>
+      </span>
       <span className="flex flex-wrap gap-x-4">
         {s.docsUrl ? <Link href={s.docsUrl} className="docs-link">{t("deadTokens.record.source.endpointDocs")}</Link> : null}
         {s.pages.map((p) => (

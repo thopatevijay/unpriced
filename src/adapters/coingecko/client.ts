@@ -129,7 +129,7 @@ export function createCoingeckoMarket(o: CoingeckoMarketOptions): MarketData {
     walletTrades: (wallet, token, from, to) => walletTradesMethod(ctx, wallet, token, from, to),
     poolTradesRange: (pool, from, to) => poolTradesRangeMethod(ctx, pool, from, to),
     tokenPools: (mint, options) => tokenPoolsMethod(ctx, mint, options.includeInactive),
-    poolOhlcv: (pool, timeframe, aggregate, beforeTs, limit) => poolOhlcvMethod(ctx, { pool, timeframe, aggregate, beforeTs, limit }),
+    poolOhlcv: (pool, timeframe, aggregate, beforeTs, limit, token) => poolOhlcvMethod(ctx, { pool, timeframe, aggregate, beforeTs, limit, ...(token ? { token } : {}) }),
     tokenPrices: (mints) => tokenPricesMethod(ctx, mints),
     tokensMulti: (mints) => tokensMultiMethod(ctx, mints),
     pool: (address) => poolMethod(ctx, address),

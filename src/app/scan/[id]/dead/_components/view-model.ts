@@ -3,9 +3,10 @@
 import type { StoredReceipt } from "@/adapters/db";
 import { formatRawAmount } from "@/core/amount";
 import { displaySymbol } from "@/core/ledger/symbol";
+import type { LastTradeValue } from "@/core/records/price";
 import type { RecordFact } from "@/core/records/types";
 import type { DeadRecordRow } from "@/db/schema";
-import { exactAmount, shortenMiddle } from "@/app/lib/format";
+import { exactAmount, formatMoney, formatUnitPrice, shortenMiddle } from "@/app/lib/format";
 import { t } from "@/app/lib/messages";
 
 const DAY_MS = 86_400_000;
@@ -18,6 +19,7 @@ export const FACT_ORDER: readonly RecordFact[] = [
   "dead_rule",
   "last_trade_at",
   "last_trade_usd",
+  "last_trade_price_usd",
   "reserve_usd_now",
   "pool_status",
   "liquidity_series",
@@ -65,7 +67,43 @@ export interface HeldView {
 export function heldView(held: { raw: string; decimals: number } | null | undefined): HeldView {
   if (!held || /^0+$/.test(held.raw)) return { text: t("deadTokens.held.none"), known: true };
   if (held.raw.startsWith("-")) return { text: t("deadTokens.held.unknown"), known: false };
-  return { text: t("deadTokens.held.amount", { amount: exactAmount(held.raw, held.decimals) }), known: true };
+  const one = BigInt(held.raw) === 10n ** BigInt(held.decimals) ? "yes" : "no";
+  return { text: t("deadTokens.held.amount", { amount: exactAmount(held.raw, held.decimals), one }), known: true };
+}
+
+export interface ValueView {
+  /** `value`: a number in the chosen fiat; `gap`: no rate for that hour; `noPrice`: no price recorded; `unknown`: held amount not known. */
+  kind: "value" | "gap" | "noPrice" | "unknown";
+  text: string;
+}
+
+/** The value at the last trade in the chosen fiat, or why there is none (never a number without a rate). */
+export function valueView(row: Pick<DeadRecordRow, "lastTradePriceUsd">, held: { raw: string } | null | undefined, v: LastTradeValue, short = false): ValueView {
+  if (held?.raw.startsWith("-")) return { kind: "unknown", text: t("deadTokens.value.unknown") };
+  if (row.lastTradePriceUsd === null || v.usd === null) return { kind: "noPrice", text: t("deadTokens.held.noPrice") };
+  if (v.fx === "fx_gap" || v.value === null) return { kind: "gap", text: t(short ? "deadTokens.value.fxGapShort" : "deadTokens.value.fxGap", { fiat: v.fiat.toUpperCase() }) };
+  return { kind: "value", text: formatMoney(v.value, v.fiat) };
+}
+
+/** "$0.00001331 per token (USD)": the stored unit price, never converted (it is the fact CoinGecko states). */
+export function priceText(priceUsd: string): string {
+  return t("deadTokens.record.price", { price: formatUnitPrice(priceUsd, "usd") });
+}
+
+/** How the value was worked out: only the steps actually taken (the price's source; the FX step only outside USD). */
+export function valueBasis(source: NonNullable<DeadRecordRow["lastTradePriceSource"]>, fiat: string): string {
+  return t("deadTokens.record.valueBasis", { source, fx: fiat, fiat: fiat.toUpperCase() });
+}
+
+/** The label of where the price comes from. */
+export function priceSourceLabel(source: NonNullable<DeadRecordRow["lastTradePriceSource"]>): string {
+  return t(source === "trade" ? "deadTokens.record.priceSource.trade" : "deadTokens.record.priceSource.dayClose");
+}
+
+/** "Amount held: 1 token" / "1,234.5 tokens" / "None" under a value; null when it is not known. */
+export function heldAmountLine(held: { raw: string; decimals: number } | null | undefined): string | null {
+  const h = heldView(held);
+  return h.known ? t("deadTokens.value.held", { amount: h.text }) : null;
 }
 
 /** A decimal string of a held amount, for tests and the print view. */
@@ -117,6 +155,8 @@ export interface FactSourceView {
   request: { full: string; display: string };
   docsUrl: string | null;
   fetchedAt: string;
+  /** SHA-256 of the response body (the body itself is never stored). */
+  responseSha256: string;
   pages: PublicPage[];
 }
 
@@ -148,7 +188,9 @@ export function factViews(row: Pick<DeadRecordRow, "mint" | "factReceipts" | "re
     const sources = ids.flatMap((id) => {
       const r = byId.get(id);
       if (!r) return [];
-      return [{ receiptId: id, request: requestDisplay(r), docsUrl: endpointDocs(r.endpoint), fetchedAt: r.fetchedAt.toISOString(), pages: publicPages(r, row.mint) }];
+      return [{
+        receiptId: id, request: requestDisplay(r), docsUrl: endpointDocs(r.endpoint), fetchedAt: r.fetchedAt.toISOString(), responseSha256: r.responseSha256, pages: publicPages(r, row.mint),
+      }];
     });
     return { fact, gap: row.recordCoverage.includes(fact) || sources.length === 0, sources };
   });

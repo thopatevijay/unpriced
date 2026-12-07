@@ -20,6 +20,7 @@ import { EVENT_KINDS, LEG_DIRECTIONS, LEG_ROLES, type ReadPhase } from "../core/
 import type { PricePhase } from "../core/scans/types";
 import type { FxHourly, PublicLink } from "../core/market/types";
 import { PRICE_TIERS, type PriceReceipt } from "../core/pricing/types";
+import type { LastTradePriceSource } from "../core/records/price";
 import type { LiquidityPoint, PoolStatus, RecordFact, SecurityFlags } from "../core/records/types";
 import { HISTORY_COVERAGES, SCAN_STATUSES, type PricingCoverage } from "../core/scans/types";
 
@@ -210,6 +211,8 @@ export const ohlcCache = pgTable(
   {
     pool: text("pool").notNull(),
     timeframe: text("timeframe").notNull(),
+    // M3-09: the side the candle prices (OHLCV `token` param: base, quote or a token address).
+    token: text("token").notNull().default("base"),
     ts: tz("ts").notNull(),
     open: decimal("o").notNull(),
     high: decimal("h").notNull(),
@@ -218,7 +221,7 @@ export const ohlcCache = pgTable(
     volume: decimal("v").notNull(),
     fetchedAt: tz("fetched_at").notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.pool, t.timeframe, t.ts] })],
+  (t) => [primaryKey({ columns: [t.pool, t.timeframe, t.token, t.ts] })],
 );
 
 // Which OHLCV request a set of cached candles answered (M2-02). Responses are sparse (only traded
@@ -229,6 +232,7 @@ export const ohlcCacheWindows = pgTable(
   {
     pool: text("pool").notNull(),
     timeframe: text("timeframe").notNull(),
+    token: text("token").notNull().default("base"),
     beforeTs: tz("before_ts").notNull(),
     limit: integer("lim").notNull(),
     candleCount: integer("candle_count").notNull(),
@@ -239,7 +243,7 @@ export const ohlcCacheWindows = pgTable(
       .references(() => receipts.id, { onDelete: "restrict" }),
     fetchedAt: tz("fetched_at").notNull(),
   },
-  (t) => [primaryKey({ columns: [t.pool, t.timeframe, t.beforeTs, t.limit] })],
+  (t) => [primaryKey({ columns: [t.pool, t.timeframe, t.token, t.beforeTs, t.limit] })],
 );
 
 export const tradePriceCache = pgTable("trade_price_cache", {
@@ -262,6 +266,9 @@ export const deadRecords = pgTable(
     mint: text("mint").notNull(),
     lastTradeAt: tz("last_trade_at"),
     lastTradeUsd: decimal("last_trade_usd"),
+    // M3-09: the USD unit price at the last trade and where it comes from (`trade` | `day_close`).
+    lastTradePriceUsd: decimal("last_trade_price_usd"),
+    lastTradePriceSource: text("last_trade_price_source").$type<LastTradePriceSource>(),
     liquiditySeries: jsonb("liquidity_series").$type<LiquidityPoint[]>().notNull().default([]),
     reserveUsdNow: decimal("reserve_usd_now"),
     poolStatus: jsonb("pool_status").$type<PoolStatus[]>().notNull().default([]),

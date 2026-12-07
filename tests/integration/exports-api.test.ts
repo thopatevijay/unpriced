@@ -57,9 +57,9 @@ describe.skipIf(!isLocal)("exports API (M3-04)", () => {
       { legId: spamLeg!, tier: "needs_review", usdUnitPrice: null, receiptId: null, reason: "spam_excluded" },
     ]);
     await upsertDeadRecords(db, scanId, [{
-      mint: TOKEN, lastTradeAt: new Date("2024-04-01T00:00:00Z"), lastTradeUsd: "0.5", liquiditySeries: [{ day: "2024-04-01", reserveUsd: "10", volumeUsd: "1" }],
+      mint: TOKEN, lastTradeAt: new Date("2024-04-01T00:00:00Z"), lastTradeUsd: "0.5", lastTradePriceUsd: "0.25", lastTradePriceSource: "day_close", liquiditySeries: [{ day: "2024-04-01", reserveUsd: "10", volumeUsd: "1" }],
       reserveUsdNow: "3", poolStatus: [], topHolderShare: null, securityFlags: null, deadRule: "no_trade_30d", recordCoverage: ["top_holder_share", "security_flags"], receiptIds: [receiptId],
-      factReceipts: { last_trade_at: [receiptId], last_trade_usd: [receiptId], liquidity_series: [receiptId], reserve_usd_now: [receiptId], pool_status: [receiptId], dead_rule: [receiptId] },
+      factReceipts: { last_trade_at: [receiptId], last_trade_usd: [receiptId], liquidity_series: [receiptId], reserve_usd_now: [receiptId], pool_status: [receiptId], dead_rule: [receiptId], last_trade_price_usd: [receiptId] },
     }]);
     handler = createExportHandler({ db: () => db, now: () => new Date("2026-12-07T00:00:00Z") });
   });
@@ -88,6 +88,11 @@ describe.skipIf(!isLocal)("exports API (M3-04)", () => {
     expect(body).not.toContain("liquiditySeries");
     expect(body).not.toContain("volumeUsd");
     expect(json.dead_records[0]!.factReceipts.liquidity_series).toHaveLength(1);
+    // M3-09: only the derived values: the stored price, its source, and held (2.955673) × $0.25 at the last trade.
+    expect(json.dead_records[0]).toMatchObject({
+      lastTradePriceUsd: "0.25", lastTradePriceSource: "day_close", valueAtLastTradeUsd: "0.73891825", valueAtLastTradeFiat: "0.73891825", valueAtLastTradeFx: "ok",
+    });
+    expect(json.attribution).toBe("Data by CoinGecko API");
     const legs = json.events.flatMap((e) => e.legs);
     expect(legs).toHaveLength(4);
     expect(legs.find((l) => l.reason === "no_market")).toMatchObject({ usdUnitPrice: null, usdValue: null, receiptLink: null });

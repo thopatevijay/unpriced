@@ -3,24 +3,28 @@
 // no header or buttons, links followed by their URL, footer with scan id, generation time, attribution and disclaimer.
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { StoredReceipt } from "@/adapters/db";
+import type { HeldAmount, StoredReceipt } from "@/adapters/db";
 import { Address } from "@/app/_components/Address";
 import { t } from "@/app/lib/messages";
+import type { LastTradeValue } from "@/core/records/price";
 import type { Scan } from "@/core/scans/types";
 import type { DeadRecordRow } from "@/db/schema";
+import { DeadCurrency } from "./DeadCurrency";
 import { FactsTable } from "./FactsTable";
 import { Attribution, CoverageGap, Disclaimer, historySummary, ScanNotes } from "./parts";
 import { PrintButton } from "./PrintButton";
 import { SeriesChart, SeriesPrintList } from "./SeriesChart";
 import { SourceRefs, SourcesList } from "./SourcesList";
 import "./dead-print.css";
-import { factViews, isGap, seriesPoints, sourceViews, tokenLabel, type HeldView } from "./view-model";
+import { factViews, heldView, isGap, seriesPoints, sourceViews, tokenLabel } from "./view-model";
 
 export interface DeadRecordViewProps {
   scan: Pick<Scan, "id" | "status" | "historyCoverage">;
   record: DeadRecordRow;
   receipts: readonly StoredReceipt[];
-  held: HeldView | null;
+  held: HeldAmount | null;
+  /** The value at the last trade in the chosen fiat (M3-09). */
+  value: LastTradeValue;
   /** When this page was generated (the print footer). */
   generatedAt: Date;
 }
@@ -42,7 +46,7 @@ function Section({ id, heading, children }: { id: string; heading: string; child
   );
 }
 
-export function DeadRecordView({ scan, record, receipts, held, generatedAt }: DeadRecordViewProps) {
+export function DeadRecordView({ scan, record, receipts, held, value, generatedAt }: DeadRecordViewProps) {
   const points = seriesPoints(record.liquiditySeries);
   const facts = factViews(record, receipts);
   const sources = sourceViews(facts);
@@ -66,13 +70,14 @@ export function DeadRecordView({ scan, record, receipts, held, generatedAt }: De
           </span>
         </p>
         <Disclaimer />
+        <DeadCurrency fiat={value.fiat} />
       </header>
       <div className="no-print">
         <ScanNotes scan={scan} />
       </div>
       <div className="record-grid grid gap-6 lg:grid-cols-12">
         <div className="area-facts lg:col-span-7">
-          <FactsTable row={record} held={held} sources={sources} />
+          <FactsTable row={record} held={heldView(held)} heldRaw={held?.raw ?? null} value={value} sources={sources} />
         </div>
         <div className="area-chart lg:col-span-5">
           <Section id="dead-series" heading={t("deadTokens.record.section.series")}>

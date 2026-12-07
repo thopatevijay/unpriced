@@ -7,6 +7,7 @@ import { EVENT_KINDS, LEG_DIRECTIONS, LEG_ROLES } from "../ledger/types";
 import { FIAT_CURRENCIES } from "../pricing/currencies";
 import { FX_LABEL } from "../pricing/fx";
 import { NEEDS_REVIEW_REASONS, PRICE_TIERS } from "../pricing/types";
+import { LAST_TRADE_PRICE_SOURCES } from "../records/price";
 import { DEAD_RULES, RECORD_FACTS } from "../records/types";
 import { HISTORY_COVERAGES } from "../scans/types";
 import { ATTRIBUTION, fileSafe, num, receiptUrl, toCsv, type CsvCell } from "./csv";
@@ -69,6 +70,12 @@ const deadRecordSchema = z.object({
   mint: z.string().min(1),
   lastTradeAt: z.string().nullable(),
   lastTradeUsd: decimal.nullable(),
+  /** M3-09: the USD unit price at the last trade, where it comes from, and the derived value (no response, no series). */
+  lastTradePriceUsd: decimal.nullable(),
+  lastTradePriceSource: z.enum(LAST_TRADE_PRICE_SOURCES).nullable(),
+  valueAtLastTradeUsd: decimal.nullable(),
+  valueAtLastTradeFiat: decimal.nullable(),
+  valueAtLastTradeFx: z.enum(["ok", "fx_gap"]).nullable(),
   reserveUsdNow: decimal.nullable(),
   poolStatus: z.array(
     z.object({

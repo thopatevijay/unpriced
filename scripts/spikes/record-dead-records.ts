@@ -4,6 +4,10 @@
  *   fixtures <fixture-dir> <mint...>   runs the recording step live for these mints (one synthetic transfer per mint in
  *                                      a scratch database drives the mint list) and saves every CoinGecko response,
  *                                      through the real adapter, to tests/fixtures/coingecko/<fixture-dir>/ + manifest.
+ *   candles <fixture-dir>              M3-09: re-runs the recording step over an existing set (same mints, same recording
+ *                                      time), answering every request the set already holds from it and making only the
+ *                                      missing ones live (the day OHLCV requests now carry `token=<mint>`). Saves those
+ *                                      and drops the superseded ones from the manifest.
  *   live <wallet-label> <price-dir>    a real wallet end to end: history from the recorded Helius pages (0 credits),
  *                                      pricing replayed from tests/fixtures/coingecko/<price-dir> (counted on the scan's
  *                                      cap like live calls), then the recording step LIVE. Prints cg_calls vs the cap.
@@ -14,7 +18,7 @@
  *   DATABASE_URL=postgres://postgres:postgres@localhost:5432/unpriced \
  *     pnpm tsx --env-file=.env scripts/spikes/record-dead-records.ts fixtures records <mint...>
  */
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -34,7 +38,9 @@ import { replayFetch, WALLET_SCRIPTS } from "../../tests/helpers/helius-replay";
 
 const SPEND_LOG = "~/hackathons/unpriced/docs/recon/coingecko-calls.jsonl";
 const [mode, arg, ...rest] = process.argv.slice(2);
-if ((mode !== "fixtures" && mode !== "live") || !arg) throw new Error("usage: record-dead-records.ts fixtures <dir> <mint...> | live <wallet-label> <price-dir>");
+if ((mode !== "fixtures" && mode !== "live" && mode !== "candles") || !arg) {
+  throw new Error("usage: record-dead-records.ts fixtures <dir> <mint...> | candles <dir> | live <wallet-label> <price-dir>");
+}
 const base = process.env.DATABASE_URL ?? "";
 if (!/^postgres(ql)?:\/\/[^@]+@(localhost|127\.0\.0\.1)[:/]/.test(base)) throw new Error("DATABASE_URL must be a local Postgres");
 
@@ -79,7 +85,7 @@ function liveFetch(tag: string, out: string | null): typeof fetch {
     if (out) {
       const file = `${kindOf(path)}-${String(live).padStart(3, "0")}.json`;
       writeFileSync(join(out, file), body);
-      manifest.push({ file, path, params: typed(reqUrl.searchParams), recordedAt: new Date().toISOString(), status: res.status, credits: null, note: "M3-01 dead-market record recording" });
+      manifest.push({ file, path, params: typed(reqUrl.searchParams), recordedAt: new Date().toISOString(), status: res.status, credits: null, note: `${TAG} dead-market record recording` });
     }
     return new Response(body, { status: res.status, headers: res.headers });
   }) as typeof fetch;
@@ -106,6 +112,29 @@ if (mode === "fixtures") {
   const result = await runRecording({ db, market, log, concurrency: 1 }, scanId);
   writeFileSync(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 1)}\n`);
   console.log(JSON.stringify({ result, liveCalls: live }));
+} else if (mode === "candles") {
+  const out = join("tests/fixtures/coingecko", arg);
+  const old = JSON.parse(readFileSync(join(out, "manifest.json"), "utf8")) as Entry[];
+  const multi = old.find((e) => e.path.includes("/tokens/multi/"));
+  if (!multi) throw new Error("candles: the set has no tokens/multi recording");
+  await syntheticScan(multi.path.split("/").pop()!.split(","));
+  const replay = scanReplayFetch(arg);
+  const record = liveFetch(`${TAG} record fixtures`, out);
+  // Recorded answers first; a request the set does not hold goes live (and is saved).
+  const hybrid = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    const misses = replay.misses.length;
+    const res = await replay.fetch(input, init);
+    return replay.misses.length === misses ? res : record(input, init);
+  }) as typeof fetch;
+  const market = createCoingeckoMarket({ ...config, db, scanId, logger: log, fetch: hybrid });
+  const recordedAt = new Date(old[0]!.recordedAt);
+  const result = await runRecording({ db, market, log, now: () => recordedAt, concurrency: 1 }, scanId);
+  // The base-side day OHLCV recordings are superseded; the rest keep their order (the set's recording time is the first).
+  const stale = old.filter((e) => e.path.includes("/ohlcv/") && e.params.token === undefined);
+  for (const e of stale) rmSync(join(out, e.file));
+  const next = [...old.filter((e) => !stale.includes(e)), ...manifest];
+  writeFileSync(join(out, "manifest.json"), `${JSON.stringify(next, null, 1)}\n`);
+  console.log(JSON.stringify({ result, liveCalls: live, replayed: replay.calls.length - replay.misses.length, dropped: stale.map((e) => e.file) }));
 } else {
   const wallet = WALLET_SCRIPTS[arg];
   const priceDir = rest[0];

@@ -17,6 +17,8 @@ export interface OhlcWindowKey {
   pool: string;
   /** `<timeframe>:<aggregate>`, as in `ohlc_cache.timeframe`. */
   timeframe: string;
+  /** The side the candles price (`ohlc_cache.token`): `base`, `quote` or a token address. */
+  token: string;
   beforeTs: Date;
   limit: number;
   /** Seconds per candle: the window's data ends one candle after `beforeTs`. */
@@ -33,6 +35,7 @@ export async function readOhlcWindow(db: AnyDb, key: OhlcWindowKey): Promise<Sou
       and(
         eq(w.pool, key.pool),
         eq(w.timeframe, key.timeframe),
+        eq(w.token, key.token),
         eq(w.beforeTs, key.beforeTs),
         eq(w.limit, key.limit),
         sql`${w.beforeTs} + make_interval(secs => ${key.candleSeconds}) <= ${w.fetchedAt} - interval '3 days'`,
@@ -45,7 +48,9 @@ export async function readOhlcWindow(db: AnyDb, key: OhlcWindowKey): Promise<Sou
   const rows = await db
     .select()
     .from(ohlcCache)
-    .where(and(eq(ohlcCache.pool, key.pool), eq(ohlcCache.timeframe, key.timeframe), between(ohlcCache.ts, win.oldestTs, win.newestTs)))
+    .where(
+      and(eq(ohlcCache.pool, key.pool), eq(ohlcCache.timeframe, key.timeframe), eq(ohlcCache.token, key.token), between(ohlcCache.ts, win.oldestTs, win.newestTs)),
+    )
     .orderBy(desc(ohlcCache.ts));
   if (rows.length !== win.candleCount) return null; // overlapping fetches disagree: re-fetch
   return rows.map((r) => ({
@@ -57,6 +62,8 @@ export async function readOhlcWindow(db: AnyDb, key: OhlcWindowKey): Promise<Sou
     low: r.low,
     close: r.close,
     volume: r.volume,
+    // A base-side candle carries no `token` (as before M3-09); any other side names it.
+    ...(r.token === "base" ? {} : { token: r.token }),
     receiptId: win.receiptId,
   }));
 }
@@ -71,7 +78,7 @@ export async function writeOhlcWindow(
 ): Promise<void> {
   await upsertCandles(
     db,
-    candles.map((c) => ({ pool: c.pool, timeframe: c.timeframe, ts: c.ts, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume })),
+    candles.map((c) => ({ pool: c.pool, timeframe: c.timeframe, token: key.token, ts: c.ts, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume })),
   );
   const times = candles.map((c) => c.ts.getTime());
   const update = {
@@ -83,8 +90,11 @@ export async function writeOhlcWindow(
   };
   await db
     .insert(ohlcCacheWindows)
-    .values({ pool: key.pool, timeframe: key.timeframe, beforeTs: key.beforeTs, limit: key.limit, ...update })
-    .onConflictDoUpdate({ target: [ohlcCacheWindows.pool, ohlcCacheWindows.timeframe, ohlcCacheWindows.beforeTs, ohlcCacheWindows.limit], set: update });
+    .values({ pool: key.pool, timeframe: key.timeframe, token: key.token, beforeTs: key.beforeTs, limit: key.limit, ...update })
+    .onConflictDoUpdate({
+      target: [ohlcCacheWindows.pool, ohlcCacheWindows.timeframe, ohlcCacheWindows.token, ohlcCacheWindows.beforeTs, ohlcCacheWindows.limit],
+      set: update,
+    });
 }
 
 /**

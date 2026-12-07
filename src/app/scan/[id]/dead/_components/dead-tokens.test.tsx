@@ -1,14 +1,25 @@
 // M3-02 component tests: the dead-token list and record page rendered (server markup) from the `dead_records` rows and
 // receipts M3-01's recording step stores for the recorded CoinGecko responses (tests/records/dump-dead-records.ts).
+// M3-09: the value at the last trade (held × the stored last-trade price × the hourly rate) in USD and INR, and the FX gap.
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { HeldAmount, StoredReceipt } from "@/adapters/db";
 import type { DeadRecordRow } from "@/db/schema";
+import type { Fiat } from "@/core/pricing/currencies";
+import type { FxRate } from "@/core/pricing/fx";
+import { lastTradeValue, type LastTradeValue } from "@/core/records/price";
 import { RECORD_FACTS } from "@/core/records/types";
-import { DeadList } from "./DeadList";
+import { DeadList, type DeadListProps } from "./DeadList";
 import { DeadRecordView } from "./DeadRecordView";
-import { endpointDocs, factViews, heldView, rulesMet } from "./view-model";
+import { endpointDocs, factViews, rulesMet } from "./view-model";
+
+// The currency select reads the App Router's URL hooks; server markup has no router, so they are stubbed here.
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: () => undefined }),
+  usePathname: () => "/scan/scan-m302-fixture/dead",
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 interface Fixture {
   rows: (Omit<DeadRecordRow, "lastTradeAt" | "createdAt"> & { lastTradeAt: string | null; createdAt: string })[];
@@ -29,12 +40,28 @@ const scan = { id: "scan-m302-fixture", status: "complete" as const, historyCove
 const row = (mint: string) => rows.find((r) => r.mint === mint)!;
 const receiptsOf = (r: DeadRecordRow) => receipts.filter((x) => r.receiptIds.includes(x.id));
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
-const record = (mint: string) =>
-  renderToStaticMarkup(<DeadRecordView scan={scan} record={row(mint)} receipts={receiptsOf(row(mint))} held={heldView(null)} generatedAt={new Date("2026-12-07T12:00:00Z")} />);
+/** The read side's value: held (none when absent) × the stored price × the rate at the last trade. */
+const valueOf = (r: DeadRecordRow, held: HeldAmount | undefined, fiat: Fiat = "usd", rates: FxRate[] = []): LastTradeValue =>
+  lastTradeValue(held ?? { raw: "0", decimals: 0 }, r.lastTradePriceUsd, r.lastTradeAt, fiat, rates);
+const valuesOf = (held: ReadonlyMap<string, HeldAmount>, fiat: Fiat = "usd", rates: FxRate[] = []) =>
+  new Map(dead.map((r) => [r.mint, valueOf(r, held.get(r.mint), fiat, rates)]));
+const record = (mint: string, held: HeldAmount | null = null, fiat: Fiat = "usd", rates: FxRate[] = []) =>
+  renderToStaticMarkup(
+    <DeadRecordView
+      scan={scan}
+      record={row(mint)}
+      receipts={receiptsOf(row(mint))}
+      held={held}
+      value={valueOf(row(mint), held ?? undefined, fiat, rates)}
+      generatedAt={new Date("2026-12-07T12:00:00Z")}
+    />,
+  );
+const list = (records: DeadRecordRow[], held: ReadonlyMap<string, HeldAmount>, fiat: Fiat = "usd", rates: FxRate[] = [], s: DeadListProps["scan"] = scan) =>
+  renderToStaticMarkup(<DeadList scan={s} records={records} held={held} values={valuesOf(held, fiat, rates)} fiat={fiat} />);
 
 describe("dead-token list (M3-02)", () => {
   const held = new Map<string, HeldAmount>([[MINTS.solc, { raw: "1234500000", decimals: 6 }]]);
-  const html = renderToStaticMarkup(<DeadList scan={scan} records={dead} held={held} />);
+  const html = list(dead, held);
 
   it("lists the four dead tokens from the M3-01 rows (the live one is not passed), each with its record link", () => {
     expect(dead).toHaveLength(4);
@@ -50,8 +77,38 @@ describe("dead-token list (M3-02)", () => {
     // THAD: last trade 22 Apr 2024, record written 7 Dec 2026.
     expect(rulesMet(row(MINTS.thad))).toEqual([{ kind: "noTrades", days: 959 }, { kind: "lowReserve" }]);
     expect(t).toContain("No trades for 959 days");
-    expect(t).toContain("1,234.5 tokens");
-    expect(t).toContain("No price at the last trade was recorded");
+    expect(t).toContain("Amount held: 1,234.5 tokens");
+  });
+
+  it("M3-09: the column is Value at last trade (USD): held × the stored last-trade price, exact until display", () => {
+    const t = text(html);
+    expect(t).toContain("Value at last trade (USD)");
+    expect(t).not.toContain("Held at last trade");
+    // SOLC: 1,234.5 tokens × $0.000006254660473849638594135696700476 (its last trade) = $0.0077214..., shown as $0.01 (two fraction digits from $0.005)
+    expect(valueOf(row(MINTS.solc), held.get(MINTS.solc))?.usd).toBe("0.007721378354967378844460517576737622");
+    expect(t).toContain("$0.01 Amount held: 1,234.5 tokens");
+    expect(html.match(/data-testid="dead-value" data-kind="value"/g)).toHaveLength(8);
+  });
+
+  it("M3-09: in INR, the value uses the stored hourly rate at the last trade; an hour with no rate shows the FX-gap text, never a number", () => {
+    const solcAt = row(MINTS.solc).lastTradeAt!;
+    const rate: FxRate = { hour: new Date(Math.floor(solcAt.getTime() / 3_600_000) * 3_600_000), usdToFiat: "84.5" };
+    const inr = text(list(dead, held, "inr", [rate]));
+    expect(inr).toContain("Value at last trade (INR)");
+    expect(inr).toContain("₹0.65");
+    // The other three tokens' last trades have no INR rate within 2 hours: the gap text, no rupee amount.
+    // The list cell says it briefly (card + table row); the record page carries the full sentence.
+    expect(inr.match(/No INR rate for that hour/g)).toHaveLength(6);
+    const gap = text(list(dead, held, "inr", []));
+    expect(gap).not.toMatch(/₹/);
+  });
+
+  it("M3-09: a negative held amount is Not known, and a token without a recorded price says so", () => {
+    const negative = new Map<string, HeldAmount>([[MINTS.thad, { raw: "-5", decimals: 9 }]]);
+    expect(text(list(dead, negative))).toContain("Not known: this wallet's earlier history is incomplete");
+    const noPrice = { ...row(MINTS.thad), lastTradePriceUsd: null, lastTradePriceSource: null };
+    const html2 = renderToStaticMarkup(<DeadList scan={scan} records={[noPrice]} held={new Map()} values={new Map([[MINTS.thad, valueOf(noPrice, undefined)]])} fiat="usd" />);
+    expect(text(html2)).toContain("No price at the last trade was recorded, so no value is shown.");
   });
 
   it("shows Data by CoinGecko API", () => {
@@ -60,7 +117,7 @@ describe("dead-token list (M3-02)", () => {
   });
 
   it("shows the empty state when the scan has no dead tokens", () => {
-    const empty = renderToStaticMarkup(<DeadList scan={scan} records={[]} held={new Map()} />);
+    const empty = list([], new Map());
     expect(empty).toContain('data-testid="dead-empty"');
     expect(text(empty)).toContain("No tokens in this wallet stopped trading.");
     expect(text(empty)).toContain("A token is listed when it has had no regular trade for 30 days or more");
@@ -69,13 +126,13 @@ describe("dead-token list (M3-02)", () => {
   });
 
   it("says records are not written yet while the scan is still running", () => {
-    const running = renderToStaticMarkup(<DeadList scan={{ ...scan, status: "pricing" }} records={[]} held={new Map()} />);
+    const running = list([], new Map(), "usd", [], { ...scan, status: "pricing" });
     expect(running).toContain('data-testid="dead-running"');
     expect(running).not.toContain('data-testid="dead-empty"');
   });
 
   it("keeps the incomplete-history and partial-recording notes visible", () => {
-    const partial = renderToStaticMarkup(<DeadList scan={{ ...scan, status: "partial", historyCoverage: "pre_2022_gap" }} records={dead} held={held} />);
+    const partial = list(dead, held, "usd", [], { ...scan, status: "partial", historyCoverage: "pre_2022_gap" });
     expect(partial).toContain('data-testid="dead-history-banner"');
     expect(partial).toContain('data-testid="dead-partial-banner"');
   });
@@ -149,6 +206,30 @@ describe("dead-token record page (M3-02)", () => {
     expect(text(html)).toContain("Scan scan-m302-fixture, generated 7 Dec 2026, 12:00:00 UTC");
     expect(html).toContain('data-testid="dead-series-table"');
     expect(html.match(/<tr class="border-b border-line">/g)).toHaveLength(17);
+  });
+
+  it("M3-09: the Last trade section shows the price, its source label and the value; Sources show the request and the response hash", () => {
+    const thad = record(MINTS.thad, { raw: "2000000000000", decimals: 9 });
+    const t = text(thad);
+    expect(t).toContain("Price: $0.00000001331 per token (USD)");
+    expect(t).toContain("Day close on the last trade day (CoinGecko pool candle)");
+    // 2,000 THAD × $0.000000013311008579422799 = $0.0000266...: shown with its significant digits, never as $0.00.
+    expect(t).toMatch(/Value at last trade \(USD\): \$0\.0000266/);
+    // Only the steps taken: the day close, and no FX step in USD.
+    expect(t).toContain("Amount held × day close on the last trade day.");
+    expect(t).not.toContain("hourly USD to");
+    expect(text(record(MINTS.dinger, { raw: "1000000", decimals: 6 }))).toContain("Amount held × price of the last trade.");
+    expect(t).toContain("2,000 tokens");
+    expect(text(record(MINTS.thad, { raw: "1000000000", decimals: 9 }))).toContain("1 token ");
+    expect(thad).toContain('data-testid="dead-refs-last_trade_price_usd"');
+    const thadPriceReceipt = receipts.find((x) => x.id === row(MINTS.thad).factReceipts.last_trade_price_usd![0])!;
+    expect(thadPriceReceipt.params).toMatchObject({ token: MINTS.thad });
+    expect(thad).toContain(thadPriceReceipt.responseSha256);
+    expect(t).toContain("Response hash (SHA-256):");
+    expect(t).toContain(`token=${MINTS.thad.slice(0, 4)}`);
+    const dinger = text(record(MINTS.dinger));
+    expect(dinger).toContain("Price of the last trade (CoinGecko trades)");
+    expect(dinger).toContain("Price at last trade");
   });
 
   it("maps each recording-step endpoint to its CoinGecko reference page", () => {

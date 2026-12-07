@@ -634,6 +634,11 @@
       "mint": "H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1",
       "lastTradeAt": "2024-04-22T05:52:30.000Z",
       "lastTradeUsd": null,
+      "lastTradePriceUsd": null,
+      "lastTradePriceSource": null,
+      "valueAtLastTradeUsd": null,
+      "valueAtLastTradeFiat": null,
+      "valueAtLastTradeFx": null,
       "reserveUsdNow": "0.22825128647999999999999999964911971817022695",
       "poolStatus": [],
       "topHolderShare": null,
@@ -644,7 +649,8 @@
         "liquidity_series",
         "pool_status",
         "top_holder_share",
-        "security_flags"
+        "security_flags",
+        "last_trade_price_usd"
       ],
       "receiptIds": [
         3001
