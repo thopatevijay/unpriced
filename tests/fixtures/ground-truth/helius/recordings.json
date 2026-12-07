@@ -1,0 +1,145 @@
+[
+  {
+    "file": "gasless-cosigner-p1.json",
+    "recordedAt": "2026-12-07T00:42:29.976Z",
+    "kind": "helius-full",
+    "path": "https://mainnet.helius-rpc.com/",
+    "params": [
+      "C9yu3fk65vkdnCFajtA2PVcoZFTVq4V6pExzb4zgzWbY",
+      {
+        "transactionDetails": "full",
+        "encoding": "jsonParsed",
+        "maxSupportedTransactionVersion": 1,
+        "sortOrder": "desc",
+        "limit": 50,
+        "filters": {
+          "tokenAccounts": "balanceChanged"
+        }
+      }
+    ],
+    "status": 200,
+    "rows": 50,
+    "credits": 10,
+    "nextPage": "478230071:218"
+  },
+  {
+    "file": "large-wallet-cont-p1.json",
+    "recordedAt": "2026-12-07T00:42:29.112Z",
+    "kind": "helius-full",
+    "path": "https://mainnet.helius-rpc.com/",
+    "params": [
+      "3TamJQZhGHJtiVPoBdSy9wHY7EHm6THJJ4oKAhgYXhUP",
+      {
+        "transactionDetails": "full",
+        "encoding": "jsonParsed",
+        "maxSupportedTransactionVersion": 1,
+        "sortOrder": "desc",
+        "limit": 50,
+        "filters": {
+          "tokenAccounts": "balanceChanged"
+        },
+        "paginationToken": "476351246:471"
+      }
+    ],
+    "status": 200,
+    "rows": 50,
+    "credits": 10,
+    "nextPage": "474276776:92"
+  },
+  {
+    "file": "pumpfun-trader-cont-p1.json",
+    "recordedAt": "2026-12-07T00:42:27.977Z",
+    "kind": "helius-full",
+    "path": "https://mainnet.helius-rpc.com/",
+    "params": [
+      "3v1tQuLu9wPLqUg7NpwggLfmkgnCdx6nacZhPoQPvBNj",
+      {
+        "transactionDetails": "full",
+        "encoding": "jsonParsed",
+        "maxSupportedTransactionVersion": 1,
+        "sortOrder": "desc",
+        "limit": 50,
+        "filters": {
+          "tokenAccounts": "balanceChanged"
+        },
+        "paginationToken": "477554845:272"
+      }
+    ],
+    "status": 200,
+    "rows": 50,
+    "credits": 10,
+    "nextPage": "477394144:383"
+  },
+  {
+    "file": "pumpfun-trader-cont-p2.json",
+    "recordedAt": "2026-12-07T00:42:28.373Z",
+    "kind": "helius-full",
+    "path": "https://mainnet.helius-rpc.com/",
+    "params": [
+      "3v1tQuLu9wPLqUg7NpwggLfmkgnCdx6nacZhPoQPvBNj",
+      {
+        "transactionDetails": "full",
+        "encoding": "jsonParsed",
+        "maxSupportedTransactionVersion": 1,
+        "sortOrder": "desc",
+        "limit": 50,
+        "filters": {
+          "tokenAccounts": "balanceChanged"
+        },
+        "paginationToken": "477394144:383"
+      }
+    ],
+    "status": 200,
+    "rows": 50,
+    "credits": 10,
+    "nextPage": "477048282:296"
+  },
+  {
+    "file": "pumpfun-trader-cont-p3.json",
+    "recordedAt": "2026-12-07T00:42:28.606Z",
+    "kind": "helius-full",
+    "path": "https://mainnet.helius-rpc.com/",
+    "params": [
+      "3v1tQuLu9wPLqUg7NpwggLfmkgnCdx6nacZhPoQPvBNj",
+      {
+        "transactionDetails": "full",
+        "encoding": "jsonParsed",
+        "maxSupportedTransactionVersion": 1,
+        "sortOrder": "desc",
+        "limit": 50,
+        "filters": {
+          "tokenAccounts": "balanceChanged"
+        },
+        "paginationToken": "477048282:296"
+      }
+    ],
+    "status": 200,
+    "rows": 8,
+    "credits": 10,
+    "nextPage": "477038862:151"
+  },
+  {
+    "file": "token2022-holder-cont-p1.json",
+    "recordedAt": "2026-12-07T00:42:29.473Z",
+    "kind": "helius-full",
+    "path": "https://mainnet.helius-rpc.com/",
+    "params": [
+      "2GvBC7uptrGdbPbdN2ssN1h8owucHJnGiDQ7LnaCWcXP",
+      {
+        "transactionDetails": "full",
+        "encoding": "jsonParsed",
+        "maxSupportedTransactionVersion": 1,
+        "sortOrder": "desc",
+        "limit": 50,
+        "filters": {
+          "tokenAccounts": "balanceChanged"
+        },
+        "paginationToken": "477712003:5"
+      }
+    ],
+    "status": 200,
+    "rows": 26,
+    "credits": 10,
+    "nextPage": "477700362:235"
+  }
+]

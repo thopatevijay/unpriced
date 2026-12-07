@@ -42,6 +42,39 @@ jobs:
       # The same chain /start runs before landing: secret-shape scan, typecheck, lint, test, plan check.
       - run: ./scripts/landing-checks.sh
 
+  # M2-08: the ground-truth accuracy eval. No secrets and no network: it replays recorded fixtures. Runs on
+  # main, and on PRs that touch the pricing chain's inputs (src/core, the ground-truth set, the eval itself).
+  accuracy:
+    name: accuracy eval (ground truth)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" != "pull_request" ] \
+            || git diff --name-only "origin/$BASE_REF...HEAD" | grep -qE '^(src/core/|tests/fixtures/ground-truth/|tests/eval/)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.scope.outputs.run == 'true'
+        uses: pnpm/action-setup@v6
+      - if: steps.scope.outputs.run == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.scope.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.scope.outputs.run == 'true'
+        run: pnpm tsx tests/eval/validate-manifest.ts && pnpm eval:accuracy
+
   gitleaks:
     name: gitleaks
     runs-on: ubuntu-latest

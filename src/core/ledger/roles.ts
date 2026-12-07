@@ -20,6 +20,7 @@ const NOT_RENT_OWNERS = new Set([
   "Vote111111111111111111111111111111111111111",
 ]);
 const CREATE_ACCOUNT = new Set(["createAccount", "createAccountWithSeed"]);
+const TOKEN_PROGRAM_IDS = new Set(["TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"]);
 
 /** Lamports of `meta.fee` when the wallet paid it, else 0. */
 export function feePaid(view: TxView, owner: string, fee: number | undefined): bigint {
@@ -38,13 +39,15 @@ export function tipsPaid(view: TxView, owner: string): bigint {
 interface Creation {
   funder: string;
   lamports: bigint;
+  /** The program that owns the new account, when the creating instruction names it. */
+  program: string | null;
 }
 
 /** Accounts created in this transaction (stake and vote excluded), with who funded them and how much. */
 function createdIn(view: TxView): Map<string, Creation> {
   const out = new Map<string, Creation>();
-  const add = (account: string, funder: string, lamports: bigint) =>
-    out.set(account, { funder, lamports: (out.get(account)?.lamports ?? 0n) + lamports });
+  const add = (account: string, funder: string, lamports: bigint, program: string | null = null) =>
+    out.set(account, { funder, lamports: (out.get(account)?.lamports ?? 0n) + lamports, program: program ?? out.get(account)?.program ?? null });
   const assigned = new Set<string>();
   for (const ix of view.ixs) {
     const i = ix.info;
@@ -53,7 +56,7 @@ function createdIn(view: TxView): Map<string, Creation> {
     const [account, funder] = [str(i, "newAccount"), str(i, "source")];
     const lamports = typeof i.lamports === "number" ? BigInt(i.lamports) : null;
     if (CREATE_ACCOUNT.has(ix.type) && account && funder && lamports !== null && !NOT_RENT_OWNERS.has(str(i, "owner") ?? "")) {
-      add(account, funder, lamports);
+      add(account, funder, lamports, str(i, "owner"));
     }
   }
   // A pre-funded account (old-style ATA): the funder transfers lamports, then it is allocated and assigned.
@@ -102,7 +105,7 @@ export function rentOf(view: TxView, owner: string, fee: bigint): Rent {
   for (const account of funded) {
     if (temporary.has(account)) continue;
     const post = view.tokens.get(account)?.post ?? null;
-    const lamports = created.get(account)?.lamports ?? 0n;
+    const lamports = (created.get(account)?.lamports ?? 0n) + tokenAccountTopUp(view, owner, account, created.get(account));
     deposit += isNative(view, account) && post !== null ? (view.postLamports.get(account) ?? 0n) - post : lamports;
   }
   let refund = 0n;
@@ -116,6 +119,18 @@ export function rentOf(view: TxView, owner: string, fee: bigint): Rent {
   }
   refund += programClosedRent(view, owner, fee, refund, closes, created);
   return { created: funded, deposit, refund, closedByOwner };
+}
+
+/**
+ * Lamports the wallet sent by transfer into a non-native account it created for a token program (a new
+ * mint topped up for its metadata). A token-program account holds no SOL value besides rent, so the
+ * top-up is rent, not part of a trade (M2-08 ground truth, a token launch with the first buy).
+ */
+function tokenAccountTopUp(view: TxView, owner: string, account: string, c: Creation | undefined): bigint {
+  if (!c || c.program === null || !TOKEN_PROGRAM_IDS.has(c.program) || isNative(view, account)) return 0n;
+  let total = 0n;
+  for (const m of view.movements) if (m.asset === "sol" && m.source === owner && m.destination === account) total += m.amount;
+  return total;
 }
 
 /**
@@ -199,6 +214,9 @@ export function poolHolders(view: TxView, owner: string, ownerAccounts: Readonly
     if ((view.postLamports.get(addr) ?? 0n) < pre) add(holderOf(view, addr));
   }
   for (const [addr, t] of view.tokens) if ((t.post ?? 0n) < (t.pre ?? 0n)) add(holderOf(view, addr));
+  // An order-book vault (Phoenix, Manifest, ...) is a token account that owns itself; it only takes in from
+  // the wallet's side of the trade, yet it is the market, not a fee recipient (M2-08 ground truth).
+  for (const [addr, t] of view.tokens) if (t.owner === addr) add(addr);
   // A sponsor that pays the transaction (a gasless relayer, account 0) spends lamports on the fee and its
   // own transfers, not on the swap. It is a counterparty only if it sent the wallet something (M2-04).
   const payer = view.keys[0];

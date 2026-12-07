@@ -2,8 +2,8 @@
 // SOL/USDC candle close) and the price of a CoinGecko trade at the same time. Receipts quote it, and
 // docs/evidence/accuracy.md cites it.
 //
-// PLACEHOLDER until M2-08 measures the distribution over the ground-truth set and sets it from that
-// measurement. Do not quote this value as measured.
+// Measured by M2-08 over the ground-truth set (p95 of the candle-ref error, rounded up); the eval flags
+// any drift between this value and a new measurement.
 
 export interface PublishedBound {
   /** Relative tolerance as a decimal string, e.g. "0.01" = 1%. */
@@ -15,7 +15,7 @@ export interface PublishedBound {
 }
 
 export const CANDLE_REF_BOUND: PublishedBound = {
-  relative: "0.01",
-  status: "placeholder",
-  source: "placeholder set in M2-04; M2-08 replaces it with the measured value (docs/evidence/accuracy.md)",
+  relative: "0.0046",
+  status: "measured",
+  source: "M2-08 ground-truth eval: p95 of 230 own_fill_candle_ref errors, rounded up to 2 significant figures (docs/evidence/accuracy.md)",
 };

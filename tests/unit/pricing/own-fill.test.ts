@@ -105,7 +105,7 @@ describe("own_fill_candle_ref (AC2)", () => {
     const candle = minuteCandles.find((c) => c.ts.toISOString() === r.candle!.ts)!;
     expect(r.candle!.close).toBe(candle.close);
     expect(token.assignment.receiptId).toBe(receiptIdOf("ohlcv-jito-tip-swap-minute.json"));
-    expect(r.bound).toEqual({ relative: CANDLE_REF_BOUND.relative, status: "placeholder" });
+    expect(r.bound).toEqual({ relative: CANDLE_REF_BOUND.relative, status: CANDLE_REF_BOUND.status });
     expect(r.ratio).toBe(toFraction(div(fromRaw("29629628", 9), fromRaw("143126687473", 6))));
     expect(r.unitPriceExact).toBe(toFraction(mul(exact(r.ratio!), parseDecimal(candle.close))));
   });

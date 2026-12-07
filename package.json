@@ -20,7 +20,8 @@
     "lint": "eslint --max-warnings=0 .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "pnpm run lint && pnpm run typecheck && pnpm run test"
+    "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
+    "eval:accuracy": "tsx tests/eval/accuracy.ts"
   },
   "dependencies": {
     "@coingecko/coingecko-typescript": "9.1.0",
@@ -57,6 +58,7 @@
     "eslint-config-next": "16.5.0",
     "litesvm": "1.6.3",
     "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }
