@@ -2,6 +2,7 @@
 // The fix list screen (docs/design/screens/fix-list.md), shown once the scan is terminal: title, wallet and
 // currency; the coverage banner; price coverage beside the before/after sentence (8/12 + 4/12 at lg); the tier
 // filter and the rows; the spam row; and the receipt drawer, all driven by URL state.
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Address } from "@/app/_components/Address";
 import { Banner } from "@/app/_components/Banner";
@@ -21,24 +22,28 @@ import { useFixEvents } from "./use-scan";
 import { useFixUrlState } from "./use-url-state";
 
 /**
- * Export (M3-03) and Dead tokens (M3-02) are not built yet: shown disabled with the reason beside them (README:
- * a disabled control always says why), never as links to a missing page.
+ * Export links to the export screen (M3-04). Dead tokens (M3-02) is not built yet: shown disabled with the reason
+ * beside it (README: a disabled control always says why), never as a link to a missing page.
  */
-export function NextSteps({ deadTokens }: { deadTokens: boolean }) {
-  const items = deadTokens ? [t("fixList.next.export"), t("fixList.next.deadTokens")] : [t("fixList.next.export")];
+export function NextSteps({ scanId, deadTokens }: { scanId: string; deadTokens: boolean }) {
   return (
     <ul className="grid gap-1 text-sm" aria-label={t("fixList.next.heading")} data-testid="next-steps">
-      {items.map((label) => (
-        <li key={label} className="flex flex-wrap gap-x-2">
-          <span className="font-semibold text-ink-muted">{label}</span>
+      <li>
+        <Link href={`/scan/${encodeURIComponent(scanId)}/export`} className="inline-flex min-h-target items-center font-semibold text-link underline underline-offset-2 md:min-h-target-dense">
+          {t("fixList.next.export")}
+        </Link>
+      </li>
+      {deadTokens ? (
+        <li className="flex flex-wrap gap-x-2">
+          <span className="font-semibold text-ink-muted">{t("fixList.next.deadTokens")}</span>
           <span className="text-ink-muted">({t("fixList.next.unavailable")})</span>
         </li>
-      ))}
+      ) : null}
     </ul>
   );
 }
 
-function BeforeAfter({ summary }: { summary: FixSummary }) {
+function BeforeAfter({ scanId, summary }: { scanId: string; summary: FixSummary }) {
   let sentence;
   if (summary.events === 0) sentence = t("fixList.empty.noEvents");
   else if (summary.before === 0) sentence = t("fixList.empty.allPriced");
@@ -47,7 +52,7 @@ function BeforeAfter({ summary }: { summary: FixSummary }) {
     <section className="grid content-start gap-2 rounded-md border border-line bg-surface p-4" data-testid="before-after">
       <h2 className="sr-only">{t("fixList.beforeAfter.heading")}</h2>
       <p className="text-base" data-testid="before-after-sentence">{sentence}</p>
-      {summary.events > 0 && summary.before === 0 ? <NextSteps deadTokens /> : null}
+      {summary.events > 0 && summary.before === 0 ? <NextSteps scanId={scanId} deadTokens /> : null}
       <details className="text-sm">
         <summary className="inline-flex min-h-target cursor-pointer items-center text-link underline underline-offset-2 md:min-h-target-dense">
           {t("fixList.beforeAfter.how")}
@@ -133,7 +138,7 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
         </Banner>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-4">{summary ? <BeforeAfter summary={summary} /> : <Placeholder heading={t("fixList.beforeAfter.heading")} failed={fix.isError} />}</div>
+        <div className="lg:col-span-4">{summary ? <BeforeAfter scanId={id} summary={summary} /> : <Placeholder heading={t("fixList.beforeAfter.heading")} failed={fix.isError} />}</div>
         <div className="lg:col-span-8">
           {first ? (
             <PricingCoverageSummary coverage={first.coverage} activeReason={state.reason} onReason={setReason} onSpam={openSpam} />
@@ -174,7 +179,7 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
         ) : null}
         {fix.hasNextPage ? <MoreButton loading={fix.isFetchingNextPage} onMore={more} /> : null}
         {summary ? <SpamRow id={id} count={first?.coverage?.spamExcluded ?? summary.spam} open={spamOpen} onToggle={toggleSpam} /> : null}
-        {summary && summary.events > 0 && summary.before > 0 ? <NextSteps deadTokens={false} /> : null}
+        {summary && summary.events > 0 && summary.before > 0 ? <NextSteps scanId={id} deadTokens={false} /> : null}
       </section>
       {state.receipt !== null && first ? <ReceiptDrawer scanId={id} legId={state.receipt} fiat={state.fiat} rowTier={rowTier} onClose={close} /> : null}
     </main>

@@ -1,0 +1,2 @@
+# Export golden files are compared byte for byte (RFC 4180 CRLF line endings): never normalise them.
+tests/fixtures/exports/** -text

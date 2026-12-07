@@ -40,3 +40,19 @@ export function mulDecimal(a: string, b: string): string {
   const y = parseDecimal(b);
   return formatScaled(x.digits * y.digits, x.scale + y.scale);
 }
+
+/** A non-negative decimal string rounded half up to at most `places` fractional digits, trailing zeros trimmed. */
+export function roundDecimal(value: string, places: number): string {
+  const d = parseDecimal(value);
+  if (d.scale <= places) return formatScaled(d.digits, d.scale);
+  const drop = 10n ** BigInt(d.scale - places);
+  return formatScaled((d.digits + drop / 2n) / drop, places);
+}
+
+/** Exact sum of two non-negative decimal strings. */
+export function addDecimal(a: string, b: string): string {
+  const x = parseDecimal(a);
+  const y = parseDecimal(b);
+  const scale = Math.max(x.scale, y.scale);
+  return formatScaled(x.digits * 10n ** BigInt(scale - x.scale) + y.digits * 10n ** BigInt(scale - y.scale), scale);
+}

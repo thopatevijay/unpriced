@@ -555,5 +555,73 @@
     "why": {
       "pricedFirstThen": "This side of your swap was priced first. Your exact swap ratio then priced the other side, {symbol}."
     }
+  },
+  "export": {
+    "title": "Export for your tax tool",
+    "back": "Back to the fix list",
+    "chooser": {
+      "legend": "Which tool do you use?"
+    },
+    "tool": {
+      "koinly": "Koinly",
+      "koinlyDesc": "Custom Prices, guided per token",
+      "awaken": "Awaken",
+      "awakenDesc": "Full-wallet CSV",
+      "koinx": "KoinX",
+      "koinxDesc": "Full-wallet CSV",
+      "cointracker": "CoinTracker",
+      "cointrackerDesc": "Checklist of edits",
+      "other": "Other",
+      "otherDesc": "Generic CSV or JSON"
+    },
+    "koinlyOpen": "Open the Koinly steps",
+    "banner": {
+      "incomplete": "Files from this scan don't include the missing history."
+    },
+    "excluded": "{count, plural, one {# event needs review: it is in these files without a price.} other {# events need review: they are in these files without a price.}}",
+    "replace": {
+      "title": "This file replaces your synced wallet",
+      "warning": "Don't upload it alongside the synced wallet, or transactions may be counted twice."
+    },
+    "awaken": {
+      "download": "Download Awaken CSV",
+      "values": "Values in USD. Dates are UTC."
+    },
+    "koinx": {
+      "download": "Download KoinX CSV",
+      "fiat": "Values in {fiat}. Dates are UTC.",
+      "fiatFallback": "KoinX takes USD, EUR or INR, so values are in USD.",
+      "noValue": "A movement without a price has 0 as its value, so KoinX looks the price up itself."
+    },
+    "cointracker": {
+      "note": "CoinTracker has no import column for values, so these are edits you make by hand.",
+      "download": "Download checklist CSV",
+      "caption": "Edits to make in CoinTracker, oldest first",
+      "col": {
+        "tx": "Transaction",
+        "time": "Time (UTC)",
+        "token": "Token address",
+        "symbol": "Symbol",
+        "quantity": "Quantity",
+        "unitPrice": "Unit price (USD)",
+        "total": "Total (USD)",
+        "action": "Action",
+        "done": "Done"
+      },
+      "doneLabel": "Done: {token} edited",
+      "needsReview": "Needs review",
+      "empty": "No edits needed: this wallet has no trades in tokens CoinTracker might not price."
+    },
+    "other": {
+      "csv": "Download CSV",
+      "json": "Download JSON",
+      "csvDesc": "One row per token movement, with its price, source and receipt link.",
+      "jsonDesc": "The whole scan, including coverage and dead-token records."
+    },
+    "empty": "There is nothing to export yet: no event in this scan has a price.",
+    "emptyLink": "Go to the fix list",
+    "error": {
+      "generate": "Couldn't create the file. Try again."
+    }
   }
 }

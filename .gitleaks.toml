@@ -94,3 +94,13 @@ targetRules = ["generic-api-key"]
 regexTarget = "match"
 paths = ['''^docs/evidence/m2-gate/''']
 regexes = ['''(token|sol)TradeId"\s*:\s*"solana_[0-9]+_[1-9A-HJ-NP-Za-km-z]{43,88}_[0-9]+_[0-9]+"''']
+
+# The exports API test (M3-04) names a public Solana mint `TOKEN`, which generic-api-key reads as
+# "token = <secret>". Only that exact label and a base58 pubkey, only in that file.
+[[allowlists]]
+description = "Public Solana mint in the exports API test (M3-04)"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''^tests/integration/exports-api\.test\.ts$''']
+regexes = ['''^TOKEN\s*=\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']
