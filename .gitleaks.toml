@@ -72,3 +72,14 @@ targetRules = ["generic-api-key"]
 regexTarget = "match"
 paths = ['''^tests/unit/eval/''']
 regexes = ['''^token-to-(sol|token)-swap"\s*,\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']
+
+# M2-06: the price-step replay recordings hold pump.fun mints (44 base58 characters ending in `pump`) under
+# `*token_address`; generic-api-key's match stops inside them, so the M0-04 entry's whole-value anchor misses.
+# Only that key shape followed by base58, only under the price-scan recordings.
+[[allowlists]]
+description = "Solana mint addresses in the M2-06 price-scan CoinGecko recordings"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''^tests/fixtures/coingecko/price-scan-''']
+regexes = ['''token_address"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{10,44}$''']

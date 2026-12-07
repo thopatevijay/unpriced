@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
@@ -16,8 +17,9 @@ import {
 } from "drizzle-orm/pg-core";
 // Relative imports: drizzle-kit loads this file without the `@/` path alias.
 import { EVENT_KINDS, LEG_DIRECTIONS, LEG_ROLES, type ReadPhase } from "../core/ledger/types";
+import type { PricePhase } from "../core/scans/types";
 import type { FxHourly, PublicLink } from "../core/market/types";
-import { PRICE_TIERS } from "../core/pricing/types";
+import { PRICE_TIERS, type PriceReceipt } from "../core/pricing/types";
 import type { LiquidityPoint, PoolStatus, SecurityFlags } from "../core/records/types";
 import { HISTORY_COVERAGES, SCAN_STATUSES, type PricingCoverage } from "../core/scans/types";
 
@@ -69,11 +71,17 @@ export const scans = pgTable(
     readCursor: text("read_cursor"),
     readFloor: text("read_floor"),
     readCeiling: text("read_ceiling"),
+    // Pricing checkpoint (M2-06): `fetch` gathers evidence, `assign` writes assignments after the event id in
+    // `price_cursor`, `done` when every leg has one. `price_stop` says why fetching stopped early (budget, time).
+    pricePhase: text("price_phase").$type<PricePhase>().notNull().default("fetch"),
+    priceCursor: bigint("price_cursor", { mode: "number" }),
+    priceStop: text("price_stop"),
   },
   (t) => [
     uniqueIndex("scans_dedupe_key_uq").on(t.dedupeKey),
     index("scans_expires_at_idx").on(t.expiresAt),
     check("scans_read_phase_ck", sql`${t.readPhase} IN ('preflight', 'reading', 'done')`),
+    check("scans_price_phase_ck", sql`${t.pricePhase} IN ('fetch', 'assign', 'done')`),
   ],
 );
 
@@ -155,6 +163,8 @@ export const priceAssignments = pgTable(
       onDelete: "restrict",
     }),
     reason: text("reason"),
+    // What the number rests on (M2-06, shown by M2-07's receipt drawer); null exactly for needs_review.
+    receiptDetail: jsonb("receipt_detail").$type<PriceReceipt>(),
   },
   (t) => [
     index("price_assignments_tier_idx").on(t.tier),
@@ -163,6 +173,23 @@ export const priceAssignments = pgTable(
     check("price_assignments_reason_required", sql`${t.tier} <> 'needs_review' OR ${t.reason} IS NOT NULL`),
     check("price_assignments_price_required", sql`${t.tier} = 'needs_review' OR ${t.usdUnitPrice} IS NOT NULL`),
   ],
+);
+
+// What each CoinGecko request of a scan returned (M2-06): normalised values trimmed to the scan's event times,
+// never a raw body. A resumed price step re-plans from these rows and repeats no request. Deleted with the scan.
+export const scanMarketRequests = pgTable(
+  "scan_market_requests",
+  {
+    scanId: text("scan_id")
+      .notNull()
+      .references(() => scans.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    kind: text("kind").notNull(),
+    ok: boolean("ok").notNull(),
+    result: jsonb("result").$type<Record<string, unknown>>().notNull(),
+    createdAt: tz("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.scanId, t.key] })],
 );
 
 export const fxHourly = pgTable(
@@ -267,4 +294,5 @@ export type TradePriceRow = typeof tradePriceCache.$inferSelect;
 export type NewTradePriceRow = typeof tradePriceCache.$inferInsert;
 export type OhlcWindowRow = typeof ohlcCacheWindows.$inferSelect;
 export type DeadRecordRow = typeof deadRecords.$inferSelect;
+export type ScanMarketRequestRow = typeof scanMarketRequests.$inferSelect;
 export type RateBucketRow = typeof rateBuckets.$inferSelect;

@@ -250,7 +250,7 @@ function toLegPrice(p: LegFiatValue): LegResponse["price"] {
 
 export function toStatusResponse(scan: Scan, historyGapTransactions: number | null = null): ScanStatusResponse {
   const pricingCoverage: Record<string, number> = {};
-  for (const [reason, n] of Object.entries(scan.pricingCoverage)) if (typeof n === "number") pricingCoverage[reason] = n;
+  for (const [reason, n] of Object.entries(scan.pricingCoverage.needsReview ?? {})) if (typeof n === "number") pricingCoverage[reason] = n;
   return {
     id: scan.id,
     wallet: scan.wallet,

@@ -14,8 +14,33 @@ export type ScanStatus = (typeof SCAN_STATUSES)[number];
 export const HISTORY_COVERAGES = ["complete", "pre_2022_gap", "truncated"] as const;
 export type HistoryCoverage = (typeof HISTORY_COVERAGES)[number];
 
-/** Needs-review counts keyed by reason (see `NeedsReviewReason`). */
-export type PricingCoverage = Partial<Record<string, number>>;
+/** Where a scan's pricing stands (M2-06): gathering evidence, writing assignments, finished. */
+export const PRICE_PHASES = ["fetch", "assign", "done"] as const;
+export type PricePhase = (typeof PRICE_PHASES)[number];
+
+/**
+ * A request window CoinGecko answered with no data (M2-06): "CoinGecko has no record before X" for this
+ * source. `noRecordBefore` is the earliest time the same source did return data in this scan, or null when
+ * it returned none for any time the scan asked about.
+ */
+export interface CoverageFact {
+  /** e.g. `wallet trades`, `pool <address> minute candles`, `pool <address> trades`. */
+  source: string;
+  noRecordBefore: string | null;
+}
+
+/**
+ * `scans.pricing_coverage` (M2-06), written when pricing finishes: counts by tier and by needs_review reason,
+ * spam events excluded, and the coverage facts. Empty (`{}`) until then.
+ */
+export interface PricingCoverage {
+  legsTotal?: number;
+  priced?: Partial<Record<string, number>>;
+  needsReview?: Partial<Record<string, number>>;
+  /** Spam events kept but not priced (their legs are needs_review `spam_excluded`). */
+  spamExcluded?: number;
+  facts?: CoverageFact[];
+}
 
 export interface ScanCounters {
   txTotal: number;

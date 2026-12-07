@@ -2,7 +2,7 @@
 // M1-02 builds the skeleton: each step only moves the state machine. M1-03 fills `read`, M2-06 `price`,
 // M3-01 `record`. Each step reloads the scan from Postgres, so a retried or resumed step continues from
 // what is stored, never from memory.
-import { FatalError } from "workflow";
+import { FatalError, sleep } from "workflow";
 import { MAX_STEPS_PER_SCAN } from "@/core/scans/limits";
 import { canTransition, STEP_STATUS, type ScanStep } from "@/core/scans/state";
 import type { Scan } from "@/core/scans/types";
@@ -17,7 +17,7 @@ export async function scanWorkflow(scanId: string): Promise<{ scanId: string; st
     // The read runs in as many chunks (steps) as it needs, within the per-scan step ceiling.
     let read = await readStep(scanId);
     while (!read.done) read = await readStep(scanId);
-    await priceStep(scanId);
+    await priceAll(scanId);
     await recordStep(scanId);
   } catch (error) {
     await failStep(scanId, failureCode(error));
@@ -41,10 +41,79 @@ export async function readStep(scanId: string): Promise<{ done: boolean }> {
   return { done: result.done };
 }
 
-export async function priceStep(scanId: string): Promise<void> {
+/** Longest wait after an open breaker; the wait doubles per consecutive park, from the breaker's retry time. */
+export const MAX_PRICE_WAIT_MS = 300_000;
+
+/**
+ * Runs price chunks until pricing is done (M2-06). An open breaker parks the scan in `waiting_for_data`; it
+ * resumes at the checkpoint after a durable sleep with backoff. A price step that still fails after its retries
+ * does not fail the scan: `priceFallbackStep` marks every leg without an assignment needs_review `budget`.
+ */
+async function priceAll(scanId: string): Promise<void> {
+  try {
+    let parks = 0;
+    let price = await priceStep(scanId);
+    while (!price.done) {
+      if (price.waitMs !== null) {
+        parks += 1;
+        await sleep(Math.min(MAX_PRICE_WAIT_MS, price.waitMs * 2 ** (parks - 1)));
+      }
+      price = await priceStep(scanId);
+    }
+  } catch (error) {
+    const code = failureCode(error);
+    if (code === "scan_not_found" || code === "illegal_transition") throw error;
+    await priceFallbackStep(scanId);
+  }
+}
+
+export async function priceStep(scanId: string): Promise<{ done: boolean; waitMs: number | null }> {
   "use step";
-  await enterStep(scanId, "price");
-  // M2-06: price the legs here.
+  const scan = await enterStep(scanId, "price");
+  const { advanceScan, getDb, getScan, scanLogger } = await stepDeps();
+  const { priceDepsFromEnv, runPriceChunk } = await import("./price-step-deps");
+  const db = getDb();
+  const log = scanLogger(scanId, "price");
+  const started = Date.now();
+  // The record step needs the last step under the ceiling.
+  const lastChunk = scan.counters.stepCount >= MAX_STEPS_PER_SCAN - 1;
+  const { isMarketError } = await import("@/core/market/port");
+  let priceDeps;
+  try {
+    priceDeps = priceDepsFromEnv(db, log, scanId);
+  } catch (error) {
+    // No key: retrying cannot help. The fallback marks the legs needs_review `budget` and the scan completes.
+    if (isMarketError(error, "invalid_request")) throw new FatalError("coingecko_not_configured");
+    throw error;
+  }
+  const result = await runPriceChunk(priceDeps, scanId, lastChunk);
+  const waitMs = result.retryAt ? Math.max(1_000, result.retryAt.getTime() - Date.now()) : null;
+  if (waitMs !== null) {
+    const parked = await advanceScan(db, { id: scanId, from: "pricing", fromStepCount: scan.counters.stepCount, to: "waiting_for_data", countStep: false });
+    if (!parked) throw new Error("concurrent_update");
+  }
+  const after = await getScan(db, scanId);
+  log.info(
+    { ...result, waitMs, lastChunk, ms: Date.now() - started, cgCalls: after?.counters.cgCalls, legsPriced: after?.counters.legsPriced, stepCount: after?.counters.stepCount },
+    result.done ? "price finished" : waitMs !== null ? "price parked: waiting_for_data" : "price chunk finished",
+  );
+  return { done: result.done, waitMs };
+}
+
+/** Not counted as a step: it stands in for the price step that failed. */
+export async function priceFallbackStep(scanId: string): Promise<void> {
+  "use step";
+  const { advanceScan, getDb, getScan, scanLogger } = await stepDeps();
+  const { failPricingRemainder } = await import("./price-step-deps");
+  const db = getDb();
+  const scan = await getScan(db, scanId);
+  if (!scan) throw new FatalError("scan_not_found");
+  if (scan.status === "waiting_for_data") {
+    const moved = await advanceScan(db, { id: scanId, from: scan.status, fromStepCount: scan.counters.stepCount, to: "pricing", countStep: false });
+    if (!moved) throw new Error("concurrent_update");
+  }
+  const marked = await failPricingRemainder(db, scanId);
+  scanLogger(scanId, "price").warn({ marked }, "price step failed after retries; legs without a price marked needs_review budget");
 }
 
 export async function recordStep(scanId: string): Promise<void> {
