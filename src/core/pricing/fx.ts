@@ -2,6 +2,7 @@
 // Prices are stored in USD; fiat is applied when results are read, from one global hourly table
 // (`fx_hourly`). The ratio for an hour is solana_<fiat>(hour) / solana_usd(hour), both taken from the
 // same CoinGecko hourly point. Arithmetic is decimal-exact (bigint), never float.
+import { formatScaled, mulDecimal, parseDecimal } from "../decimal";
 import type { Fiat } from "./currencies";
 
 /** Shown with every fiat value the API returns. */
@@ -33,52 +34,24 @@ export type FiatValue =
   | { ok: true; fiat: Fiat; value: string; rateHour: Date | null }
   | { ok: false; code: "fx_gap"; fiat: Fiat; usd: string };
 
-interface Scaled {
-  n: bigint;
-  scale: number;
-}
+// Exact decimal helpers live in src/core/decimal.ts (shared with M2-09); FX values are never negative.
+export { mulDecimal };
 
-const DECIMAL_RE = /^(-?)(\d+)(?:\.(\d+))?$/;
-
-function parseDecimal(s: string): Scaled {
-  const m = DECIMAL_RE.exec(s.trim());
-  if (!m) throw new RangeError(`not a decimal string: ${JSON.stringify(s)}`);
-  const frac = m[3] ?? "";
-  const n = BigInt(`${m[2]}${frac}`);
-  return { n: m[1] === "-" ? -n : n, scale: frac.length };
-}
-
-function formatScaled(n: bigint, scale: number): string {
-  const neg = n < 0n;
-  const digits = (neg ? -n : n).toString().padStart(scale + 1, "0");
-  const whole = digits.slice(0, digits.length - scale);
-  const frac = digits.slice(digits.length - scale).replace(/0+$/, "");
-  const out = frac ? `${whole}.${frac}` : whole;
-  return neg && out !== "0" ? `-${out}` : out;
-}
-
-/** a × b, exact. */
-export function mulDecimal(a: string, b: string): string {
-  const x = parseDecimal(a);
-  const y = parseDecimal(b);
-  return formatScaled(x.n * y.n, x.scale + y.scale);
-}
-
-/** a ÷ b to `scale` fractional digits, rounded half away from zero. */
+/** a ÷ b to `scale` fractional digits, rounded half up (non-negative decimals). */
 export function divDecimal(a: string, b: string, scale = FX_RATIO_SCALE): string {
   const x = parseDecimal(a);
   const y = parseDecimal(b);
-  if (y.n === 0n) throw new RangeError("divDecimal: division by zero");
-  // a/b = (x.n / 10^xs) / (y.n / 10^ys); scaled by 10^(scale+1) for one rounding digit.
-  const num = x.n * 10n ** BigInt(y.scale + scale + 1);
-  const den = y.n * 10n ** BigInt(x.scale);
-  let q = num / den;
-  q = q < 0n ? q - 5n : q + 5n;
-  return formatScaled(q / 10n, scale);
+  if (y.digits === 0n) throw new RangeError("divDecimal: division by zero");
+  // a/b = (x / 10^xs) / (y / 10^ys); scaled by 10^(scale+1) for one rounding digit.
+  const num = x.digits * 10n ** BigInt(y.scale + scale + 1);
+  const den = y.digits * 10n ** BigInt(x.scale);
+  return formatScaled((num / den + 5n) / 10n, scale);
 }
 
+/** The start of the hour containing `ts` (integer arithmetic on the timestamp, no float math). */
 export function floorHour(ts: Date): Date {
-  return new Date(Math.floor(ts.getTime() / HOUR_MS) * HOUR_MS);
+  const ms = ts.getTime();
+  return new Date(ms - (((ms % HOUR_MS) + HOUR_MS) % HOUR_MS));
 }
 
 /** Every hour from `from` to `to`, both floored and inclusive. */
@@ -98,7 +71,7 @@ export function fxRatios(usd: readonly PricePointLike[], fiat: readonly PricePoi
   const byHour = new Map<number, FxRate>();
   for (const p of [...fiat].sort((a, b) => a.ts.getTime() - b.ts.getTime())) {
     const u = usdAt.get(p.ts.getTime());
-    if (u === undefined || parseDecimal(u).n === 0n) continue;
+    if (u === undefined || parseDecimal(u).digits === 0n) continue;
     const hour = floorHour(p.ts);
     if (!byHour.has(hour.getTime())) byHour.set(hour.getTime(), { hour, usdToFiat: divDecimal(p.value, u) });
   }

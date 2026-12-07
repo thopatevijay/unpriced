@@ -81,6 +81,31 @@
       "httpStatus": 200,
       "credits": 10,
       "note": "gTFA full on the case owner, pinned to the transaction's slot"
+    },
+    {
+      "file": "gasless-fill.json",
+      "method": "getTransactionsForAddress",
+      "params": [
+        "C9yu3fk65vkdnCFajtA2PVcoZFTVq4V6pExzb4zgzWbY",
+        {
+          "transactionDetails": "full",
+          "encoding": "jsonParsed",
+          "maxSupportedTransactionVersion": 1,
+          "sortOrder": "desc",
+          "limit": 100,
+          "filters": {
+            "slot": {
+              "gte": 478382843,
+              "lte": 478382843
+            }
+          }
+        }
+      ],
+      "url": "https://mainnet.helius-rpc.com/",
+      "recordedAt": "2026-12-07T00:28:29.176Z",
+      "httpStatus": 200,
+      "credits": 10,
+      "note": "gTFA full on the case owner, pinned to the transaction's slot (recorded for M2-04 edge case 4)"
     }
   ],
   "metadata": [
@@ -140,7 +165,7 @@
       "owner": "HfrFixtMfnYQJGzYWcA7avk8zTr4XswdhJq6k2iHfDwt",
       "signature": "3a9wCfSLuC58EjeXZtUygUfKrAXFShANDbDrB3Ho22ZQhFZAZVbEGg7nqfb6ETXnybFDkX4Z67fJSFKrejbABALJ",
       "source": "recorded for M2-01",
-      "why": "pump.fun bonding-curve buy (SOL to token) that also tips a Jito tip account from the wallet; picked from a gTFA page of tip account 96gYZG\u2026 (2026-12-06)"
+      "why": "pump.fun bonding-curve buy (SOL to token) that also tips a Jito tip account from the wallet; picked from a gTFA page of tip account 96gYZG… (2026-12-06)"
     },
     {
       "case": "platform-fee-swap",
@@ -164,7 +189,7 @@
       "owner": "52h6teLAixeP4tJ5hhDB5wmm377FBbJfkgHURyZRJ4Mi",
       "signature": "3bkcHPFzcS1uQ9cVoNWBfj89qkKvjZNoRTVpZ5tnuRwMQdPBjM1NSL9mFFYMoMcUyD1AwmBnoNWY2TTb9F8ovq6P",
       "source": "recorded for M2-01",
-      "why": "Jupiter Trigger (limit order v2) fill: a keeper signs and pays, the maker wallet receives the SOL output and the escrow rent without signing; picked from a gTFA page of program j1o2qR\u2026 (2026-12-06)"
+      "why": "Jupiter Trigger (limit order v2) fill: a keeper signs and pays, the maker wallet receives the SOL output and the escrow rent without signing; picked from a gTFA page of program j1o2qR… (2026-12-06)"
     },
     {
       "case": "token2022-transfer-fee",
@@ -220,7 +245,7 @@
       "owner": "86xCnPeV69n6t3DnyGvkKobf9FdN2H9oiVDdaMpo2MMY",
       "signature": "6L81vV8S59ViSGx8aj8Bfu2ryVr1yvqbZw2m4N7Lqz5cGbs2Vd5YnEc9DAABvb4Ug4DPWwXYV4XhbNcg2UQ9Jng",
       "source": "recorded for M2-01",
-      "why": "Unsolicited drop of two tokens to a public wallet: the sender signs, pays and creates both ATAs; one token is named 'orcawall.com (+700 OR\u0421\u0410)' (a URL and Cyrillic look-alikes). Found via DAS getAssetsByOwner and a gTFA page of the receiving ATA (2026-12-06)"
+      "why": "Unsolicited drop of two tokens to a public wallet: the sender signs, pays and creates both ATAs; one token is named 'orcawall.com (+700 ORСА)' (a URL and Cyrillic look-alikes). Found via DAS getAssetsByOwner and a gTFA page of the receiving ATA (2026-12-06)"
     },
     {
       "case": "sol-transfer-in",
@@ -237,6 +262,14 @@
       "signature": "65N6tVZZtJjAr6vzCEXkQj1JLBSucL8W4BeNtxgbouGGLFQvvzKHWsSoudoiwSKR59Fb7HwUmZFr3b1pjfxLdg4j",
       "source": "jupiter-multihop/full-p2.json",
       "why": "A plain system transfer of 0.01051477 SOL out of the wallet, which pays the fee"
+    },
+    {
+      "case": "gasless-fill",
+      "file": "gasless-fill.json",
+      "owner": "C9yu3fk65vkdnCFajtA2PVcoZFTVq4V6pExzb4zgzWbY",
+      "signature": "2QLRoengaBWxMEc74sQfqtX8fiUrM3BebEYJYG8gHUBNer7WEGUt2MMYSfzbNT98DLyGixbmeAwLnZn8b2Y5Qx4k",
+      "source": null,
+      "why": "Gasless (sponsored) Jupiter swap: a relayer (FHpcNSe6…, account 0) signs and pays the network fee and a tip; the wallet co-signs and sells 0.0054314 GOOGLx for 1.5636 USDC in one hop through the GOOGLx/USDC Raydium CLMM pool GxgCVo…, then pays USDC fees to the platform and the relayer. The wallet is not the fee payer, so it has no fee leg; found in a gTFA page of the relayer (2026-12-07)"
     }
   ]
 }

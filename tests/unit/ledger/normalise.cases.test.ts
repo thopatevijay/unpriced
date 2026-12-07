@@ -121,6 +121,17 @@ const EXPECTED: Record<string, { kind: EventKind; legs: L[]; notes?: Record<stri
       ["trade", "in", "CbNBo4mzQRKgpAkDsxMH26EWJrHrg6LiKAU2JexQcVWf", "70000000000"],
     ],
   },
+  // A gasless swap: the relayer is account 0 and pays the network fee and a tip, so the wallet has no fee
+  // leg; the relayer is not the pool, so the USDC the wallet pays it (1,282) and the platform (7,029 +
+  // 1,563) are platform-fee legs and the trade legs are exactly what the pool moved (M2-04).
+  "gasless-fill": {
+    kind: "swap",
+    legs: [
+      ["trade", "in", USDC, "1563600"],
+      ["trade", "out", "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN", "543140"],
+      ["platform_fee", "out", USDC, "9874"],
+    ],
+  },
   "sol-transfer-in": { kind: "transfer_in", legs: [["trade", "in", SOL, "95000000"]] },
   "sol-transfer-out": {
     kind: "transfer_out",
@@ -186,6 +197,7 @@ const SWAP_TRANSFERS: Record<string, Record<string, [number, number][]>> = {
     FVk7hoHvqAkdpNY5Zxr19WzVxd35jgHcaG4FNr1UUVn9: [[2, 0]],
   },
   "nonsigner-fill": { [SOL]: [[5, 9]] },
+  "gasless-fill": { [USDC]: [[0, 2]], XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN: [[0, 1]] },
 };
 
 type RawIx = { parsed?: { type?: string; info?: Record<string, unknown> } };

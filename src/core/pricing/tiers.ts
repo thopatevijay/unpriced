@@ -1,0 +1,29 @@
+// The ordered tier chain (M2-04, ADR 0005): own_fill > own_fill_candle_ref > implied_fill >
+// (M2-05: same_block > candle > inactive_source) > needs_review. The first tier that prices a leg wins;
+// a tier returns no price rather than a weak one, so the next tier gets its turn.
+import type { Leg, WalletEvent } from "../ledger/types";
+import { impliedFill } from "./implied-fill";
+import { ownFill, ownFillCandleRef } from "./own-fill";
+import type { LegPrice, NeedsReviewReason, PriceTier, PricingEvidence } from "./types";
+
+export interface Tier {
+  name: Exclude<PriceTier, "needs_review">;
+  /**
+   * Prices what it can among `legs` (the legs still unpriced) and returns one LegPrice per leg it
+   * priced; the rest go down the chain. Swap tiers price both trade legs together or neither.
+   */
+  apply(event: WalletEvent, legs: readonly Leg[], evidence: PricingEvidence): LegPrice[];
+}
+
+export const TIER_CHAIN: readonly Tier[] = [
+  { name: "own_fill", apply: ownFill },
+  { name: "own_fill_candle_ref", apply: ownFillCandleRef },
+  { name: "implied_fill", apply: impliedFill },
+  // M2-05 appends same_block, candle and inactive_source here, in that order.
+];
+
+/**
+ * The reason a leg that no tier priced is left as needs_review, until M2-05's tiers and reasons refine
+ * it: no market evidence priced it.
+ */
+export const UNPRICED_REASON: NeedsReviewReason = "no_market";

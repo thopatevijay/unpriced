@@ -817,5 +817,18 @@
       "P-19",
       "P-20"
     ]
+  },
+  {
+    "id": "P-37",
+    "what": "CoinGecko recording budget for M2-04 pricing fixtures (manager-granted, up to 50 calls, 0 Helius) and the canonical SOL/USDC pool",
+    "kind": "budget",
+    "needed_by": [
+      "M2-04"
+    ],
+    "who": "claude",
+    "how": "Granted by the manager on 2026-12-06 (issue #21): COINGECKO up to 50 calls; canonical SOL/USDC pool Raydium AMM 58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2. M2-04 records the responses with scripts/spikes/record-pricing-cg.ts into tests/fixtures/coingecko/pricing/ (manifest.json lists each call); every call is logged at call time to docs/recon/coingecko-calls.jsonl. (a) SOL/USDC pool OHLCV `second` (aggregate 1, limit 1000) with before_timestamp just after each SOL-reference case swap: jito-tip-swap 1796578042, platform-fee-swap 1796473603, token2022-transfer-fee 1796168741, wsol-open-close 1794182333 (4 calls), plus one `minute` call for the fallback path (1); (b) wallet trades (`/onchain/networks/solana/wallets/{w}/trades`, 30-day window holding the swap) for 3TamJQZhGHJtiVPoBdSy9wHY7EHm6THJJ4oKAhgYXhUP (platform-fee-swap + token2022-transfer-fee), HfrFixtMfnYQJGzYWcA7avk8zTr4XswdhJq6k2iHfDwt (jito-tip-swap), 21Nhije5m5j9hCdwLiksG7kvz6QM2V5wD1z99VSxM2Hk (wsol-open-close), 2GvBC7uptrGdbPbdN2ssN1h8owucHJnGiDQ7LnaCWcXP (token-to-token-swap) and 52h6teLAixeP4tJ5hhDB5wmm377FBbJfkgHURyZRJ4Mi (nonsigner-fill, also answers BL-01 7438364417) (5 calls); (c) token pools for the two token-to-token mints BjcRmwm8e25RgjkyaFE56fc7bxRgGPw96JUkXRJFEroT and XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB for reserve_in_usd (2 calls).",
+    "lands_in": "tests/fixtures/coingecko/pricing/ (recorded responses + manifest.json)",
+    "verify": "test -f tests/fixtures/coingecko/pricing/manifest.json && jq -e 'length >= 12' tests/fixtures/coingecko/pricing/manifest.json >/dev/null",
+    "required": true
   }
 ]

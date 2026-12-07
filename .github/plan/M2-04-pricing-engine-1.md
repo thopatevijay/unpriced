@@ -5,7 +5,7 @@ labels: ["backend", "critical"]
 blocked_by: ["M2-01", "M2-02"]
 estimate: "6h"
 resources: []
-needs: ["P-01", "P-02", "P-03", "P-06", "P-10"]
+needs: ["P-01", "P-02", "P-03", "P-06", "P-10", "P-37"]
 ---
 
 ## Context

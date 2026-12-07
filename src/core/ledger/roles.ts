@@ -199,7 +199,18 @@ export function poolHolders(view: TxView, owner: string, ownerAccounts: Readonly
     if ((view.postLamports.get(addr) ?? 0n) < pre) add(holderOf(view, addr));
   }
   for (const [addr, t] of view.tokens) if ((t.post ?? 0n) < (t.pre ?? 0n)) add(holderOf(view, addr));
+  // A sponsor that pays the transaction (a gasless relayer, account 0) spends lamports on the fee and its
+  // own transfers, not on the swap. It is a counterparty only if it sent the wallet something (M2-04).
+  const payer = view.keys[0];
+  if (payer && payer !== owner && !sentToWallet(view, payer, owner, ownerAccounts)) pool.delete(payer);
   return pool;
+}
+
+function sentToWallet(view: TxView, holder: string, owner: string, ownerAccounts: ReadonlySet<string>): boolean {
+  return view.movements.some((m) => {
+    const from = m.authority === holder || (m.source !== null && holderOf(view, m.source) === holder);
+    return from && m.destination !== null && (m.destination === owner || ownerAccounts.has(m.destination));
+  });
 }
 
 export interface FeeScope {
