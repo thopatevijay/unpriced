@@ -3,9 +3,10 @@
 //   - recorded M0-03 Helius pages and M2-06 price-scan CoinGecko responses replayed;
 //   - `next dev` on 3000 + PORT_OFFSET with a sentinel CoinGecko key.
 // AC3: every request the browser makes while the fixture is dropped (start page) and added (fix list) is recorded;
-// no body carries a Wallet ID or Description value and nothing is uploaded as multipart. AC5: the worker's parse
-// time and the main thread's longest frame gap for the largest files. Writes .review/M3-05/: requests.json,
-// timing.json, axe.json and <state>-<width>-<theme>.png.
+// no body carries a Wallet ID or Description value and nothing is uploaded as multipart. M3-08 (M3-05 AC5 literally):
+// a generated 100,000-row file dropped on the fix list is parsed and matched in the worker with no main-thread long
+// task over 200 ms, and its drop sends nothing; 100,001 rows are refused. Writes .review/M3-08/: requests.json,
+// requests-100k.json, timing.json, axe.json and <state>-<width>-<theme>.png.
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -16,6 +17,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import { startScanReplayServer } from "../helpers/coingecko-scan-replay";
+import { makeKoinlyFile } from "../fixtures/koinly/make-100k";
 import { startMultiWalletReplayServer, WALLET_SCRIPTS } from "../helpers/helius-replay";
 
 const OFFSET = Number(process.env.PORT_OFFSET ?? 0);
@@ -23,7 +25,7 @@ const APP_PORT = Number(process.env.E2E_PORT ?? 3000 + OFFSET);
 const BASE_URL = `http://localhost:${APP_PORT}`;
 const BASE_DB = process.env.TEST_DATABASE_URL ?? `postgres://postgres:postgres@localhost:${5432 + OFFSET}/unpriced`;
 const E2E_DB = "unpriced_e2e_koinly_missing";
-const OUT = resolve(".review/M3-05");
+const OUT = resolve(".review/M3-08");
 const WIDTHS = [375, 768, 1440] as const;
 const THEMES = ["light", "dark"] as const;
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
@@ -39,7 +41,10 @@ let helius: Awaited<ReturnType<typeof startMultiWalletReplayServer>> | undefined
 let cg: Awaited<ReturnType<typeof startScanReplayServer>> | undefined;
 const serverLog: string[] = [];
 const axeRuns: Array<{ state: string; width: number; theme: string; violations: unknown[]; passes: number }> = [];
-const requests: Array<{ phase: string; method: string; url: string; contentType: string | null; body: string | null }> = [];
+type Req = { phase: string; method: string; url: string; contentType: string | null; body: string | null };
+const requests: Req[] = [];
+/** Requests while the 100,000-row file is dropped and matched (M3-08). */
+const bigRequests: Req[] = [];
 let scanId = "";
 
 test.describe.configure({ mode: "serial" });
@@ -121,11 +126,11 @@ test.afterAll(async () => {
   await cg?.close();
 });
 
-function record(page: Page, phase: () => string): void {
+function record(page: Page, phase: () => string, into: Req[] = requests): void {
   page.on("request", (r) => {
-    if (!r.url().startsWith(BASE_URL)) return requests.push({ phase: phase(), method: r.method(), url: r.url(), contentType: r.headers()["content-type"] ?? null, body: r.postData() });
+    if (!r.url().startsWith(BASE_URL)) return into.push({ phase: phase(), method: r.method(), url: r.url(), contentType: r.headers()["content-type"] ?? null, body: r.postData() });
     if (/\/_next\/|__nextjs|\.(js|css|woff2?|svg|png|ico)(\?|$)/.test(r.url())) return;
-    requests.push({ phase: phase(), method: r.method(), url: r.url().slice(BASE_URL.length), contentType: r.headers()["content-type"] ?? null, body: r.postData() });
+    into.push({ phase: phase(), method: r.method(), url: r.url().slice(BASE_URL.length), contentType: r.headers()["content-type"] ?? null, body: r.postData() });
   });
 }
 
@@ -195,30 +200,16 @@ test("AC3: dropping the file on the start page and scanning sends no Koinly colu
   for (const r of requests) for (const h of hashes) expect(`${r.url} ${r.body ?? ""}`).not.toContain(h);
 });
 
-/** A bulk-edit file of `rows` data rows (or as many as fit in `maxBytes`), cycling the fixture's rows. */
-function bigFile(rows: number, maxBytes = Infinity): string {
-  const [header, ...data] = SAMPLE.trimEnd().split(/\r?\n/);
-  const out = [header!];
-  let bytes = Buffer.byteLength(header!) + 2;
-  for (let i = 0; i < rows; i++) {
-    const line = data[i % data.length]!;
-    bytes += Buffer.byteLength(line) + 2;
-    if (bytes > maxBytes) break;
-    out.push(line);
-  }
-  return `${out.join("\r\n")}\r\n`;
-}
-
 /**
- * Drops `text` and measures from the drop: time to the status line, longest gap between animation frames, long
- * tasks. The File is built in the page first, before the measurement starts, so the harness's own copy of a
- * multi-megabyte buffer into the page is not counted as the app's work.
+ * Drops a file of `text` (built in the page first, so the harness's copy of a 25 MB string into the page is not
+ * counted) and measures from the drop until `done` resolves: the time, the longest gap between animation frames, and
+ * every long task the main thread ran (PerformanceObserver `longtask`, each over 50 ms).
  */
-async function timeParse(page: Page, text: string, done: string) {
+async function timeDrop(page: Page, text: string, done: () => Promise<void>) {
   await page.evaluate((csv) => {
     (window as unknown as { __file: File }).__file = new File([csv], "big.csv", { type: "text/csv" });
   }, text);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1000);
   await page.evaluate(() => {
     const w = window as unknown as { __gaps: number[]; __long: number[]; __stop: boolean };
     w.__gaps = [];
@@ -239,29 +230,54 @@ async function timeParse(page: Page, text: string, done: string) {
     dt.items.add((window as unknown as { __file: File }).__file);
     zone.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
   });
-  await expect(page.getByTestId(done)).toBeVisible({ timeout: 120_000 });
+  await done();
   const ms = Date.now() - t0;
   const m = await page.evaluate(() => {
     const w = window as unknown as { __gaps: number[]; __long: number[]; __stop: boolean };
     w.__stop = true;
-    return { maxFrameGapMs: Math.round(Math.max(...w.__gaps)), longTasks: w.__long.map(Math.round) };
+    return { maxFrameGapMs: Math.round(Math.max(...w.__gaps)), longTasksMs: w.__long.map(Math.round) };
   });
-  return { bytes: Buffer.byteLength(text), statusAfterMs: ms, ...m };
+  return { bytes: Buffer.byteLength(text), dropToDoneMs: ms, ...m };
 }
 
-test("AC5: the largest files parse in the worker while the main thread keeps drawing frames", async ({ page }) => {
-  test.setTimeout(300_000);
+test("M3-08: a 100,000-row file dropped on the fix list is parsed and matched off the main thread; its drop sends nothing", async ({ page }) => {
+  test.setTimeout(400_000);
+  const fix = `/scan/${scanId}`;
+  let phase = "fix list: load";
+  record(page, () => phase, bigRequests);
+  await page.goto(fix);
+  await clear(page);
+  await page.reload();
+  await expect(page.getByTestId("fix-row").first()).toBeAttached({ timeout: 60_000 });
+  await openZone(page);
+  phase = "fix list: drop 100k rows";
+  const hundredK = await timeDrop(page, makeKoinlyFile(100_000, SAMPLE), () =>
+    expect(page.getByTestId("koinly-summary-line")).toContainText("Koinly errors", { timeout: 120_000 }),
+  );
+  const summary = (await page.getByTestId("koinly-summary-line").innerText()).trim();
+  const accepted = (await page.getByTestId("koinly-accepted").innerText()).trim();
+  expect(accepted).toContain("100,000");
+  phase = "fix list: filter";
+  await page.getByTestId("koinly-filter").click();
+  await expect(page.locator('tr[data-testid="fix-row"][data-koinly="true"]').first()).toBeVisible();
+  phase = "start: drop 100,001 rows";
   await page.goto("/");
   await openZone(page);
-  const atCap = bigFile(100_000, 5 * 1024 * 1024);
-  const capRows = atCap.trimEnd().split("\r\n").length - 1;
-  const timing = {
-    atByteCap: { rows: capRows, ...(await timeParse(page, atCap, "koinly-accepted")) },
-    hundredK: { rows: 100_000, ...(await timeParse(page, bigFile(100_000), "koinly-error")) },
-  };
-  await expect(page.getByTestId("koinly-error")).toContainText("larger than 5 MB or 100,000 rows");
+  const over = await timeDrop(page, makeKoinlyFile(100_001, SAMPLE), () =>
+    expect(page.getByTestId("koinly-error")).toContainText("larger than 30 MB or 100,000 rows", { timeout: 120_000 }),
+  );
+  const timing = { hundredK: { rows: 100_000, summary, accepted, ...hundredK }, overRowCap: { rows: 100_001, ...over } };
   writeFileSync(resolve(OUT, "timing.json"), JSON.stringify(timing, null, 2));
-  for (const t of Object.values(timing)) expect(t.maxFrameGapMs, JSON.stringify(t)).toBeLessThan(200);
+  writeFileSync(resolve(OUT, "requests-100k.json"), JSON.stringify(bigRequests, null, 2));
+  for (const t of Object.values(timing)) expect(Math.max(0, ...t.longTasksMs), JSON.stringify(t)).toBeLessThanOrEqual(200);
+  // M3-05's network rule on the 100k drop: no Koinly value in any request, nothing multipart, nothing off-site.
+  const hashes = SAMPLE.split(/\r?\n/).slice(1).map((l) => l.split(",")[19]).filter((h): h is string => !!h && h.length > 60);
+  for (const r of bigRequests) {
+    for (const secret of [...PRIVATE, "KTX-GEN-", ...hashes]) expect(`${r.url} ${r.body ?? ""}`, `${r.method} ${r.url}`).not.toContain(secret);
+    expect(r.contentType ?? "", `${r.method} ${r.url}`).not.toMatch(/multipart/i);
+    expect(r.url.startsWith("/") || r.url.startsWith("ws:"), `request left the app: ${r.url}`).toBe(true);
+  }
+  expect(bigRequests.filter((r) => r.body !== null)).toEqual([]);
   await page.getByRole("button", { name: "Remove Koinly file" }).click();
 });
 
@@ -319,13 +335,13 @@ test("design evidence: start and fix-list states", async ({ page }) => {
     await drop(p, clean);
     await expect(p.getByTestId("koinly-accepted")).toContainText("21 rows read. The file stays on your device.");
   });
-  const huge = bigFile(100_000);
+  const huge = makeKoinlyFile(100_001, SAMPLE);
   await shoot(page, "start-too-large", "/", async (p) => {
     await clear(p);
     await p.reload();
     await openZone(p);
     await drop(p, huge);
-    await expect(p.getByTestId("koinly-error")).toContainText("larger than 5 MB");
+    await expect(p.getByTestId("koinly-error")).toContainText("larger than 30 MB");
   });
   await addSample(page);
   await shoot(page, "fix-matched", fix, async (p) => {

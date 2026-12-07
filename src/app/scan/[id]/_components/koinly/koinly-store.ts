@@ -1,11 +1,12 @@
 "use client";
-// M3-05: the Koinly file's parsed rows, held on this device only. The start page and the fix list share one store:
-// module memory (survives client navigation from `/` to `/scan/{id}`), mirrored to sessionStorage when it fits so a
-// reload keeps it. Nothing here is ever sent to the server.
+// M3-05 / M3-08: the Koinly file's kept rows, held on this device only. The start page and the fix list share one
+// store: module memory (survives client navigation from `/` to `/scan/{id}`), mirrored to sessionStorage when it fits
+// so a reload keeps it. The rows stay one JSON string from the worker that parsed them (the main thread never builds
+// them as objects); the worker re-checks them when it matches. Nothing here is ever sent to the server.
 import { useSyncExternalStore } from "react";
-import { koinlyRowSchema, SKIP_REASONS, type KoinlyRow, type SkipReason } from "@/core/exports/koinly-missing-rates";
 import { z } from "zod";
-import type { WorkerReply } from "./koinly.worker";
+import { KOINLY_MAX_ROWS, SKIP_REASONS, type MatchEvent, type SkipReason } from "@/core/exports/koinly-missing-rates";
+import type { MatchReply, MatchSummary, ParseReply, WorkerRequest } from "./koinly-worker-core";
 
 export type KoinlyError = "not_koinly" | "too_large" | "empty" | "read";
 
@@ -13,25 +14,38 @@ export type KoinlyFileState =
   | { status: "idle" }
   | { status: "reading" }
   | { status: "error"; error: KoinlyError }
-  | { status: "ready"; rows: KoinlyRow[]; read: number; skipped: Partial<Record<SkipReason, number>> };
+  | {
+      status: "ready";
+      /** Changes with every file added (a match is for one file). */
+      id: number;
+      /** The kept rows, `KoinlyRow[]` as JSON (only the worker reads it). */
+      rows: string;
+      kept: number;
+      read: number;
+      skipped: Partial<Record<SkipReason, number>>;
+    };
 
 const KEY = "unpriced:koinly-missing-prices";
+const ROWS_KEY = `${KEY}:rows`;
 const IDLE: KoinlyFileState = { status: "idle" };
 
 const storedSchema = z.object({
-  rows: z.array(koinlyRowSchema).max(100_000),
+  kept: z.number().int().nonnegative().max(KOINLY_MAX_ROWS),
   read: z.number().int().nonnegative(),
   skipped: z.partialRecord(z.enum(SKIP_REASONS), z.number().int().nonnegative()),
 });
 
 let state: KoinlyFileState | null = null;
+let nextId = 1;
 const listeners = new Set<() => void>();
 
 function restore(): KoinlyFileState {
   try {
     const raw = window.sessionStorage.getItem(KEY);
-    const parsed = raw ? storedSchema.safeParse(JSON.parse(raw)) : null;
-    return parsed?.success ? { status: "ready", ...parsed.data } : IDLE;
+    const rows = window.sessionStorage.getItem(ROWS_KEY);
+    if (!raw || rows === null) return IDLE;
+    const parsed = storedSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? { status: "ready", id: nextId++, rows, ...parsed.data } : IDLE;
   } catch {
     return IDLE;
   }
@@ -42,13 +56,28 @@ function current(): KoinlyFileState {
   return state;
 }
 
+function persist(next: KoinlyFileState): void {
+  const s = window.sessionStorage;
+  s.removeItem(KEY);
+  s.removeItem(ROWS_KEY);
+  if (next.status !== "ready") return;
+  s.setItem(ROWS_KEY, next.rows);
+  s.setItem(KEY, JSON.stringify({ kept: next.kept, read: next.read, skipped: next.skipped }));
+}
+
 function set(next: KoinlyFileState): void {
   state = next;
-  try {
-    if (next.status === "ready") window.sessionStorage.setItem(KEY, JSON.stringify({ rows: next.rows, read: next.read, skipped: next.skipped }));
-    else if (next.status !== "reading") window.sessionStorage.removeItem(KEY);
-  } catch {
-    // Over the storage quota: memory only (a reload drops the file; the user adds it again).
+  if (next.status !== "reading") {
+    try {
+      persist(next);
+    } catch {
+      // Over the storage quota (a large file): memory only. A reload drops the file; the user adds it again.
+      try {
+        window.sessionStorage.removeItem(ROWS_KEY);
+      } catch {
+        // storage unavailable
+      }
+    }
   }
   for (const l of listeners) l();
 }
@@ -58,29 +87,38 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Parses `file` in a Web Worker so the page stays responsive. */
-export function addKoinlyFile(file: File): Promise<void> {
-  set({ status: "reading" });
+/** One request to a fresh Koinly worker, one reply (null when the worker failed); the worker is ended either way. */
+function askWorker<R>(request: WorkerRequest): Promise<R | null> {
   return new Promise((resolve) => {
     let worker: Worker;
     try {
       worker = new Worker(new URL("./koinly.worker.ts", import.meta.url), { type: "module" });
     } catch {
-      set({ status: "error", error: "read" });
-      return resolve();
+      return resolve(null);
     }
-    const done = (next: KoinlyFileState) => {
+    const done = (reply: R | null) => {
       worker.terminate();
-      set(next);
-      resolve();
+      resolve(reply);
     };
-    worker.onmessage = (e: MessageEvent<WorkerReply>) => {
-      const r = e.data;
-      done(r.ok ? { status: "ready", rows: r.rows, read: r.read, skipped: r.skipped } : { status: "error", error: r.error });
-    };
-    worker.onerror = () => done({ status: "error", error: "read" });
-    worker.postMessage(file);
+    worker.onmessage = (e: MessageEvent<R>) => done(e.data);
+    worker.onerror = () => done(null);
+    worker.postMessage(request);
   });
+}
+
+/** Parses `file` in the Web Worker so the page stays responsive. */
+export async function addKoinlyFile(file: File): Promise<void> {
+  set({ status: "reading" });
+  const r = await askWorker<ParseReply>({ kind: "parse", file });
+  if (!r) return set({ status: "error", error: "read" });
+  set(r.ok ? { status: "ready", id: nextId++, rows: r.rows, kept: r.kept, read: r.read, skipped: r.skipped } : { status: "error", error: r.error });
+}
+
+/** Matches the kept rows to the scan's events in the worker; the main thread receives only the match result. */
+export async function matchInWorker(rows: string, events: MatchEvent[]): Promise<MatchSummary> {
+  const r = await askWorker<MatchReply>({ kind: "match", rows, events });
+  if (!r?.ok) throw new Error("Koinly match failed in the worker");
+  return r.result;
 }
 
 export const removeKoinlyFile = (): void => set(IDLE);

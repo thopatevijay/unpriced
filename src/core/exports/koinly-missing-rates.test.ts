@@ -67,7 +67,7 @@ describe("parseKoinlyMissingRates", () => {
     expect(parseKoinlyMissingRates("")).toEqual({ ok: false, error: "empty" });
   });
 
-  it("refuses a file over 5 MB or over 100,000 rows", () => {
+  it("refuses a file over 30 MiB or over 100,000 rows", () => {
     expect(parseKoinlyMissingRates(file(line()), KOINLY_MAX_BYTES + 1)).toEqual({ ok: false, error: "too_large" });
     const tiny = `${HEADER}\n${"x\n".repeat(KOINLY_MAX_ROWS + 1)}`;
     expect(parseKoinlyMissingRates(tiny)).toEqual({ ok: false, error: "too_large" });

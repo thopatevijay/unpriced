@@ -170,6 +170,8 @@ describe("dead-token record page (M3-02)", () => {
     expect(html).toContain(MINTS.solc);
     expect(t).toContain("Facts only. This is not tax advice.");
     expect(t).toContain("Data by CoinGecko API");
+    // M3-08: a print-only attribution beside the chart, so page 1 carries it even when the footer spills (Letter).
+    expect(html).toMatch(/class="print-only" data-testid="dead-print-attribution">Data by CoinGecko API</);
     expect(t).toContain("$7.83 across all its markets");
     expect(t).toContain("Top 10 holders hold 37.84%");
     expect(html).toContain('data-testid="dead-chart"');

@@ -92,6 +92,10 @@ export function DeadRecordView({ scan, record, receipts, held, value, generatedA
               </>
             )}
           </Section>
+          {/* Print: the attribution sits on page 1 with the data too, even when the footer spills (US Letter). */}
+          <p className="print-only" data-testid="dead-print-attribution">
+            {t("attribution.text")}
+          </p>
         </div>
       </div>
       {points.length > 0 && !isGap(record, "liquidity_series") ? <SeriesPrintList points={points} /> : null}

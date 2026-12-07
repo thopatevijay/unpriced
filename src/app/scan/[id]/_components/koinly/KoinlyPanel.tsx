@@ -1,8 +1,9 @@
 "use client";
 // The fix list's Koinly section (fix-list.md; M3-05): without a file, the optional drop zone. With one, the summary
 // ("37 of your 41 Koinly errors now have a price; fixed by 4 Custom Prices uploads") linking to the M3-03 guided
-// flow, the other counts, and the rows not matched with their reason.
+// flow, the other counts, and the rows not matched with their reason (M3-08: from the worker's match result).
 import Link from "next/link";
+import { useState } from "react";
 import { Banner } from "@/app/_components/Banner";
 import { shortenMiddle } from "@/app/lib/format";
 import { t } from "@/app/lib/messages";
@@ -22,13 +23,23 @@ export function summaryLine(m: KoinlyMatch): string {
   return t("koinlyFile.summary.fixed", { fixed, total: m.total, uploads: Object.keys(m.result.byMint).length });
 }
 
-function Unmatched({ rows }: { rows: RowMatch[] }) {
+/** The rows not matched. Rendered only once opened: a 100,000-row file can leave tens of thousands of them. */
+function Unmatched({ rows, initiallyOpen = false }: { rows: RowMatch[]; initiallyOpen?: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen);
   if (rows.length === 0) return null;
   return (
-    <details className="text-sm" data-testid="koinly-unmatched">
+    <details className="text-sm" data-testid="koinly-unmatched" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="inline-flex min-h-target cursor-pointer items-center text-link underline underline-offset-2 md:min-h-target-dense">
         {t("koinlyFile.unmatched.show")}
       </summary>
+      {open ? <UnmatchedRows rows={rows} /> : null}
+    </details>
+  );
+}
+
+function UnmatchedRows({ rows }: { rows: RowMatch[] }) {
+  return (
+    <>
       <ul className="mt-2 grid rounded-md border border-line bg-surface md:hidden" aria-label={t("koinlyFile.unmatched.caption")}>
         {rows.map((r, i) => (
           <li key={i} className="grid gap-1 border-t border-line p-3 first:border-t-0" data-testid="koinly-unmatched-card">
@@ -68,13 +79,12 @@ function Unmatched({ rows }: { rows: RowMatch[] }) {
           </tbody>
         </table>
       </div>
-    </details>
+    </>
   );
 }
 
-export function KoinlySummary({ scanId, match }: { scanId: string; match: KoinlyMatch }) {
+export function KoinlySummary({ scanId, match, unmatchedOpen }: { scanId: string; match: KoinlyMatch; unmatchedOpen?: boolean }) {
   const c = match.result.counts;
-  const unmatched = match.result.rows.filter((r) => r.status === "unmatched");
   return (
     <div className="grid gap-2" data-testid="koinly-summary">
       <p className="text-base font-semibold" data-testid="koinly-summary-line">
@@ -93,7 +103,7 @@ export function KoinlySummary({ scanId, match }: { scanId: string; match: Koinly
         {c.needs_review > 0 ? <li>{t("koinlyFile.summary.needsReview", { count: c.needs_review })}</li> : null}
         {c.unmatched > 0 ? <li>{t("koinlyFile.summary.unmatched", { count: c.unmatched })}</li> : null}
       </ul>
-      <Unmatched rows={unmatched} />
+      <Unmatched rows={match.result.unmatched} initiallyOpen={unmatchedOpen} />
     </div>
   );
 }

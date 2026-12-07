@@ -1,13 +1,14 @@
 "use client";
-// M3-05: matches the Koinly rows (held on this device) to this scan's events, in the browser. The scan's events are
-// read from the events API (every page of `all`, and of `spam` to tell spam apart); those requests carry only the
-// scan id, the page cursor, the view and the currency. No Koinly row, hash or count is sent.
+// M3-05 / M3-08: matches the Koinly rows (held on this device) to this scan's events, in the browser. The scan's
+// events are read from the events API (every page of `all`, and of `spam` to tell spam apart); those requests carry
+// only the scan id, the page cursor, the view and the currency. Matching runs in the Koinly Web Worker: the main thread
+// posts the rows string and the events, and receives only the match result. No Koinly row, hash or count is sent.
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
-import { eventKey, matchKoinlyRows, type MatchEvent, type MatchResult } from "@/core/exports/koinly-missing-rates";
+import { eventKey, type MatchEvent } from "@/core/exports/koinly-missing-rates";
 import type { EventResponse } from "@/core/scans/api-schemas";
 import { fetchFixPage } from "../api";
-import { useKoinlyFile } from "./koinly-store";
+import { matchInWorker, useKoinlyFile } from "./koinly-store";
+import type { MatchSummary } from "./koinly-worker-core";
 
 /** At most this many pages of 50 are read for matching (a scan holds at most a few thousand events). */
 const MAX_PAGES = 200;
@@ -35,7 +36,7 @@ export function toMatchEvents(events: readonly EventResponse[], spamKeys: Readon
 }
 
 export interface KoinlyMatch {
-  result: MatchResult;
+  result: MatchSummary;
   /** Every event of the scan (fix-list order: value at stake, descending). */
   all: EventResponse[];
   /** How many of them a Koinly row matched (the "Only my Koinly errors" count). */
@@ -46,27 +47,22 @@ export interface KoinlyMatch {
   total: number;
 }
 
-/** Events every matched row of which is `already_priced` (the SOL/USDC/USDT side of the transaction). */
-export function referenceOnlyKeys(result: MatchResult): Set<string> {
-  const ref = new Set<string>();
-  const other = new Set<string>();
-  for (const r of result.rows) {
-    if (!r.event || r.status === "unmatched") continue;
-    const k = eventKey(r.event.signature, r.event.ixIndex);
-    (r.status === "already_priced" ? ref : other).add(k);
-  }
-  return new Set([...ref].filter((k) => !other.has(k)));
-}
-
 /** Events a Koinly row was matched to, in the order given (value at stake, descending). */
 export function koinlyOnlyEvents(events: readonly EventResponse[], keys: ReadonlySet<string>): EventResponse[] {
   return events.filter((e) => keys.has(eventKey(e.signature, e.ixIndex)));
 }
 
+/** The worker's match result with the scan's events → what the fix list shows. */
+export function toKoinlyMatch(result: MatchSummary, all: EventResponse[], total: number): KoinlyMatch {
+  const keys = new Set(result.eventKeys);
+  return { result, all, shown: koinlyOnlyEvents(all, keys).length, keys, refKeys: new Set(result.refKeys), total };
+}
+
 export function useKoinlyMatch(id: string, fiat: string) {
   const file = useKoinlyFile();
   const ready = file.status === "ready";
-  const query = useQuery({
+  const fileId = ready ? file.id : 0;
+  const events = useQuery({
     queryKey: ["koinly-events", id, fiat],
     queryFn: async () => {
       const [all, spam] = await Promise.all([allEvents(id, "all", fiat), allEvents(id, "spam", "usd")]);
@@ -76,11 +72,26 @@ export function useKoinlyMatch(id: string, fiat: string) {
     refetchOnWindowFocus: false,
     placeholderData: (prev) => prev,
   });
-  const match = useMemo((): KoinlyMatch | null => {
-    if (file.status !== "ready" || !query.data) return null;
-    const result = matchKoinlyRows(file.rows, toMatchEvents(query.data.all, query.data.spamKeys));
-    const keys = new Set(result.eventKeys);
-    return { result, all: query.data.all, shown: koinlyOnlyEvents(query.data.all, keys).length, keys, refKeys: referenceOnlyKeys(result), total: file.rows.length };
-  }, [file, query.data]);
-  return { file, query, match };
+  const matched = useQuery({
+    queryKey: ["koinly-match", id, fiat, fileId, events.dataUpdatedAt],
+    queryFn: async () => {
+      if (file.status !== "ready" || !events.data) throw new Error("nothing to match");
+      const result = await matchInWorker(file.rows, toMatchEvents(events.data.all, events.data.spamKeys));
+      return toKoinlyMatch(result, events.data.all, file.kept);
+    },
+    enabled: ready && events.data !== undefined,
+    retry: false,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    // Keep the last result while the currency changes; never show another file's result.
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[3] === fileId ? prev : undefined),
+  });
+  const retry = () => void (events.isError ? events.refetch() : matched.refetch());
+  return {
+    file,
+    match: ready ? (matched.data ?? null) : null,
+    loading: events.isFetching || matched.isFetching,
+    failed: events.isError || matched.isError,
+    retry,
+  };
 }

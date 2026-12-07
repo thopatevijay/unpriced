@@ -6,8 +6,9 @@
 // Koinly split into transfers (M0-06 §6). Rows: 12 priced, 3 needs review, 2 USDC, 2 from another public wallet,
 // 2 with a currency the transaction never moved, 1 with a formula in TxHash, 1 deleted.
 import { describe, expect, it } from "vitest";
+import { makeKoinlyFile } from "../../../tests/fixtures/koinly/make-100k";
 import { goldenMatchEvents, koinlySample } from "../../../tests/helpers/koinly-missing";
-import { matchKoinlyRows, parseKoinlyMissingRates } from "./koinly-missing-rates";
+import { KOINLY_MAX_BYTES, KOINLY_MAX_ROWS, matchKoinlyRows, parseKoinlyMissingRates } from "./koinly-missing-rates";
 
 describe("Koinly Missing prices fixture → pumpfun-trader golden scan", () => {
   const parsed = parseKoinlyMissingRates(koinlySample());
@@ -38,5 +39,35 @@ describe("Koinly Missing prices fixture → pumpfun-trader golden scan", () => {
 
   it("highlights 16 events: every row but the unmatched; a needs-review row and a USDC row share one transaction", () => {
     expect(result.eventKeys).toHaveLength(12 + 2 + 3 - 1);
+  });
+});
+
+// M3-08: the caps on real-length rows. The generator cycles this fixture's rows (real signatures) with distinct IDs.
+describe("Koinly file caps on a generated 100,000-row file (M3-08)", () => {
+  const sample = koinlySample();
+
+  it("accepts 100,000 real-length rows: the row cap binds, not the byte cap", () => {
+    const text = makeKoinlyFile(KOINLY_MAX_ROWS, sample);
+    const bytes = Buffer.byteLength(text);
+    expect(bytes).toBeGreaterThan(20 * 1024 * 1024);
+    expect(bytes).toBeLessThan(KOINLY_MAX_BYTES);
+    const r = parseKoinlyMissingRates(text, bytes);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.read).toBe(KOINLY_MAX_ROWS);
+    expect(r.rows.length + Object.values(r.skipped).reduce((a, n) => a + n, 0)).toBe(KOINLY_MAX_ROWS);
+  });
+
+  it("refuses 100,001 rows", () => {
+    const text = makeKoinlyFile(KOINLY_MAX_ROWS + 1, sample);
+    expect(parseKoinlyMissingRates(text, Buffer.byteLength(text))).toEqual({ ok: false, error: "too_large" });
+  });
+
+  it("refuses a file over 30 MiB by its size", () => {
+    expect(KOINLY_MAX_BYTES).toBe(30 * 1024 * 1024);
+    const text = makeKoinlyFile(80_000, sample, { pad: 160 });
+    const bytes = Buffer.byteLength(text);
+    expect(bytes).toBeGreaterThan(KOINLY_MAX_BYTES);
+    expect(parseKoinlyMissingRates(text, bytes)).toEqual({ ok: false, error: "too_large" });
+    expect(parseKoinlyMissingRates(text)).toEqual({ ok: false, error: "too_large" });
   });
 });

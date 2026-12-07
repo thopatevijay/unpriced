@@ -164,7 +164,7 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
           )}
         </div>
       </div>
-      <KoinlyPanel scanId={id} match={koinly.match} ready={koinly.file.status === "ready"} loading={koinly.query.isFetching} failed={koinly.query.isError} onRetry={() => void koinly.query.refetch()} />
+      <KoinlyPanel scanId={id} match={koinly.match} ready={koinly.file.status === "ready"} loading={koinly.loading} failed={koinly.failed} onRetry={koinly.retry} />
       <section aria-labelledby="fix-title" className="grid gap-4">
         <h2 id="fix-title" className="text-lg font-semibold">
           {summary && summary.events > 0 && summary.before === 0 ? t("fixList.captionAll") : t("fixList.caption")}

@@ -1,0 +1,21 @@
+{
+  "hundredK": {
+    "rows": 100000,
+    "summary": "65,220 of your 91,306 Koinly errors now have a price; fixed by 11 Custom Prices uploads.",
+    "accepted": "Read 100,000 rows. 8,694 rows were skipped: a cell that looks like a spreadsheet formula (4347); deleted in Koinly (4347).",
+    "bytes": 25517697,
+    "dropToDoneMs": 1414,
+    "maxFrameGapMs": 50,
+    "longTasksMs": [
+      56,
+      50
+    ]
+  },
+  "overRowCap": {
+    "rows": 100001,
+    "bytes": 25517930,
+    "dropToDoneMs": 803,
+    "maxFrameGapMs": 17,
+    "longTasksMs": []
+  }
+}

@@ -2,7 +2,7 @@
 // scan's events. Pure: no framework, SDK, I/O or network (ADR 0001); the app runs it in a Web Worker.
 //
 // - The file is untrusted input. Only the 21-column bulk-edit header is accepted (research note §1b; no real export
-//   was ever observed, M0-06). Files over 5 MB or 100,000 rows are refused.
+//   was ever observed, M0-06). Files over 30 MiB or 100,000 rows are refused (Koinly exports at most 100,000).
 // - Each row keeps three fields: `{ txHash, currency, date }`. Wallet IDs, amounts and descriptions are read past
 //   and dropped here, so nothing else can leave this module.
 // - The CSV reader below only splits text; it never evaluates a cell. A kept field that looks like a formula
@@ -21,7 +21,8 @@ export const KOINLY_BULK_EDIT_HEADER = [
   "Fee Worth Amount", "Fee Worth Currency", "Deleted", "TxSrc", "TxDest", "TxHash", "Description",
 ] as const;
 
-export const KOINLY_MAX_BYTES = 5 * 1024 * 1024;
+/** 30 MiB: a 100,000-row export of real-length rows is ~25 MB, so the row cap is the binding limit (M3-08). */
+export const KOINLY_MAX_BYTES = 30 * 1024 * 1024;
 export const KOINLY_MAX_ROWS = 100_000;
 
 /** One kept row: the transaction, the currency Koinly has no price for, and Koinly's UTC time. */

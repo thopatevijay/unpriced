@@ -86,20 +86,35 @@ export function SeriesChart({ points }: { points: readonly SeriesPoint[] }) {
   );
 }
 
-/** Print only: the series as a compact list in columns under the facts, so even a long series fits the page. */
+/**
+ * The most series days the printed list holds and still fits one A4 page with the facts at 11 pt (dead-tokens.md
+ * "Print", M3-08: measured with scripts/spikes/m3-08-print-proof.ts). The chart prints every day.
+ */
+export const PRINT_SERIES_DAYS = 21;
+
+/**
+ * Print only: the series as a compact list under the facts. A longer series prints its most recent days and a line
+ * naming how many are shown, the total, and where the full table is. Nothing is aggregated or estimated.
+ */
 export function SeriesPrintList({ points }: { points: readonly SeriesPoint[] }) {
+  const shown = points.slice(-PRINT_SERIES_DAYS);
   return (
     <section className="print-only area-series" aria-hidden="true">
       <p className="font-semibold">
         {t("deadTokens.record.chart.colDay")} · {t("deadTokens.record.chart.colVolume")}
       </p>
       <ol className="print-series">
-        {points.map((p) => (
+        {shown.map((p) => (
           <li key={p.day}>
             {p.day} {usd(p.volume)}
           </li>
         ))}
       </ol>
+      {shown.length < points.length ? (
+        <p className="print-series-note" data-testid="dead-print-series-note">
+          {t("deadTokens.print.seriesShown", { shown: shown.length, total: points.length })}
+        </p>
+      ) : null}
     </section>
   );
 }

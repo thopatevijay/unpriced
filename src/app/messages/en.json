@@ -697,7 +697,7 @@
     },
     "error": {
       "notKoinly": "This isn't a Koinly bulk-edit export. Export it from Koinly's Missing prices list with \"Bulk edit in Excel\".",
-      "tooLarge": "This file is larger than 5 MB or 100,000 rows. Export one tax year at a time.",
+      "tooLarge": "This file is larger than 30 MB or 100,000 rows. Export one tax year at a time.",
       "empty": "This file is empty. Export it again from Koinly's Missing prices list.",
       "read": "This file couldn't be read in this browser. Try exporting it again."
     },
@@ -855,7 +855,8 @@
       "last_trade_price_usd": "Price at last trade"
     },
     "print": {
-      "footer": "Scan {scanId}, generated {time} UTC"
+      "footer": "Scan {scanId}, generated {time} UTC",
+      "seriesShown": "This list shows the most recent {shown} of the {total} days in the series; the chart shows all {total}. The full table is on this record's web page, under \"Show as table\"."
     },
     "disclaimer": {
       "notTaxAdvice": "Facts only. This is not tax advice."

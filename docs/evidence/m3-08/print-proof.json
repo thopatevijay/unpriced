@@ -1,0 +1,50 @@
+[
+  {
+    "scan": "nf9q2g53j7zkwe4rakvfs4mja4tt7hd0",
+    "mint": "Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT",
+    "days": 59,
+    "factsMinPt": 11,
+    "factsCount": 32,
+    "factsUnder11": [],
+    "seriesMinPt": 7.5,
+    "sourcesMinPt": 7,
+    "seriesShown": 21,
+    "seriesNote": "This list shows the most recent 21 of the 59 days in the series; the chart shows all 59. The full table is on this record's web page, under \"Show as table\".",
+    "factsPrintedMinPt": {
+      "A4": 11.1,
+      "Letter": 11.1
+    },
+    "scale": {
+      "A4": 1.01,
+      "Letter": 1.01
+    },
+    "pages": {
+      "A4": 1,
+      "Letter": 2
+    }
+  },
+  {
+    "scan": "s8hjd4phnv4drxj2nyhsj295w7jpbx3b",
+    "mint": "Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT",
+    "days": 340,
+    "factsMinPt": 11,
+    "factsCount": 32,
+    "factsUnder11": [],
+    "seriesMinPt": 7.5,
+    "sourcesMinPt": 7,
+    "seriesShown": 21,
+    "seriesNote": "This list shows the most recent 21 of the 340 days in the series; the chart shows all 340. The full table is on this record's web page, under \"Show as table\".",
+    "factsPrintedMinPt": {
+      "A4": 11.1,
+      "Letter": 11.1
+    },
+    "scale": {
+      "A4": 1.01,
+      "Letter": 1.01
+    },
+    "pages": {
+      "A4": 1,
+      "Letter": 2
+    }
+  }
+]

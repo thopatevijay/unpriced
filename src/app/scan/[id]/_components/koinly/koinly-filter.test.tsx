@@ -4,20 +4,21 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { matchKoinlyRows, parseKoinlyMissingRates } from "@/core/exports/koinly-missing-rates";
 import type { FixSummary } from "@/core/scans/api-schemas";
 import { goldenEventResponses, koinlySample } from "../../../../../../tests/helpers/koinly-missing";
 import { FixListBody, TierFilter } from "../FixList";
 import { KoinlyOnlyRows, KoinlySummary } from "./KoinlyPanel";
-import { referenceOnlyKeys, toMatchEvents, type KoinlyMatch } from "./use-koinly-match";
+import { handleMatch, handleParse } from "./koinly-worker-core";
+import { toKoinlyMatch, toMatchEvents } from "./use-koinly-match";
 
 const all = goldenEventResponses();
-const parsed = parseKoinlyMissingRates(koinlySample());
+// The worker's two steps, as the page runs them (M3-08): parse, then match the rows string to the scan's events.
+const parsed = await handleParse(new Blob([koinlySample()]));
 if (!parsed.ok) throw new Error("fixture did not parse");
-const result = matchKoinlyRows(parsed.rows, toMatchEvents(all, new Set()));
-const keys = new Set(result.eventKeys);
-const refKeys = referenceOnlyKeys(result);
-const match: KoinlyMatch = { result, all, shown: keys.size, keys, refKeys, total: parsed.rows.length };
+const reply = handleMatch(parsed.rows, toMatchEvents(all, new Set()));
+if (!reply.ok) throw new Error("fixture did not match");
+const match = toKoinlyMatch(reply.result, all, parsed.kept);
+const { keys, refKeys } = match;
 
 /** The `data-event` keys of the rendered rows (each row renders as a card and a table row). */
 const rowKeys = (html: string, attr = "data-event") => new Set([...html.matchAll(new RegExp(`${attr}="([^"]+)"`, "g"))].map((m) => m[1]));
@@ -57,7 +58,7 @@ describe("Only my Koinly errors", () => {
   });
 
   it("the summary states the fixed count, the uploads, and each unmatched row's reason", () => {
-    const html = renderToStaticMarkup(createElement(KoinlySummary, { scanId: "abc", match }));
+    const html = renderToStaticMarkup(createElement(KoinlySummary, { scanId: "abc", match, unmatchedOpen: true }));
     expect(html).toContain("12 of your 21 Koinly errors now have a price; fixed by 10 Custom Prices uploads.");
     expect(html).toContain('href="/scan/abc/export/koinly"');
     expect(html).toContain("17 rows of your file match 16 events in this scan");

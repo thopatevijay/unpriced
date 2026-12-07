@@ -1,0 +1,58 @@
+[
+  {
+    "phase": "fix list: load",
+    "method": "GET",
+    "url": "/scan/<scan>",
+    "contentType": null,
+    "body": null
+  },
+  {
+    "phase": "fix list: load",
+    "method": "GET",
+    "url": "/scan/<scan>",
+    "contentType": null,
+    "body": null
+  },
+  {
+    "phase": "fix list: load",
+    "method": "GET",
+    "url": "/api/scans/<scan>",
+    "contentType": null,
+    "body": null
+  },
+  {
+    "phase": "fix list: load",
+    "method": "GET",
+    "url": "/api/scans/<scan>/events?limit=50&view=fix&fiat=usd",
+    "contentType": null,
+    "body": null
+  },
+  {
+    "phase": "fix list: drop 100k rows",
+    "method": "GET",
+    "url": "/api/scans/<scan>/events?limit=50&view=all&fiat=usd",
+    "contentType": null,
+    "body": null
+  },
+  {
+    "phase": "fix list: drop 100k rows",
+    "method": "GET",
+    "url": "/api/scans/<scan>/events?limit=50&view=spam&fiat=usd",
+    "contentType": null,
+    "body": null
+  },
+  {
+    "phase": "fix list: drop 100k rows",
+    "method": "GET",
+    "url": "/api/scans/<scan>/events?limit=50&view=all&fiat=usd&cursor=MC41Njc4OTI0MjQyMjMyOTI3ODgwMDAwMDB8MTc5NjQyNzMxNDAwMHwyNUNGV04zc1dyZTRYZ0VBbUQxTjV2VXVaTTlzQ1dMcnl6cFZKSzZ5M1dIUnM4QlNKMkN6b3FiUVFiNno4d2pCdXJ3Q0tVRG9CVThBVEptcnptV3BCYXJxfDA",
+    "contentType": null,
+    "body": null
+  },
+  {
+    "phase": "start: drop 100,001 rows",
+    "method": "GET",
+    "url": "/",
+    "contentType": null,
+    "body": null
+  }
+]

@@ -36,10 +36,25 @@ left now · Pools · Daily series (chart, then "Show as table") · Holders and f
 button at the end. **768**: facts in a two-column `<dl>`; chart full width. **1440**: facts (7/12)
 and chart (5/12) side by side; sources full width below.
 
-**Print** (`@media print`, A4 and Letter): one record per page; serif title; no header, nav, buttons
-or filters; links printed as URLs after their text; the chart printed in ink with its table
-underneath; footer on every page: scan id, generation time (UTC), "Data by CoinGecko API", "Facts
-only. This is not tax advice.". Colour is not needed to read anything.
+**Print** (`@media print`): serif title; no header, nav, buttons or filters; links printed as URLs
+after their text; the chart printed in ink beside the title, the series table under the facts; footer: scan id,
+generation time (UTC), "Data by CoinGecko API", "Facts only. This is not tax advice.". Colour is not
+needed to read anything. Size rule (owner decision 2026-12-07, M3-08):
+
+- **One record fits one A4 page. That wins over font size.**
+- Facts print at **≥ 11 pt**: Rule met, Last trade, Money left now, Pools, Holders and flags, the
+  disclaimer and the footer (its attribution URL included).
+- Supporting tables (the daily series table, Sources) may print smaller, **never below 7 pt**.
+- Long series: the chart prints every day. The printed series table shows the most recent days that
+  fit (21, measured on A4 with `scripts/spikes/m3-08-print-proof.ts` after M3-09, local time shown, sizes
+  read from the PDF so a shrink-to-fit cannot pass), then a line naming
+  how many days are shown, the total, and where the full table is (`deadTokens.print.seriesShown`).
+  Nothing is aggregated or estimated. The full table is on the record's web page ("Show as table");
+  the JSON export carries no CoinGecko series (organiser rule), so the line does not point there.
+- US Letter (18 mm shorter) may spill onto a second page: accepted (owner, 2026-12-07).
+- "Data by CoinGecko API" prints on every page that shows data. A print-only line under the chart
+  carries it on page 1, and the footer carries it too, so a Letter spill never leaves data without
+  attribution (M3-08).
 
 ## Components
 
@@ -102,6 +117,7 @@ only. This is not tax advice.". Colour is not needed to read anything.
 | `deadTokens.record.gap` | CoinGecko had no data for {fact}. |
 | `deadTokens.record.print` | Print or save as PDF |
 | `deadTokens.print.footer` | Scan {scanId}, generated {time} UTC |
+| `deadTokens.print.seriesShown` | This list shows the most recent {shown} of the {total} days in the series; the chart shows all {total}. The full table is on this record's web page, under "Show as table". (print only; when the series is longer than the printed list) |
 | `deadTokens.empty` | No tokens in this wallet stopped trading. |
 | `deadTokens.error.load` | Couldn't load the records. |
 | `deadTokens.error.notFound` | This scan has no record for this token. |
@@ -113,5 +129,6 @@ only. This is not tax advice.". Colour is not needed to read anything.
   dates; the full data is in the table. No information is carried by colour.
 - Dates use `<time datetime>`; the print view shows UTC first, the local time in brackets.
 - The record's full token address wraps (`overflow-wrap: anywhere`) rather than truncating.
-- Print: body at 11 pt minimum, links as text, page breaks avoided inside facts tables.
+- Print: one record on one A4 page; facts at 11 pt or more, supporting tables (series, Sources) at
+  7 pt or more (see Print above); links as text; page breaks avoided inside facts tables.
 - The disclaimer is visible text near the title, not small print in a footer only.

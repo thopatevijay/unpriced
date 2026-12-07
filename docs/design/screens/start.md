@@ -95,7 +95,7 @@ Koinly disclosure (Enter or Space opens) → file input → footer link.
 | `start.koinly.accepted` | {rows, plural, one {# row read} other {# rows read}}. The file stays on your device. |
 | `start.koinly.partial` | Read {rows} rows. {skipped} rows were skipped: {reason}. |
 | `start.koinly.error.notKoinly` | This isn't a Koinly bulk-edit export. Export it from Koinly's Missing prices list with "Bulk edit in Excel". |
-| `start.koinly.error.tooLarge` | This file is larger than 5 MB or 100,000 rows. Export one tax year at a time. |
+| `start.koinly.error.tooLarge` | This file is larger than 30 MB or 100,000 rows. Export one tax year at a time. |
 | `start.error.invalidAddress` | This isn't a Solana address. Check for a missing or extra character. |
 | `start.error.invalidCharacter` | This isn't a Solana address. It contains "{char}", which Solana addresses never use. |
 | `start.error.cluster` | This wallet is connected to {cluster}. Scans read Solana mainnet. |
@@ -109,7 +109,7 @@ Koinly disclosure (Enter or Space opens) → file input → footer link.
 | `error.offline.title` | You're offline |
 | `error.offline.body` | Connect to the internet to scan. Your address stays in the field. |
 
-The 5 MB and 100,000-row limits come from M3-05's scope; the 30-day deletion from
+The 100,000-row limit is Koinly's own export limit and is the binding one; the 30 MB (30 MiB) byte limit sits above a 100,000-row file of real-length rows (~25 MB; owner decision 2026-12-07, M3-08). The 30-day deletion comes from
 `docs/architecture.md` §1 (Data).
 
 ## Accessibility notes
