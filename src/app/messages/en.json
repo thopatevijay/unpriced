@@ -621,7 +621,50 @@
     "empty": "There is nothing to export yet: no event in this scan has a price.",
     "emptyLink": "Go to the fix list",
     "error": {
-      "generate": "Couldn't create the file. Try again."
+      "generate": "Couldn't create the file. Try again.",
+      "load": "Couldn't load the upload list.",
+      "hint": "If it keeps failing, go back to the fix list and open this page again in a few minutes.",
+      "retry": "Try again"
+    },
+    "downloaded": "Downloaded",
+    "koinly": {
+      "count": "{tokens, plural, one {# token to upload} other {# tokens to upload}}, one file each.",
+      "order": "Biggest value first.",
+      "loading": "Counting tokens to upload…",
+      "stillPricing": "This scan is still pricing. More tokens may appear when it finishes.",
+      "step": {
+        "title": "Step {n}: {symbol}",
+        "unknownSymbol": "Token {short}",
+        "rows": "{rows, plural, one {# price} other {# prices}}",
+        "value": "{value} at stake",
+        "review": "{count, plural, one {# more needs review} other {# more need review}}",
+        "download": "Download CSV",
+        "path": "In Koinly: Settings → Custom prices → Import.",
+        "pick": "Choose the token by searching its contract address. Koinly shows it in lower case.",
+        "currency": "Set the price currency to USD. Dates in the file are UTC.",
+        "done": "Done",
+        "doneLabel": "Done: {symbol} uploaded",
+        "next": "Now import it in Koinly.",
+        "address": "Contract address",
+        "copyMint": "Copy contract address"
+      },
+      "final": {
+        "title": "Last step: apply the prices",
+        "body": "In Koinly, open Settings → Custom prices and choose \"To force-update all existing transactions, click here\", then Confirm. Koinly applies custom prices to existing transactions only after this.",
+        "quoteIntro": "Koinly asks you to confirm with this message:",
+        "quote": "This will force all existing transactions to use custom prices. If a custom price is not found, it will use the market price. This can impact your past reports. This action cannot be reversed."
+      },
+      "how": {
+        "title": "How Koinly uses these files",
+        "body": "Koinly uses the latest custom price at or before each transaction. Each file has at most one price per second, because Koinly rejects a file with two prices at the same time. When two of your trades share a second with different prices, the later price moves to the next free second, so no second appears twice.",
+        "noDuplicates": "Don't upload your whole wallet again. If your wallet is synced in Koinly, these files only add prices; they add no transactions.",
+        "utcUsd": "All times are UTC. Prices are in USD.",
+        "source": "Each row also names its source: the CoinGecko pool or coin page, or the transaction on Solscan."
+      },
+      "progress": "{done} of {tokens} uploaded",
+      "allDone": "All {tokens} files uploaded. Last step: force-update in Koinly.",
+      "empty": "No Custom Prices needed. Koinly already has prices for every event here.",
+      "excluded": "{count, plural, one {# event needs review and is not in these files.} other {# events need review and are not in these files.}}"
     }
   }
 }

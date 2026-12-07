@@ -394,3 +394,27 @@ export function decodeEventCursor(cursor: string): EventCursor | null {
   if (!m) return null;
   return { valueUsd: m[1] === "-" ? null : (m[1] ?? null), blockTime: new Date(Number(m[2])), signature: m[3] ?? "", ixIndex: Number(m[4]) };
 }
+
+/** GET /api/scans/:id/exports/koinly-custom-prices query (M3-03): `mint` asks for that token's CSV. */
+export const koinlyExportQuerySchema = z.object({ mint: z.string().refine(isSolanaAddress, "not a mint address").optional() }).strict();
+
+/** GET /api/scans/:id/exports/koinly-custom-prices without `mint`: the per-token upload list. */
+export const koinlyIndexResponseSchema = z.object({
+  /** Tokens to upload, by USD value at stake descending. */
+  tokens: z.array(
+    z.object({
+      mint: z.string(),
+      symbol: z.string().nullable(),
+      rows: z.number().int().positive(),
+      valueUsd: z.string(),
+      needsReview: z.number().int().nonnegative(),
+      fileName: z.string(),
+    }),
+  ),
+  /** `needs_review` token movements left out of every file. */
+  excluded: z.number().int().nonnegative(),
+  /** False while the scan is still pricing: the list can still grow. */
+  pricingDone: z.boolean(),
+  attribution: z.literal("Data by CoinGecko API"),
+});
+export type KoinlyIndexResponse = z.infer<typeof koinlyIndexResponseSchema>;

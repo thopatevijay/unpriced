@@ -46,3 +46,4 @@ export {
   type StoredLeg,
 } from "./price";
 export { fixSummary, getReceipts, listFixPage, type FixEvent, type FixLeg, type FixPageQuery, type FixSummaryCounts, type StoredReceipt } from "./fix-list";
+export { listKoinlyExportLegs, type KoinlyExportLeg } from "./exports";

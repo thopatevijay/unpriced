@@ -1,7 +1,7 @@
 // M2-07: the events cursor carries the value-at-stake sort key, so pages ordered by value descending (unpriced
 // last, then oldest first) resume exactly where the last page ended.
 import { describe, expect, it } from "vitest";
-import { compareDecimal } from "@/app/api/scans/events-body";
+import { compareDecimal } from "@/core/decimal";
 import { decodeEventCursor, encodeEventCursor, eventsQuerySchema } from "@/core/scans/api-schemas";
 
 const SIG = "3NeYBqjVMqDEHg3mmKkDgyBuRhR4Au4ZZNoXujKF7obW2VVKd2kqaZdwz7uuTgtgYb2i22FzwzR2eci4PAbVEjg8";

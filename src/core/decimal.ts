@@ -41,6 +41,20 @@ export function mulDecimal(a: string, b: string): string {
   return formatScaled(x.digits * y.digits, x.scale + y.scale);
 }
 
+/** Both values on one scale: their digits as bigints and the common scale. */
+function aligned(a: string, b: string): { l: bigint; r: bigint; scale: number } {
+  const x = parseDecimal(a);
+  const y = parseDecimal(b);
+  const scale = Math.max(x.scale, y.scale);
+  return { l: x.digits * 10n ** BigInt(scale - x.scale), r: y.digits * 10n ** BigInt(scale - y.scale), scale };
+}
+
+/** -1, 0 or 1, exactly (non-negative plain decimals). */
+export function compareDecimal(a: string, b: string): number {
+  const { l, r } = aligned(a, b);
+  return l < r ? -1 : l > r ? 1 : 0;
+}
+
 /** A non-negative decimal string rounded half up to at most `places` fractional digits, trailing zeros trimmed. */
 export function roundDecimal(value: string, places: number): string {
   const d = parseDecimal(value);

@@ -19,7 +19,7 @@ export function Address({ value, copyLabel, display }: { value: string; copyLabe
   }
   return (
     <span className="inline-flex max-w-full items-center gap-1 align-middle">
-      <span className="font-mono text-sm" title={value}>
+      <span className="font-mono text-sm break-all" title={value}>
         {display ?? shortenMiddle(value)}
       </span>
       <button

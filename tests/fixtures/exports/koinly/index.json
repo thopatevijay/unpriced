@@ -1,0 +1,131 @@
+{
+  "tokens": [
+    {
+      "mint": "4Y3HqFYc3EP5BMET3Aiy8GU6wCDAZ1gnQw8G9dn7Fvxa",
+      "symbol": null,
+      "rows": 5,
+      "valueUsd": "22.81158305883791364847887668959930382445552",
+      "needsReview": 4
+    },
+    {
+      "mint": "9di5BGHddqS6wFYkaUGbWRWhQEH155MHefefq1x2DnMi",
+      "symbol": null,
+      "rows": 5,
+      "valueUsd": "21.95207649164007499223876613329534772516441",
+      "needsReview": 0
+    },
+    {
+      "mint": "2xYB1aX1j4SygrTTn8rRVeGKaJJDFMXRgnFDPCTgpump",
+      "symbol": null,
+      "rows": 5,
+      "valueUsd": "13.1472792202777165936799921978264766267893",
+      "needsReview": 0
+    },
+    {
+      "mint": "E5KimPWpkJojujD2CkXaQLX4No4A3Kxrbx3dhL9JQHaY",
+      "symbol": null,
+      "rows": 3,
+      "valueUsd": "11.8716627425637650540778132179923620734676",
+      "needsReview": 0
+    },
+    {
+      "mint": "JAud8jM35Rg8jN6H7FhfbXxWe2jS4eoPoyvQkvQLpump",
+      "symbol": null,
+      "rows": 2,
+      "valueUsd": "11.5215402423126086331942935417221875412116",
+      "needsReview": 0
+    },
+    {
+      "mint": "HnGWZF8in9circBtgVmULYpWzUEmomsRrYGURKjupump",
+      "symbol": null,
+      "rows": 4,
+      "valueUsd": "8.4168007253675631890869675565915277572266",
+      "needsReview": 0
+    },
+    {
+      "mint": "Gbneju75yTX9svhRZiJAEhDQZfRxkWFkosPkLhBSpump",
+      "symbol": null,
+      "rows": 2,
+      "valueUsd": "4.26382299937871306083110518242937877278805",
+      "needsReview": 0
+    },
+    {
+      "mint": "363q8XXi1euUbEtevPvi6UAjr5Ns73428M38dExTpump",
+      "symbol": null,
+      "rows": 5,
+      "valueUsd": "3.89649651991479758528978910995388367752673",
+      "needsReview": 0
+    },
+    {
+      "mint": "Fk8wFjp6r8w8a8x7j7TEECCa5GBUJgXV2U3ZQmPxpump",
+      "symbol": null,
+      "rows": 2,
+      "valueUsd": "3.2429304940977758958798093945517594513321",
+      "needsReview": 0
+    },
+    {
+      "mint": "UPVjhTdo29jkccHdr1eSNm6sk6AG7sTVVwQuTkJpump",
+      "symbol": null,
+      "rows": 5,
+      "valueUsd": "2.43793425640913726835597370299811978273459",
+      "needsReview": 0
+    },
+    {
+      "mint": "4PkWteQouYxPYatYeZvjt8mTVLa5sqvtErthxrdupump",
+      "symbol": null,
+      "rows": 2,
+      "valueUsd": "2.28171449394547855069798361492893000488725",
+      "needsReview": 1
+    },
+    {
+      "mint": "8mG9RLPCf4xVwQrAe4RZ9Wu3uiCDcS6BGZiXRaKzpump",
+      "symbol": null,
+      "rows": 3,
+      "valueUsd": "1.6290440058344371768035969942545064067574",
+      "needsReview": 0
+    },
+    {
+      "mint": "8x2AHLmxXtcZ8EU9w828CK5k2xaTeCDFmCkAwC25pump",
+      "symbol": null,
+      "rows": 2,
+      "valueUsd": "1.6133374230068150053740759537839927930261",
+      "needsReview": 1
+    },
+    {
+      "mint": "8mmg5nj8ertrGmTWLFiWZxS5aLUJFTrE4jYTaZoafart",
+      "symbol": null,
+      "rows": 2,
+      "valueUsd": "1.5348017304158484280109722210603800137729",
+      "needsReview": 0
+    },
+    {
+      "mint": "6G6wNJDqLbb9bgpN7FVrB7NCRA33fP765mDQ9Kpnpump",
+      "symbol": null,
+      "rows": 2,
+      "valueUsd": "1.2487630280487417812888608987552528068128",
+      "needsReview": 0
+    },
+    {
+      "mint": "E8HvZsgMpbiZQSd2XySXfLwn8osNe2N5PQMmURYkpump",
+      "symbol": null,
+      "rows": 2,
+      "valueUsd": "1.228741266299679755546322603871525898259",
+      "needsReview": 0
+    },
+    {
+      "mint": "HZDndhCny7DUVVBMnBFbtRabDbF6tvFyrt6DtWM12uu2",
+      "symbol": null,
+      "rows": 2,
+      "valueUsd": "1.17989573676752592909096699262707009348885",
+      "needsReview": 0
+    },
+    {
+      "mint": "2hqvar21yUVEjt28kHXQYazTGQrGA69WV8JqYMX8pump",
+      "symbol": null,
+      "rows": 1,
+      "valueUsd": "0.59959619207748622132239565324621202225285",
+      "needsReview": 1
+    }
+  ],
+  "excluded": 13
+}

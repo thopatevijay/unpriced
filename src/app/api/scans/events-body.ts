@@ -3,24 +3,14 @@
 // drawer. Every number is the stored assignment or exact decimal arithmetic on it: nothing is estimated.
 import type { FixEvent, FixLeg, FixSummaryCounts, LegFiatValue, StoredReceipt } from "@/adapters/db";
 import { formatRawAmount } from "@/core/amount";
-import { mulDecimal, parseDecimal } from "@/core/decimal";
+import { compareDecimal, mulDecimal } from "@/core/decimal";
 import { displaySymbol } from "@/core/ledger/symbol";
 import { receiptParams } from "@/core/market/receipt";
 import { coverageFactText } from "@/core/pricing/coverage";
 import type { PriceReceipt } from "@/core/pricing/types";
 import type { EventResponse, FixSummary, LegReceipt, LegResponse, PricingCoverageResponse, ReceiptSource } from "@/core/scans/api-schemas";
-import { receiptLinks } from "@/core/scans/receipt-links";
+import { receiptLinks, receiptPools } from "@/core/scans/receipt-links";
 import type { PricingCoverage } from "@/core/scans/types";
-
-/** -1, 0 or 1, exactly (non-negative plain decimals). */
-export function compareDecimal(a: string, b: string): number {
-  const x = parseDecimal(a);
-  const y = parseDecimal(b);
-  const scale = Math.max(x.scale, y.scale);
-  const l = x.digits * 10n ** BigInt(scale - x.scale);
-  const r = y.digits * 10n ** BigInt(scale - y.scale);
-  return l < r ? -1 : l > r ? 1 : 0;
-}
 
 const legKey = (signature: string, ixIndex: number, n: number) => `${signature}:${ixIndex}:${n}`;
 
@@ -131,7 +121,7 @@ function withoutLegacyPoolText(d: PriceReceipt | null): PriceReceipt | null {
 /** The drawer's receipt for one leg: the engine's receipt, the requests behind it and the public links. */
 export function toLegReceipt(e: FixEvent, leg: FixLeg, stored: readonly StoredReceipt[]): LegReceipt {
   const d = withoutLegacyPoolText(leg.receipt);
-  const pools = [d?.trade?.pool, d?.candle?.pool, d?.sameBlock?.pool, d?.poolChoice?.chosen, ...stored.map((s) => s.pool)];
+  const pools = [...receiptPools(d), ...stored.map((s) => s.pool)];
   return {
     legId: leg.id,
     n: leg.n,

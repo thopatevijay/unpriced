@@ -104,3 +104,14 @@ targetRules = ["generic-api-key"]
 regexTarget = "match"
 paths = ['''^tests/integration/exports-api\.test\.ts$''']
 regexes = ['''^TOKEN\s*=\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']
+
+# The chain-evidence test helper (M3-03; the wallet list moved here from the M2-05 chain test so the Koinly golden
+# files share it) names the M0-03 wallet `token2022-holder` by its public Solana address, which generic-api-key reads
+# as "token… = <secret>". Only that exact label and a base58 pubkey, only in that file.
+[[allowlists]]
+description = "Public wallet address of the token2022-holder test wallet in the chain-evidence helper (M3-03)"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''^tests/helpers/chain-evidence\.ts$''']
+regexes = ['''^token2022-holder"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']

@@ -2,6 +2,7 @@
 // price. Built only from validated identifiers (base58 addresses and signatures, CoinGecko coin ids) on a
 // fixed host per kind, so a link can never point anywhere else. Pure (ADR 0001).
 import type { PublicLink } from "../market/types";
+import type { PriceReceipt } from "../pricing/types";
 import { SOL_MINT, USDC_MINT, USDT_MINT } from "../pricing/reference-assets";
 
 export const RECEIPT_LINK_KINDS = ["geckoterminal_pool", "coingecko_coin", "explorer_tx"] as const;
@@ -107,4 +108,9 @@ export function receiptLinks(input: ReceiptLinkInput): ReceiptLink[] {
   return candidates
     .filter((c): c is ReceiptLink => c.url !== null)
     .filter(isWellFormedLink);
+}
+
+/** The pools a price receipt names, most relevant first: matched trade, candle, same-block, chosen pool. */
+export function receiptPools(d: PriceReceipt | null | undefined): (string | null | undefined)[] {
+  return [d?.trade?.pool, d?.candle?.pool, d?.sameBlock?.pool, d?.poolChoice?.chosen];
 }

@@ -110,3 +110,61 @@ export async function loadExportScan(db: AnyDb, scanId: string, q: ExportScanQue
     deadRecords: dead,
   };
 }
+
+// The Koinly Custom Prices read (M3-03): every token movement of a scan's non-spam events with its price assignment, oldest
+// first. Legs without an assignment (pricing not reached them yet) are left out.
+
+export interface KoinlyExportLeg {
+  signature: string;
+  ixIndex: number;
+  blockTime: Date;
+  n: number;
+  mint: string;
+  rawAmount: string;
+  decimals: number;
+  tier: PriceTier;
+  usdUnitPrice: string | null;
+  /** The assignment's own receipt row (every priced leg has one). */
+  receiptId: number | null;
+  receipt: PriceReceipt | null;
+}
+
+interface KoinlyRow {
+  signature: string;
+  ix_index: number;
+  block_time: string | Date;
+  n: number;
+  mint: string;
+  raw_amount: string;
+  decimals: number;
+  tier: PriceTier;
+  usd_unit_price: string | null;
+  receipt_id: string | number | null;
+  receipt_detail: PriceReceipt | null;
+}
+
+/** The scan's priced (or `needs_review`) legs; `mint` narrows to one token. */
+export async function listKoinlyExportLegs(db: AnyDb, scanId: string, mint?: string): Promise<KoinlyExportLeg[]> {
+  const mintFilter = mint ? sql`AND l.mint = ${mint}::text` : sql``;
+  const result = await db.execute(sql`
+    SELECT e.signature, e.ix_index, e.block_time, l.n, l.mint, l.raw_amount::text AS raw_amount, l.decimals,
+           pa.tier::text AS tier, pa.usd_unit_price::text AS usd_unit_price, pa.receipt_id, pa.receipt_detail
+    FROM events e
+    JOIN legs l ON l.event_id = e.id
+    JOIN price_assignments pa ON pa.leg_id = l.id
+    WHERE e.scan_id = ${scanId}::text AND e.kind <> 'spam' ${mintFilter}
+    ORDER BY e.block_time, e.signature, e.ix_index, l.n`);
+  return rowsOf<KoinlyRow>(result).map((r) => ({
+    signature: r.signature,
+    ixIndex: r.ix_index,
+    blockTime: new Date(r.block_time),
+    n: r.n,
+    mint: r.mint,
+    rawAmount: r.raw_amount,
+    decimals: r.decimals,
+    tier: r.tier,
+    usdUnitPrice: r.usd_unit_price,
+    receiptId: r.receipt_id === null ? null : Number(r.receipt_id),
+    receipt: r.receipt_detail,
+  }));
+}
