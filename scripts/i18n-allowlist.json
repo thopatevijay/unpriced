@@ -1,0 +1,17 @@
+[
+  {
+    "file": "src/app/scan/[id]/_components/FixRows.tsx",
+    "text": "USD",
+    "reason": "ISO 4217 currency code, the same in every language; its spoken form is the title key fixList.row.inUsd"
+  },
+  {
+    "file": "src/app/scan/[id]/_components/koinly/KoinlyPanel.tsx",
+    "text": "UTC ·",
+    "reason": "time zone code after a Koinly file's UTC date (M3-05), the same in every language, plus a separator"
+  },
+  {
+    "file": "src/app/scan/[id]/_components/RawEventList.tsx",
+    "text": "SOL",
+    "reason": "token ticker, never translated; the mint address is its title"
+  }
+]

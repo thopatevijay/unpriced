@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import createNextIntlPlugin from "next-intl/plugin";
 import { withWorkflow } from "workflow/next";
+
+// next-intl (M3-06): the request config gives the locale and messages to server components and the provider.
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -25,7 +29,7 @@ const uploadSourceMaps = Boolean(process.env.SENTRY_AUTH_TOKEN && process.env.SE
 
 // Vercel Workflow (ADR 0002) compiles "use workflow" / "use step" and emits the flow routes; Sentry wraps
 // the result.
-export default withSentryConfig(withWorkflow(nextConfig), {
+export default withSentryConfig(withWorkflow(withNextIntl(nextConfig)), {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken: process.env.SENTRY_AUTH_TOKEN,

@@ -14,7 +14,7 @@ flow, M3-03). Formats per ADR 0007. Koinly behaviour is from `docs/evidence/koin
 ```
 H1 "Export for your tax tool" (serif 2xl)
 CoverageBanner (incomplete history), if not complete
-PricingCoverageSummary (one line: "{n} events need review and are not in these files")
+PricingCoverageSummary (one line: "{n} events need review: they are in these files without a price")
 Which tool do you use?  (radio cards, one per row)
  ( ) Koinly          Custom Prices, guided per token
  ( ) Awaken          Full-wallet CSV
@@ -71,7 +71,7 @@ sequence, so numbered). At **768** the same, max width 52 rem. At **1440** a two
 | loading | Chooser renders at once; the selected panel shows its headings with "Preparing your file…" on the download button (`aria-busy`). Koinly index: "Counting tokens to upload…". |
 | empty | No priced events to export: "There is nothing to export yet: no event in this scan has a price." with a link to the fix list. Koinly with zero tokens: "No Custom Prices needed. Koinly already has prices for every event here." |
 | error | Generation failed: inline error under the button, "Couldn't create the file. Try again." Download blocked by the browser: "Your browser blocked the download. Allow downloads for this site and try again." |
-| partial | `needs_review` events are excluded and counted ("{n} events need review and are not in these files."); history incomplete (banner); some Koinly steps done and others not ("{done} of {tokens} uploaded", from local storage). |
+| partial | `needs_review` events are counted. What each file does with them differs, and the line says which: Awaken, KoinX, generic CSV/JSON and the CoinTracker checklist keep them **without a price** (empty value, 0 in KoinX, with the reason): "{n} events need review: they are in these files without a price." Koinly Custom Prices **leaves them out**: "{n} events need review and are not in these files." (`export.koinly.excluded`, M3-03). Decided in M3-04 (BL-01 7477074079); history incomplete (banner); some Koinly steps done and others not ("{done} of {tokens} uploaded", from local storage). |
 | success | File downloaded: the button reads "Downloaded" with a check for 3 s and the step card shows "Now import it in Koinly". All Koinly steps ticked: "All {tokens} files uploaded. Last step: force-update in Koinly." |
 
 ## Interactions and keyboard path
@@ -101,7 +101,8 @@ sequence, so numbered). At **768** the same, max width 52 rem. At **1440** a two
 | `export.tool.other.desc` | Generic CSV or JSON |
 | `export.continue` | Continue |
 | `export.banner.incomplete` | Files from this scan don't include the missing history. |
-| `export.excluded` | {count, plural, one {# event needs review and is not in these files.} other {# events need review and are not in these files.}} |
+| `export.excluded` | {count, plural, one {# event needs review: it is in these files without a price.} other {# events need review: they are in these files without a price.}} |
+| `export.koinly.excluded` | {count, plural, one {# event needs review and is not in these files.} other {# events need review and are not in these files.}} |
 | `export.koinly.count` | {tokens, plural, one {# token to upload} other {# tokens to upload}}, one file each. |
 | `export.koinly.minutes` | About {minutes} minutes. |
 | `export.koinly.step.title` | {symbol} |

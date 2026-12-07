@@ -14,6 +14,7 @@
 // (docs/evidence/m2-gate/links.md): their link status is recorded, and a 403 must carry `cf-mitigated`.
 import { writeFileSync } from "node:fs";
 import { expect, test, type APIRequestContext, type Page, type TestInfo } from "@playwright/test";
+import { pickCurrency } from "../helpers/currency-picker";
 
 const PROD_URL = process.env.PROD_URL?.replace(/\/$/, "");
 const DEMO_WALLET = process.env.DEMO_WALLET?.trim();
@@ -221,14 +222,13 @@ test("@prod scene 4: INR and BRL change the values with no new scan; an airdrop 
   const value = page.locator("[data-testid=fix-row]:visible").first().locator("td").nth(2);
   await expect(value).toHaveText(/^\$/, { timeout: 30_000 });
   const usd = await value.textContent();
-  const select = page.getByTestId("currency-select");
-  await select.selectOption("inr");
+  await pickCurrency(page, "inr");
   await expect(page).toHaveURL(/[?&]fiat=inr/);
   await expect(value).toHaveText(/^₹/, { timeout: 90_000 });
   await expect(page.getByTestId("fx-label").first()).toHaveText("FX: hourly, CoinGecko");
   const inr = await value.textContent();
   await shot(page, info, "scene4-1-currency-inr");
-  await select.selectOption("brl");
+  await pickCurrency(page, "brl");
   await expect(value).toHaveText(/^R\$/, { timeout: 90_000 });
   const brl = await value.textContent();
   await shot(page, info, "scene4-2-currency-brl");

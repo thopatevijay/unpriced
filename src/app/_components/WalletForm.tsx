@@ -29,7 +29,7 @@ async function cachedLine(id: string): Promise<string> {
   } catch {
     // The line is a courtesy; the redirect still happens.
   }
-  return t("start.form.cached", { ago: "today" });
+  return t("start.form.cached", { ago: t("start.form.cachedToday") });
 }
 
 export function WalletForm() {

@@ -1,12 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
+import { DEFAULT_LOCALE } from "@/i18n/config";
+import { SkipLink } from "./_components/SkipLink";
 import { t } from "./lib/messages";
 import "./styles/globals.css";
 
 export const metadata: Metadata = {
-  title: "Unpriced",
-  description: "Exact, sourced prices for the Solana trades your tax tool can't price.",
+  title: t("common.wordmark"),
+  description: t("common.metaDescription"),
 };
 
 export const viewport: Viewport = {
@@ -24,17 +27,12 @@ const THEME_SCRIPT = `(function(){var m=matchMedia('(prefers-color-scheme: dark)
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang={DEFAULT_LOCALE} data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-page font-sans text-base text-ink tabular-nums">
-        <a
-          href="#main"
-          className="sr-only rounded-sm bg-surface px-4 py-2 text-link focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-10"
-        >
-          {t("common.skipLink")}
-        </a>
+        <SkipLink />
         <header className="border-b border-line">
           <div className="mx-auto flex max-w-content items-center px-4 py-3">
             <Link
@@ -47,7 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           </div>
         </header>
         <div id="main" tabIndex={-1} className="flex-1 outline-none">
-          {children}
+          <NextIntlClientProvider>{children}</NextIntlClientProvider>
         </div>
         <footer className="mt-12 border-t border-line">
           <div className="mx-auto max-w-content px-4 py-6">

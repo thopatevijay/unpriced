@@ -14,7 +14,7 @@ import { SOL_MINT } from "@/core/pricing/reference-assets";
 import type { EventResponse, LegReceipt, LegResponse, PriceReceiptResponse } from "@/core/scans/api-schemas";
 import { FxLabel } from "./CurrencySwitch";
 import { exactWithSymbol, fractionToDecimal, reasonText, receiptHeadline, swapSides, tokenLabel } from "./fix-view";
-import { ExternalLink, Row, Rows, Section } from "./receipt-parts";
+import { ExternalLink, PricedText, Row, Rows, Section } from "./receipt-parts";
 import { poolChoiceText, poolRejectText } from "./pool-reasons";
 import { ReceiptSources } from "./ReceiptSources";
 import { ReasonChip, TierBadge } from "./TierBadge";
@@ -111,7 +111,7 @@ function TierRows({ d, leg }: { d: PriceReceiptResponse; leg: LegResponse }) {
     );
     if (rate) rows.push(<Row key="ratio" label={t("receipt.row.ratio")}>{t("receipt.row.rateValue", { rate: significant(rate, 10), symbol: sourceSymbol, unit: tokenLabel(leg) })}</Row>);
   } else if (d.tier === "stable_reference" && d.coinPrice) {
-    rows.push(<Row key="coin" label={t("receipt.row.coinPrice", { symbol: sourceSymbol })}>{usd(d.sourceUsd)}</Row>);
+    rows.push(<Row key="coin" label={t("receipt.row.coinPrice", { symbol: sourceSymbol })}><PricedText value={d.sourceUsd} fiat="usd" render={(p) => p} /></Row>);
     rows.push(<Row key="point" label={t("receipt.row.pointTime")}><time dateTime={d.coinPrice.pointAt}>{receiptTime(d.coinPrice.pointAt)}</time></Row>);
   } else if (d.tier === "inactive_source" && d.inactive) {
     rows.push(<Row key="last" label={t("receipt.row.lastTrade")}><time dateTime={d.inactive.lastTradeAt}>{receiptTime(d.inactive.lastTradeAt)}</time></Row>);
@@ -119,7 +119,7 @@ function TierRows({ d, leg }: { d: PriceReceiptResponse; leg: LegResponse }) {
     rows.push(<Row key="label" label={t("receipt.row.referencePrice", { symbol: tokenLabel(leg) })}>{lastPrice}</Row>);
     if (d.inactive.totalReserveUsd !== null) rows.push(<Row key="res" label={t("receipt.row.reserve")}>{formatMoney(d.inactive.totalReserveUsd, "usd")}</Row>);
   } else if (d.pricedFrom !== leg.n || d.tier === "candle" || d.tier === "same_block" || d.tier === "own_fill_candle_ref") {
-    rows.push(<Row key="ref" label={t("receipt.row.referencePrice", { symbol: sourceSymbol })}>{usd(d.sourceUsd)}</Row>);
+    rows.push(<Row key="ref" label={t("receipt.row.referencePrice", { symbol: sourceSymbol })}><PricedText value={d.sourceUsd} fiat="usd" render={(p) => p} /></Row>);
     if (rate) rows.push(<Row key="rate" label={t("receipt.row.rate")}>{t("receipt.row.rateValue", { rate: significant(rate, 4), symbol: sourceSymbol, unit: tokenLabel(leg) })}</Row>);
   }
   if (d.candle) {
@@ -185,7 +185,7 @@ function Reference({ d, leg, fiat }: { d: PriceReceiptResponse; leg: LegResponse
     <Section id="r-ref" heading={referenceHeading(d)}>
       <Rows>
         <TierRows d={d} leg={leg} />
-        <Row label={t("receipt.row.unitPrice")}>{t("receipt.row.unitPriceValue", { price: usd(leg.price?.usdUnitPrice ?? "0"), unit: tokenLabel(leg) })}</Row>
+        <Row label={t("receipt.row.unitPrice")}><PricedText value={leg.price?.usdUnitPrice ?? "0"} fiat="usd" render={(price) => t("receipt.row.unitPriceValue", { price, unit: tokenLabel(leg) })} /></Row>
       </Rows>
       <Total leg={leg} fiat={fiat} />
       <Notes notes={d.notes} leg={leg} />

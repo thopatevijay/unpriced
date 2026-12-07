@@ -8,7 +8,8 @@
     "copyWallet": "Copy wallet address",
     "copyToken": "Copy token address",
     "newTab": "(opens in a new tab)",
-    "backToStart": "Scan another wallet"
+    "backToStart": "Scan another wallet",
+    "metaDescription": "Exact, sourced prices for the Solana trades your tax tool can't price."
   },
   "attribution": {
     "text": "Data by CoinGecko API"
@@ -27,6 +28,7 @@
       "submitting": "Starting scan…",
       "tryPublic": "Try a public wallet",
       "cached": "This wallet was scanned {ago}. Opening those results.",
+      "cachedToday": "today",
       "offline": "You're offline. Connect to scan."
     },
     "reads": {
@@ -375,7 +377,12 @@
       "fxMissing": "No {fiat} rate for {count, plural, one {# event} other {# events}}; shown in USD."
     },
     "currency": {
-      "label": "Currency"
+      "label": "Currency",
+      "search": "Type a code or name",
+      "list": "Currencies with CoinGecko price history",
+      "option": "{code} · {name}",
+      "count": "{count, plural, one {# currency} other {# currencies}} found",
+      "noMatch": "No currency matches “{query}”. Only currencies with CoinGecko price history are listed."
     },
     "next": {
       "heading": "Next steps",

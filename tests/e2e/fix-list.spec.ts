@@ -17,6 +17,7 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import { startScanReplayServer } from "../helpers/coingecko-scan-replay";
 import { startMultiWalletReplayServer, WALLET_SCRIPTS } from "../helpers/helius-replay";
+import { pickCurrency } from "../helpers/currency-picker";
 
 const OFFSET = Number(process.env.PORT_OFFSET ?? 0);
 const APP_PORT = Number(process.env.E2E_PORT ?? 3000 + OFFSET);
@@ -393,14 +394,13 @@ test("AC2: usd → inr → brl changes the values and starts no scan", async ({ 
   const value = page.locator("[data-testid=fix-row]:visible").first().locator("td").nth(2);
   await expect(value).toHaveText(/^\$/);
   const usd = await value.textContent();
-  const select = page.getByTestId("currency-select");
-  await select.selectOption("inr");
+  await pickCurrency(page, "inr");
   await expect(page).toHaveURL(/[?&]fiat=inr/);
   // The INR rates load in the background (from the recorded FX responses); values re-read every 5 s until then.
   await expect(value).toHaveText(/^₹/, { timeout: 90_000 });
   await expect(page.getByTestId("fx-label").first()).toHaveText("FX: hourly, CoinGecko");
   const inr = await value.textContent();
-  await select.selectOption("brl");
+  await pickCurrency(page, "brl");
   await expect(value).toHaveText(/^R\$/, { timeout: 90_000 });
   const brl = await value.textContent();
   expect(new Set([usd, inr, brl]).size).toBe(3);
@@ -525,7 +525,7 @@ const SHOTS: Shot[] = [
     act: async (p) => {
       await rowsShown(p);
       await p.route(EVENTS_PATH, (route) => (new URL(route.request().url()).searchParams.get("fiat") === "brl" ? hang() : route.continue()));
-      await p.getByTestId("currency-select").selectOption("brl");
+      await pickCurrency(p, "brl");
     },
     ready: (p) => expect(p.getByTestId("currency-status")).toHaveText("Updating values to BRL…"),
   },
@@ -550,7 +550,8 @@ const SHOTS: Shot[] = [
 for (const shot of SHOTS) {
   test(`screens: ${shot.state} at 375/768/1440, light and dark, axe clean`, async ({ page }) => {
     test.setTimeout(180_000);
-    await page.addInitScript(() => sessionStorage.clear());
+    // The currency picker remembers a choice in local storage (M3-06): each shot starts from none.
+    await page.addInitScript(() => (sessionStorage.clear(), localStorage.clear()));
     for (const theme of THEMES) {
       for (const width of WIDTHS) {
         await page.unrouteAll({ behavior: "ignoreErrors" });

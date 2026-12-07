@@ -2,6 +2,7 @@
 // wrap), titled sections, and external links that say they open a new tab.
 import type { ReactNode } from "react";
 import { Icon } from "@/app/_components/Icon";
+import { unitPriceParts } from "@/app/lib/format";
 import { t } from "@/app/lib/messages";
 
 export function Rows({ children }: { children: ReactNode }) {
@@ -35,5 +36,22 @@ export function ExternalLink({ href, children }: { href: string; children: React
       <Icon name="external" />
       <span className="sr-only">{t("common.newTab")}</span>
     </a>
+  );
+}
+
+/**
+ * Text carrying a unit price (README §9). A very small price shows compact, `$0.0₈3964`; its full value is the tooltip
+ * and what a screen reader reads (the compact form would be read digit by digit).
+ */
+export function PricedText({ value, fiat, render }: { value: string; fiat: string; render: (price: string) => string }) {
+  const p = unitPriceParts(value, fiat);
+  if (!p.compact) return <>{render(p.text)}</>;
+  return (
+    <>
+      <span aria-hidden="true" title={render(p.full)} data-testid="compact-price">
+        {render(p.text)}
+      </span>
+      <span className="sr-only">{render(p.full)}</span>
+    </>
   );
 }

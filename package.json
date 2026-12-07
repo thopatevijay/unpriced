@@ -21,7 +21,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
-    "eval:accuracy": "tsx tests/eval/accuracy.ts"
+    "eval:accuracy": "tsx tests/eval/accuracy.ts",
+    "i18n:check": "tsx scripts/i18n-check.ts"
   },
   "dependencies": {
     "@coingecko/coingecko-typescript": "9.1.0",
