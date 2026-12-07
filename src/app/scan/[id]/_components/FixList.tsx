@@ -17,30 +17,34 @@ interface FilterProps {
   tiers: PriceTier[];
   reason: string | null;
   onTiers: (tiers: PriceTier[]) => void;
+  /** M3-05: the "Only my Koinly errors" toggle, when a Koinly file was added; while on, no tier button is pressed. */
+  koinly?: { on: boolean; count: number; onToggle: () => void } | null;
 }
 
-export function TierFilter({ summary, tiers, reason, onTiers }: FilterProps) {
+export function TierFilter({ summary, tiers, reason, onTiers, koinly }: FilterProps) {
   const present = PRICE_TIERS.filter((tier) => (summary.tiers[tier] ?? 0) > 0);
   const toggle = (tier: PriceTier) => onTiers(tiers.includes(tier) ? tiers.filter((x) => x !== tier) : [...tiers, tier]);
   const base = "inline-flex min-h-target items-center gap-1.5 rounded-sm border px-3 text-sm text-ink md:min-h-target-dense";
   const on = "border-ink bg-sunken font-semibold";
   const off = "border-line-strong bg-surface";
+  const koinlyOn = koinly?.on ?? false;
+  const allOn = tiers.length === 0 && !reason && !koinlyOn;
   return (
     <div role="group" aria-labelledby="tier-filter-label" className="grid gap-2">
       <span id="tier-filter-label" className="text-sm font-semibold">
         {t("fixList.filter.label")}
       </span>
       <div className="flex flex-wrap gap-2">
-        <button type="button" aria-pressed={tiers.length === 0 && !reason} onClick={() => onTiers([])} className={`${base} ${tiers.length === 0 && !reason ? on : off}`}>
+        <button type="button" aria-pressed={allOn} onClick={() => onTiers([])} className={`${base} ${allOn ? on : off}`}>
           {t("fixList.filter.button", { label: t("fixList.filter.all"), count: summary.events })}
         </button>
         {present.map((tier) => (
           <button
             key={tier}
             type="button"
-            aria-pressed={tiers.includes(tier)}
+            aria-pressed={!koinlyOn && tiers.includes(tier)}
             onClick={() => toggle(tier)}
-            className={`${base} ${tiers.includes(tier) ? on : off}`}
+            className={`${base} ${!koinlyOn && tiers.includes(tier) ? on : off}`}
             data-testid={`tier-filter-${tier}`}
           >
             <span className={TIER_TEXT[tier]}>
@@ -49,6 +53,12 @@ export function TierFilter({ summary, tiers, reason, onTiers }: FilterProps) {
             {t("fixList.filter.button", { label: tierLabel(tier), count: summary.tiers[tier] ?? 0 })}
           </button>
         ))}
+        {koinly ? (
+          <button type="button" aria-pressed={koinlyOn} onClick={koinly.onToggle} className={`${base} ${koinlyOn ? on : off}`} data-testid="koinly-filter">
+            <Icon name="status-success" />
+            {t("fixList.filter.button", { label: t("koinlyFile.filter"), count: koinly.count })}
+          </button>
+        ) : null}
       </div>
     </div>
   );
@@ -61,7 +71,7 @@ export function shownCount(summary: FixSummary, tiers: PriceTier[], reason: stri
   return tiers.reduce((a, tier) => a + (summary.tiers[tier] ?? 0), 0);
 }
 
-function ReasonGroups({ events, summary, ...rows }: { events: EventResponse[]; summary: FixSummary; fiat: Fiat; onOpen: (legId: number) => void }) {
+function ReasonGroups({ events, summary, ...rows }: { events: EventResponse[]; summary: FixSummary; fiat: Fiat; onOpen: (legId: number) => void; marked?: ReadonlySet<string>; markedRef?: ReadonlySet<string> }) {
   return (
     <div className="grid gap-6">
       {groupByReason(events).map((g) => {
@@ -92,9 +102,12 @@ interface ListProps {
   focusIndex: number | null;
   onOpen: (legId: number) => void;
   onClear: () => void;
+  /** Events a Koinly row matched (M3-05), marked in the rows. */
+  marked?: ReadonlySet<string>;
+  markedRef?: ReadonlySet<string>;
 }
 
-export function FixListBody({ events, summary, fiat, tiers, reason, focusIndex, onOpen, onClear }: ListProps) {
+export function FixListBody({ events, summary, fiat, tiers, reason, focusIndex, onOpen, onClear, marked, markedRef }: ListProps) {
   if (events.length === 0) {
     return (
       <div className="grid justify-items-start gap-2 rounded-md border border-line bg-surface p-4" data-testid="fix-empty-filter">
@@ -109,8 +122,8 @@ export function FixListBody({ events, summary, fiat, tiers, reason, focusIndex, 
     );
   }
   const grouped = reason !== null || (tiers.length === 1 && tiers[0] === "needs_review");
-  if (grouped) return <ReasonGroups events={events} summary={summary} fiat={fiat} onOpen={onOpen} />;
-  return <FixRows events={events} fiat={fiat} focusIndex={focusIndex} onOpen={onOpen} />;
+  if (grouped) return <ReasonGroups events={events} summary={summary} fiat={fiat} onOpen={onOpen} marked={marked} markedRef={markedRef} />;
+  return <FixRows events={events} fiat={fiat} focusIndex={focusIndex} onOpen={onOpen} marked={marked} markedRef={markedRef} />;
 }
 
 /** "{count} spam tokens hidden. Show": expanded, the spam events with no values. */

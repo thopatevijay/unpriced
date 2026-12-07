@@ -16,6 +16,8 @@ import { CurrencySwitch } from "./CurrencySwitch";
 import { FixListBody, MoreButton, shownCount, SpamRow, TierFilter, useSpamOpen } from "./FixList";
 import { FixRowsLoading } from "./FixRows";
 import { primaryOf } from "./fix-view";
+import { KoinlyOnlyRows, KoinlyPanel } from "./koinly/KoinlyPanel";
+import { useKoinlyMatch, type KoinlyMatch } from "./koinly/use-koinly-match";
 import { ReceiptDrawer } from "./ReceiptDrawer";
 import { ScanFailed } from "./ScanFailed";
 import { useFixEvents } from "./use-scan";
@@ -43,7 +45,7 @@ export function NextSteps({ scanId, deadTokens }: { scanId: string; deadTokens: 
   );
 }
 
-function BeforeAfter({ scanId, summary }: { scanId: string; summary: FixSummary }) {
+function BeforeAfter({ scanId, summary, koinly }: { scanId: string; summary: FixSummary; koinly: KoinlyMatch | null }) {
   let sentence;
   if (summary.events === 0) sentence = t("fixList.empty.noEvents");
   else if (summary.before === 0) sentence = t("fixList.empty.allPriced");
@@ -52,6 +54,11 @@ function BeforeAfter({ scanId, summary }: { scanId: string; summary: FixSummary 
     <section className="grid content-start gap-2 rounded-md border border-line bg-surface p-4" data-testid="before-after">
       <h2 className="sr-only">{t("fixList.beforeAfter.heading")}</h2>
       <p className="text-base" data-testid="before-after-sentence">{sentence}</p>
+      {koinly ? (
+        <p className="text-base" data-testid="before-after-koinly">
+          {t("koinlyFile.beforeAfter", { koinlyRows: koinly.total, fixed: koinly.result.counts.matched })}
+        </p>
+      ) : null}
       {summary.events > 0 && summary.before === 0 ? <NextSteps scanId={scanId} deadTokens /> : null}
       <details className="text-sm">
         <summary className="inline-flex min-h-target cursor-pointer items-center text-link underline underline-offset-2 md:min-h-target-dense">
@@ -90,6 +97,9 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
   const fix = useFixEvents(id, { view: "fix", fiat: state.fiat, tiers: state.tiers, reason: state.reason });
   const [spamOpen, toggleSpam, openSpam] = useSpamOpen();
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
+  const koinly = useKoinlyMatch(id, state.fiat);
+  const [koinlyPicked, setKoinlyOnly] = useState(false);
+  const koinlyOnly = koinlyPicked && koinly.match !== null;
   const pushed = useRef(false);
   useReturnFocus(state.receipt);
 
@@ -107,8 +117,15 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
     else update({ receipt: null });
     pushed.current = false;
   };
-  const setTiers = (tiers: PriceTier[]) => update({ tiers, reason: null });
-  const setReason = (reason: string | null) => update({ reason: reason as typeof state.reason, tiers: [] });
+  const setTiers = (tiers: PriceTier[]) => {
+    setKoinlyOnly(false);
+    update({ tiers, reason: null });
+  };
+  const setReason = (reason: string | null) => {
+    setKoinlyOnly(false);
+    update({ reason: reason as typeof state.reason, tiers: [] });
+  };
+  const koinlyFilter = koinly.match ? { on: koinlyOnly, count: koinly.match.shown, onToggle: () => setKoinlyOnly(!koinlyOnly) } : null;
   async function more() {
     const before = events.length;
     await fix.fetchNextPage();
@@ -138,7 +155,7 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
         </Banner>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-4">{summary ? <BeforeAfter scanId={id} summary={summary} /> : <Placeholder heading={t("fixList.beforeAfter.heading")} failed={fix.isError} />}</div>
+        <div className="lg:col-span-4">{summary ? <BeforeAfter scanId={id} summary={summary} koinly={koinly.match} /> : <Placeholder heading={t("fixList.beforeAfter.heading")} failed={fix.isError} />}</div>
         <div className="lg:col-span-8">
           {first ? (
             <PricingCoverageSummary coverage={first.coverage} activeReason={state.reason} onReason={setReason} onSpam={openSpam} />
@@ -147,6 +164,7 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
           )}
         </div>
       </div>
+      <KoinlyPanel scanId={id} match={koinly.match} ready={koinly.file.status === "ready"} loading={koinly.query.isFetching} failed={koinly.query.isError} onRetry={() => void koinly.query.refetch()} />
       <section aria-labelledby="fix-title" className="grid gap-4">
         <h2 id="fix-title" className="text-lg font-semibold">
           {summary && summary.events > 0 && summary.before === 0 ? t("fixList.captionAll") : t("fixList.caption")}
@@ -156,9 +174,9 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
             {t("fixList.sort.label")}
           </p>
         ) : null}
-        {summary ? <TierFilter summary={summary} tiers={state.tiers} reason={state.reason} onTiers={setTiers} /> : null}
+        {summary ? <TierFilter summary={summary} tiers={state.tiers} reason={state.reason} onTiers={setTiers} koinly={koinlyFilter} /> : null}
         <p role="status" aria-live="polite" className="text-sm text-ink-muted" data-testid="fix-count">
-          {summary ? t("fixList.filter.count", { count: shownCount(summary, state.tiers, state.reason) }) : ""}
+          {summary ? t("fixList.filter.count", { count: koinlyOnly && koinly.match ? koinly.match.shown : shownCount(summary, state.tiers, state.reason) }) : ""}
         </p>
         {gaps > 0 ? (
           <p className="flex items-center gap-2 rounded-sm border border-warning-line bg-warning-bg px-3 py-2 text-sm" data-testid="fx-missing">
@@ -169,15 +187,17 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
           </p>
         ) : null}
         {fix.isPending ? <FixRowsLoading /> : null}
-        {first && summary ? (
-          <FixListBody events={events} summary={summary} fiat={first?.fiat ?? state.fiat} tiers={state.tiers} reason={state.reason} focusIndex={focusIndex} onOpen={open} onClear={() => setTiers([])} />
+        {koinlyOnly && koinly.match ? (
+          <KoinlyOnlyRows all={koinly.match.all} keys={koinly.match.keys} refKeys={koinly.match.refKeys} fiat={state.fiat} onOpen={open} />
+        ) : first && summary ? (
+          <FixListBody marked={koinly.match?.keys} markedRef={koinly.match?.refKeys} events={events} summary={summary} fiat={first?.fiat ?? state.fiat} tiers={state.tiers} reason={state.reason} focusIndex={focusIndex} onOpen={open} onClear={() => setTiers([])} />
         ) : null}
-        {fix.hasNextPage && summary ? (
+        {fix.hasNextPage && summary && !koinlyOnly ? (
           <p className="text-sm text-ink-muted" data-testid="fix-showing">
             {t("fixList.showing", { shown: events.length, total: shownCount(summary, state.tiers, state.reason) })}
           </p>
         ) : null}
-        {fix.hasNextPage ? <MoreButton loading={fix.isFetchingNextPage} onMore={more} /> : null}
+        {fix.hasNextPage && !koinlyOnly ? <MoreButton loading={fix.isFetchingNextPage} onMore={more} /> : null}
         {summary ? <SpamRow id={id} count={first?.coverage?.spamExcluded ?? summary.spam} open={spamOpen} onToggle={toggleSpam} /> : null}
         {summary && summary.events > 0 && summary.before > 0 ? <NextSteps scanId={id} deadTokens={false} /> : null}
       </section>

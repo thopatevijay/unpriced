@@ -666,5 +666,64 @@
       "empty": "No Custom Prices needed. Koinly already has prices for every event here.",
       "excluded": "{count, plural, one {# event needs review and is not in these files.} other {# events need review and are not in these files.}}"
     }
+  },
+  "koinlyFile": {
+    "toggle": "Optional: add Koinly's Missing prices export",
+    "help": "The file stays on your device. It is read in this browser and never uploaded. Koinly offers this export on paid plans.",
+    "how": "In Koinly, open Transactions, filter by Warnings → Missing prices, then choose Bulk edit in Excel.",
+    "choose": "Choose Koinly file",
+    "drop": "or drop the CSV file here",
+    "reading": "Reading the file on this device…",
+    "accepted": "{rows, plural, one {# row read} other {# rows read}}. The file stays on your device.",
+    "partial": "Read {rows} rows. {skipped} rows were skipped: {reason}.",
+    "remove": "Remove Koinly file",
+  "replace": "Your Koinly file: replace or remove it",
+    "skip": {
+      "no_tx_hash": "no transaction ID",
+      "bad_tx_hash": "not a Solana transaction ID",
+      "no_currency": "no currency",
+      "bad_currency": "an unreadable currency",
+      "bad_date": "an unreadable date",
+      "formula": "a cell that looks like a spreadsheet formula",
+      "deleted": "deleted in Koinly",
+      "short_row": "missing columns"
+    },
+    "error": {
+      "notKoinly": "This isn't a Koinly bulk-edit export. Export it from Koinly's Missing prices list with \"Bulk edit in Excel\".",
+      "tooLarge": "This file is larger than 5 MB or 100,000 rows. Export one tax year at a time.",
+      "empty": "This file is empty. Export it again from Koinly's Missing prices list.",
+      "read": "This file couldn't be read in this browser. Try exporting it again."
+    },
+    "summary": {
+      "heading": "Your Koinly file",
+      "fixed": "{fixed} of your {total} Koinly errors now have a price; fixed by {uploads, plural, one {# Custom Prices upload} other {# Custom Prices uploads}}.",
+      "none": "None of your {total} Koinly errors has a price from this scan yet.",
+      "link": "Open the Koinly steps",
+    "events": "{rows, plural, one {# row} other {# rows}} of your file match {events, plural, one {# event} other {# events}} in this scan (one transaction can have several rows). \"Only my Koinly errors\" shows those events.",
+      "matching": "Matching your Koinly rows to this scan…",
+      "error": "Your Koinly rows couldn't be matched because this scan's events didn't load.",
+      "retry": "Try again",
+      "alreadyPriced": "{count, plural, one {# row is} other {# rows are}} the SOL, USDC or USDT side of a transaction. Unpriced makes no file for these.",
+      "needsReview": "{count, plural, one {# row still needs} other {# rows still need}} review: no reliable price was found.",
+      "unmatched": "{count, plural, one {# row isn't} other {# rows aren't}} matched to this scan."
+    },
+    "unmatched": {
+      "show": "Show rows not matched",
+      "caption": "Koinly rows not matched to this scan",
+      "date": "Date (UTC)",
+      "currency": "Currency",
+      "tx": "Transaction",
+      "why": "Why"
+    },
+    "why": {
+      "tx_not_in_scan": "This transaction isn't in this wallet's scan.",
+      "currency_not_in_tx": "The transaction is in the scan, but it didn't move this currency.",
+      "spam": "This token is marked as spam, so it isn't priced.",
+      "not_priced_yet": "This token movement has no price yet."
+    },
+    "filter": "Only my Koinly errors",
+    "mark": "In your Koinly file",
+  "markReference": "In your Koinly file: SOL, USDC or USDT side",
+    "beforeAfter": "Your Koinly file listed {koinlyRows} missing prices. {fixed} of them now have a price."
   }
 }

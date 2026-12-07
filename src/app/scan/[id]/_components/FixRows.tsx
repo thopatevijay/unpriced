@@ -4,6 +4,7 @@
 // the time in the viewer's zone, the value in the chosen currency, the evidence badge, and the receipt button.
 // The row itself is not a tab stop; the receipt button is.
 import { useEffect, useRef } from "react";
+import { Icon } from "@/app/_components/Icon";
 import { dateTimeParts, formatMoney, shortenMiddle } from "@/app/lib/format";
 import { t } from "@/app/lib/messages";
 import { sanitiseSymbol } from "@/core/ledger/symbol";
@@ -20,6 +21,10 @@ export interface RowsProps {
   onOpen: (legId: number) => void;
   /** Spam rows: no value, no evidence, no receipt. */
   spam?: boolean;
+  /** `signature:ixIndex` of the events a Koinly row matched (M3-05): marked "In your Koinly file". */
+  marked?: ReadonlySet<string>;
+  /** Marked events a Koinly row matched only by their SOL/USDC/USDT side. */
+  markedRef?: ReadonlySet<string>;
 }
 
 const rowKey = (e: EventResponse) => `${e.signature}:${e.ixIndex}`;
@@ -70,12 +75,23 @@ export function Value({ e, fiat }: { e: EventResponse; fiat: Fiat }) {
   );
 }
 
-function Evidence({ e }: { e: EventResponse }) {
-  if (!e.tier) return null;
+/** The M3-05 mark on a row a Koinly row matched: an icon and words, never colour alone. */
+function KoinlyMark({ reference }: { reference: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-sm border border-line-strong px-1.5 text-xs font-semibold text-ink" data-testid="koinly-mark">
+      <Icon name="status-success" />
+      {reference ? t("koinlyFile.markReference") : t("koinlyFile.mark")}
+    </span>
+  );
+}
+
+function Evidence({ e, marked, reference = false }: { e: EventResponse; marked: boolean; reference?: boolean }) {
+  if (!e.tier) return marked ? <KoinlyMark reference={reference} /> : null;
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <TierBadge tier={e.tier} testId="tier-badge" />
       {e.tier === "needs_review" && e.reason ? <ReasonChip reason={e.reason} /> : null}
+      {marked ? <KoinlyMark reference={reference} /> : null}
     </span>
   );
 }
@@ -108,8 +124,9 @@ function useFocusRow(focusIndex: number | null) {
   return { rows, cards };
 }
 
-export function FixRows({ events, fiat, focusIndex, onOpen, spam = false }: RowsProps) {
+export function FixRows({ events, fiat, focusIndex, onOpen, spam = false, marked, markedRef }: RowsProps) {
   const { rows, cards } = useFocusRow(focusIndex);
+  const isMarked = (e: EventResponse) => marked?.has(rowKey(e)) ?? false;
   const caption = spam ? t("fixList.spam.caption") : t("fixList.caption");
   return (
     <>
@@ -122,7 +139,9 @@ export function FixRows({ events, fiat, focusIndex, onOpen, spam = false }: Rows
             }}
             tabIndex={-1}
             data-testid={spam ? "spam-row" : "fix-row"}
-            className="grid gap-2 border-t border-line p-4 text-sm first:border-t-0"
+            data-event={rowKey(e)}
+            data-koinly={isMarked(e) || undefined}
+            className={`grid gap-2 border-t border-line p-4 text-sm first:border-t-0 ${isMarked(e) ? "border-l-4 border-l-ink" : ""}`}
           >
             <div className="flex items-baseline justify-between gap-3">
               <Token e={e} />
@@ -136,7 +155,7 @@ export function FixRows({ events, fiat, focusIndex, onOpen, spam = false }: Rows
               {rowWhat(e)}
               <When iso={e.blockTime} />
             </span>
-            {spam ? <span className="text-ink-muted">{t("fixList.spam.label")}</span> : <Evidence e={e} />}
+            {spam ? <span className="text-ink-muted">{t("fixList.spam.label")}</span> : <Evidence e={e} marked={isMarked(e)} reference={markedRef?.has(rowKey(e)) ?? false} />}
             {spam ? null : (
               <span>
                 <ReceiptButton e={e} onOpen={onOpen} />
@@ -190,7 +209,9 @@ export function FixRows({ events, fiat, focusIndex, onOpen, spam = false }: Rows
                 }}
                 tabIndex={-1}
                 data-testid={spam ? "spam-row" : "fix-row"}
-                className="border-b border-line align-middle last:border-b-0"
+                data-event={rowKey(e)}
+                data-koinly={isMarked(e) || undefined}
+                className={`border-b border-line align-middle last:border-b-0 ${isMarked(e) ? "bg-sunken" : ""}`}
               >
                 <td className="px-3 py-2">
                   <Token e={e} />
@@ -205,7 +226,7 @@ export function FixRows({ events, fiat, focusIndex, onOpen, spam = false }: Rows
                       <Value e={e} fiat={fiat} />
                     </td>
                     <td className="px-3 py-2">
-                      <Evidence e={e} />
+                      <Evidence e={e} marked={isMarked(e)} reference={markedRef?.has(rowKey(e)) ?? false} />
                     </td>
                     <td className="px-3 py-1.5 text-right">
                       <ReceiptButton e={e} onOpen={onOpen} />

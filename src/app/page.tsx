@@ -4,6 +4,7 @@ import { ExampleReceipt } from "./_components/ExampleReceipt";
 import { Icon, type IconName } from "./_components/Icon";
 import { WalletForm } from "./_components/WalletForm";
 import { t } from "./lib/messages";
+import { KoinlyDropZone } from "./scan/[id]/_components/koinly/KoinlyDropZone";
 
 const READS: Array<[IconName, string]> = [
   ["state-reading", "start.reads.history"],
@@ -35,6 +36,7 @@ export default function HomePage() {
             ))}
           </ul>
         </section>
+        <KoinlyDropZone />
       </div>
       <div className="hidden lg:col-span-5 lg:block">
         <ExampleReceipt />

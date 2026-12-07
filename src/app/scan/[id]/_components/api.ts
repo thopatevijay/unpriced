@@ -30,7 +30,7 @@ export async function fetchEvents(id: string, cursor: string | null): Promise<Ev
 
 export interface FixQuery {
   fiat: string;
-  view: "fix" | "spam";
+  view: "fix" | "spam" | "all";
   tiers?: readonly string[];
   reason?: string | null;
 }
