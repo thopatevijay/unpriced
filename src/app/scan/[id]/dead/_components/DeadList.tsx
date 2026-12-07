@@ -22,6 +22,8 @@ export interface DeadListProps {
   held: ReadonlyMap<string, HeldAmount>;
   values: ReadonlyMap<string, LastTradeValue>;
   fiat: Fiat;
+  /** Missing last-trade rates for `fiat` are being loaded in the background (BL-01 7482701452). */
+  ratesLoading?: boolean;
 }
 
 const NO_VALUE = (fiat: Fiat): LastTradeValue => ({ usd: null, fiat, value: null, fx: null, rateHour: null });
@@ -135,7 +137,7 @@ function Running({ scanId }: { scanId: string }) {
   );
 }
 
-export function DeadList({ scan, records, held, values, fiat }: DeadListProps) {
+export function DeadList({ scan, records, held, values, fiat, ratesLoading = false }: DeadListProps) {
   const done = TERMINAL.has(scan.status);
   return (
     <main className="mx-auto grid max-w-content gap-6 px-4 pt-8 pb-12" data-testid="dead-list">
@@ -144,7 +146,7 @@ export function DeadList({ scan, records, held, values, fiat }: DeadListProps) {
           {t("deadTokens.list.back")}
         </Link>
         <h1 className="font-serif text-2xl lg:text-3xl">{t("deadTokens.list.title")}</h1>
-        <DeadCurrency fiat={fiat} />
+        <DeadCurrency fiat={fiat} ratesLoading={ratesLoading} />
       </header>
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="grid content-start gap-6 lg:col-span-8">

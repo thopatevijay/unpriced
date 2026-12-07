@@ -27,6 +27,8 @@ export interface DeadRecordViewProps {
   value: LastTradeValue;
   /** When this page was generated (the print footer). */
   generatedAt: Date;
+  /** The missing rate for the last trade's hour is being loaded in the background (BL-01 7482701452). */
+  ratesLoading?: boolean;
 }
 
 function utcStamp(d: Date): string {
@@ -46,7 +48,7 @@ function Section({ id, heading, children }: { id: string; heading: string; child
   );
 }
 
-export function DeadRecordView({ scan, record, receipts, held, value, generatedAt }: DeadRecordViewProps) {
+export function DeadRecordView({ scan, record, receipts, held, value, generatedAt, ratesLoading = false }: DeadRecordViewProps) {
   const points = seriesPoints(record.liquiditySeries);
   const facts = factViews(record, receipts);
   const sources = sourceViews(facts);
@@ -70,7 +72,7 @@ export function DeadRecordView({ scan, record, receipts, held, value, generatedA
           </span>
         </p>
         <Disclaimer />
-        <DeadCurrency fiat={value.fiat} />
+        <DeadCurrency fiat={value.fiat} ratesLoading={ratesLoading} />
       </header>
       <div className="no-print">
         <ScanNotes scan={scan} />

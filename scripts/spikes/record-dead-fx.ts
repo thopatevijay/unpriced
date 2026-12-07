@@ -7,6 +7,9 @@
  *
  *   DATABASE_URL=postgres://postgres:postgres@localhost:5432/unpriced SPEND_TAG=M3-09 \
  *     pnpm tsx --env-file=.env scripts/spikes/record-dead-fx.ts
+ *
+ * BL-01 7482701452: with DEAD_FX_WINDOW=thad it records THAD's 2024 last-trade hour instead (2 calls, into
+ * tests/fixtures/coingecko/fx-dead-thad): the window the dead pages' background load requests, replayed by the e2e.
  */
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -18,15 +21,16 @@ import { createFxLoader } from "@/adapters/coingecko/fx-loader";
 import { createLogger } from "@/adapters/logging/logger";
 import { getDb } from "@/db/client";
 import * as schema from "@/db/schema";
-import { deadFxWindow } from "../../tests/helpers/dead-fx";
+import { DEAD_FX_THAD_DIR, deadFxWindow, thadFxWindow } from "../../tests/helpers/dead-fx";
 
 const SPEND_LOG = "~/hackathons/unpriced/docs/recon/coingecko-calls.jsonl";
-const OUT_DIR = "fx-dead-records";
+const THAD = process.env.DEAD_FX_WINDOW === "thad";
+const OUT_DIR = THAD ? DEAD_FX_THAD_DIR : "fx-dead-records";
 const TAG = process.env.SPEND_TAG ?? "M3-09";
 const base = process.env.DATABASE_URL ?? "";
 if (!/^postgres(ql)?:\/\/[^@]+@(localhost|127\.0\.0\.1)[:/]/.test(base)) throw new Error("DATABASE_URL must be a local Postgres");
 
-const DB = "unpriced_record_m309_fx";
+const DB = THAD ? "unpriced_record_bl01_fx_thad" : "unpriced_record_m309_fx";
 const admin = new Pool({ connectionString: base, max: 1 });
 await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
 await admin.query(`CREATE DATABASE ${DB}`);
@@ -55,7 +59,7 @@ const recordingFetch = (async (input: string | URL | Request, init?: RequestInit
 }) as typeof fetch;
 
 const log = createLogger({ level: "info" });
-const w = deadFxWindow();
+const w = THAD ? thadFxWindow() : deadFxWindow();
 // As the FX workflow builds it: no scanId (FX rows are global and count on no scan's cap).
 const market = createCoingeckoMarket({ ...coingeckoEnv(process.env), db: getDb(), logger: log, fetch: recordingFetch });
 const result = await createFxLoader({ market, db: getDb(), logger: log }).ensureFx("inr", w.from, w.to);

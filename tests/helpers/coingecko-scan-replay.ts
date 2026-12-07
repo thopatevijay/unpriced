@@ -65,14 +65,20 @@ export function scanReplayFetch(dir: string, inject: (n: number) => number | und
 
 /**
  * A local server answering like `scanReplayFetch` (`COINGECKO_BASE_URL=<url>`), for code that builds its own client.
- * Several recording folders can be served together (e.g. a price scan and its FX load, M2-07).
+ * Several recording folders can be served together (e.g. a price scan and its FX load, M2-07). `hold` delays every
+ * answer until it resolves (a test captures the state before the response lands, then releases it).
  */
-export async function startScanReplayServer(dir: string | readonly string[]): Promise<Omit<ScanReplay, "fetch"> & { url: string; close: () => Promise<void> }> {
+export async function startScanReplayServer(
+  dir: string | readonly string[],
+  opts: { hold?: () => Promise<void> } = {},
+): Promise<Omit<ScanReplay, "fetch"> & { url: string; close: () => Promise<void> }> {
   const r = responder(dir, () => undefined);
   const server: Server = createServer((req, res) => {
     const { status, body } = r.respond(new URL(req.url ?? "/", "http://127.0.0.1"));
-    res.writeHead(status, { "content-type": "application/json" });
-    res.end(body);
+    void (opts.hold?.() ?? Promise.resolve()).then(() => {
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(body);
+    });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;

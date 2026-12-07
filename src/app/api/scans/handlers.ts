@@ -15,9 +15,9 @@ import {
   releaseExpiredDedupeKey,
   takeTokens,
   type AnyDb,
-  type BucketConfig,
 } from "@/adapters/db";
 import { checkBot, type BotVerdict } from "@/adapters/botid/check";
+import { startFxLoad } from "@/adapters/workflow/fx-load";
 import { fiatValueIndex, toCoverageResponse, toEventResponse, toLegReceipt, toSummary } from "./events-body";
 import { logger as rootLogger, scanLogger } from "@/adapters/logging/logger";
 import {
@@ -35,7 +35,7 @@ import {
 import { PRE_2022_SLOT } from "@/core/ledger/coverage";
 import { newScanId, scanDedupeKey, utcDay } from "@/core/scans/ids";
 import { DEFAULT_FIAT, isSupportedFiat, type Fiat } from "@/core/pricing/currencies";
-import { floorHour, FX_LABEL } from "@/core/pricing/fx";
+import { FX_LABEL } from "@/core/pricing/fx";
 import type { FxJobRunner, JobRunner } from "@/core/scans/job-runner";
 import { IP_BUCKET, resolveDailyCap } from "@/core/scans/limits";
 import type { Scan } from "@/core/scans/types";
@@ -194,16 +194,7 @@ export function createScanHandlers(deps: ScanApiDeps) {
   async function fxStatusFor(db: AnyDb, scanId: string, fiat: Fiat): Promise<EventsResponse["fxStatus"]> {
     const gap = await fxGapRange(db, scanId, fiat);
     if (gap.gaps === 0 || !gap.from || !gap.to) return "ready";
-    const slot = await takeTokens(db, `fx:${fiat}`, FX_LOAD_BUCKET);
-    if (slot.allowed) {
-      try {
-        const runner = await (deps.fxRunner ?? defaultFxRunner)();
-        const { runId } = await runner.start(fiat, floorHour(gap.from), floorHour(gap.to));
-        deps.logger.info({ scanId, fiat, gaps: gap.gaps, runId }, "fx load started");
-      } catch (error) {
-        deps.logger.error({ err: error, scanId, fiat }, "fx load did not start");
-      }
-    }
+    await startFxLoad({ db, logger: deps.logger, fxRunner: deps.fxRunner }, `fx:${fiat}`, fiat, { from: gap.from, to: gap.to }, { scanId, gaps: gap.gaps });
     return "loading";
   }
 
@@ -246,11 +237,6 @@ export function createScanHandlers(deps: ScanApiDeps) {
 
   return { create, get, listEvents };
 }
-
-/** One background FX load per fiat per 5 minutes, across all instances (Postgres bucket, ADR 0009). */
-export const FX_LOAD_BUCKET: BucketConfig = { capacity: 1, refillPerSecond: 1 / 300 };
-
-const defaultFxRunner = async (): Promise<FxJobRunner> => (await import("@/adapters/workflow/fx-runner")).workflowFxRunner;
 
 export function toStatusResponse(scan: Scan, historyGapTransactions: number | null = null): ScanStatusResponse {
   const pricingCoverage: Record<string, number> = {};

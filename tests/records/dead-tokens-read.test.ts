@@ -3,6 +3,7 @@
 import type { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { loadDeadRecord, loadDeadTokens, upsertEvents, upsertLegs, type AnyDb } from "@/adapters/db";
+import { loadMissingLastTradeFx } from "@/app/scan/[id]/dead/_components/fx-load";
 import { getDb } from "@/db/client";
 import { runRecording } from "@/workflows/record";
 import { scanReplayFetch } from "../helpers/coingecko-scan-replay";
@@ -78,5 +79,48 @@ describe.skipIf(!isLocal)("dead-token read model (M3-02)", () => {
     expect(inr.values.get(MINTS.thad)!.usd).not.toBeNull();
     // The record page reads the same value.
     expect((await loadDeadRecord(db(), scanId, MINTS.solc, "inr"))!.found!.value).toEqual(solc);
+  });
+
+  describe("BL-01 7482701452: the pages start the background FX load for missing last-trade hours", () => {
+    const starts: { fiat: string; from: Date; to: Date }[] = [];
+    const deps = () => ({
+      db: db(),
+      logger: log,
+      fxRunner: async () => ({ start: async (fiat: string, from: Date, to: Date) => (starts.push({ fiat, from, to }), { runId: `fx-${starts.length}` }) }),
+    });
+    const listNeeds = (list: NonNullable<Awaited<ReturnType<typeof loadDeadTokens>>>) =>
+      list.records.map((r) => ({ lastTradeAt: r.lastTradeAt, value: list.values.get(r.mint)! }));
+
+    it("missing EUR hours → one start per window (THAD 2024; DINGER, SOLC and GAZA 2026 share one); a re-read within 5 min starts none", async () => {
+      starts.length = 0;
+      // No EUR rate is stored: every last-trade hour is missing.
+      const list = (await loadDeadTokens(db(), scanId, "eur"))!;
+      expect(await loadMissingLastTradeFx(deps(), scanId, "eur", listNeeds(list))).toBe(true);
+      // Started concurrently: compare in time order.
+      expect([...starts].sort((a, b) => a.from.getTime() - b.from.getTime())).toEqual([
+        { fiat: "eur", from: new Date("2024-04-22T05:00:00Z"), to: new Date("2024-04-22T05:00:00Z") },
+        { fiat: "eur", from: new Date("2026-10-06T14:00:00Z"), to: new Date("2026-11-30T12:00:00Z") },
+      ]);
+      // Idempotent per (fiat, window): the list again, then THAD's record (same window), start nothing more.
+      expect(await loadMissingLastTradeFx(deps(), scanId, "eur", listNeeds((await loadDeadTokens(db(), scanId, "eur"))!))).toBe(true);
+      const thad = (await loadDeadRecord(db(), scanId, MINTS.thad, "eur"))!.found!;
+      expect(await loadMissingLastTradeFx(deps(), scanId, "eur", [{ lastTradeAt: thad.record.lastTradeAt, value: thad.value }])).toBe(true);
+      expect(starts).toHaveLength(2);
+    });
+
+    it("USD, or every last-trade hour rated → no start and no re-read", async () => {
+      starts.length = 0;
+      expect(await loadMissingLastTradeFx(deps(), scanId, "usd", listNeeds((await loadDeadTokens(db(), scanId, "usd"))!))).toBe(false);
+      await probe.query(
+        `INSERT INTO fx_hourly (fiat, hour, usd_to_fiat, source_path, source_params)
+         SELECT 'gbp', date_trunc('hour', last_trade_at), '0.79', '/coins/solana/market_chart/range', '{}'
+         FROM dead_records WHERE scan_id = $1 AND dead_rule IS NOT NULL`,
+        [scanId],
+      );
+      const gbp = (await loadDeadTokens(db(), scanId, "gbp"))!;
+      expect([...gbp.values.values()].filter((v) => v.usd !== null).every((v) => v.fx === "ok")).toBe(true);
+      expect(await loadMissingLastTradeFx(deps(), scanId, "gbp", listNeeds(gbp))).toBe(false);
+      expect(starts).toEqual([]);
+    });
   });
 });

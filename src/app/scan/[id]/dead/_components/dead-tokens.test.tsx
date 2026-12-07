@@ -10,6 +10,7 @@ import type { Fiat } from "@/core/pricing/currencies";
 import type { FxRate } from "@/core/pricing/fx";
 import { lastTradeValue, type LastTradeValue } from "@/core/records/price";
 import { RECORD_FACTS } from "@/core/records/types";
+import { FX_REFRESH_MAX, FX_REFRESH_MS, fxRefreshTick } from "./DeadCurrency";
 import { DeadList, type DeadListProps } from "./DeadList";
 import { DeadRecordView } from "./DeadRecordView";
 import { endpointDocs, factViews, rulesMet } from "./view-model";
@@ -101,6 +102,29 @@ describe("dead-token list (M3-02)", () => {
     expect(inr.match(/No INR rate for that hour/g)).toHaveLength(6);
     const gap = text(list(dead, held, "inr", []));
     expect(gap).not.toMatch(/₹/);
+  });
+
+  it("BL-01 7482701452: while the missing rates load, the gap text stays and the currency status says the values are updating", () => {
+    const status = (html: string) => /data-testid="currency-status"[^>]*>([^<]*)</.exec(html)?.[1] ?? "";
+    const loading = renderToStaticMarkup(<DeadList scan={scan} records={dead} held={held} values={valuesOf(held, "inr")} fiat="inr" ratesLoading />);
+    expect(status(loading)).toBe("Updating values to INR…");
+    expect(text(loading).match(/No INR rate for that hour/g)).toHaveLength(8);
+    expect(text(loading)).not.toMatch(/₹/);
+    expect(status(list(dead, held, "inr"))).toBe("");
+    const rec = renderToStaticMarkup(
+      <DeadRecordView scan={scan} record={row(MINTS.thad)} receipts={receiptsOf(row(MINTS.thad))} held={null} value={valueOf(row(MINTS.thad), { raw: "1", decimals: 0 }, "inr")} generatedAt={new Date("2026-12-07T12:00:00Z")} ratesLoading />,
+    );
+    expect(status(rec)).toBe("Updating values to INR…");
+    expect(text(rec)).toContain("No INR rate is stored for the hour of the last trade, so no INR value is shown.");
+  });
+
+  it("BL-01 7482701452: the page re-reads every 5 s while visible, skips hidden ticks, and stops after 2 minutes", () => {
+    expect(FX_REFRESH_MS).toBe(5000);
+    expect(FX_REFRESH_MS * FX_REFRESH_MAX).toBe(120_000);
+    expect(fxRefreshTick(1, true)).toBe("refresh");
+    expect(fxRefreshTick(3, false)).toBe("skip");
+    expect(fxRefreshTick(FX_REFRESH_MAX, true)).toBe("refresh");
+    expect(fxRefreshTick(FX_REFRESH_MAX + 1, true)).toBe("stop");
   });
 
   it("M3-09: a negative held amount is Not known, and a token without a recorded price says so", () => {

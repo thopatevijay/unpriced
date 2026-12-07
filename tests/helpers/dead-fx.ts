@@ -11,6 +11,17 @@ import { POOL_TRADES_FLOOR_MS } from "@/core/pricing/same-block";
 import { scanReplayFetch } from "./coingecko-scan-replay";
 
 export const DEAD_FX_DIR = "fx-dead-records";
+/** BL-01 7482701452: THAD's 2024 last-trade hour (usd + inr), the window the dead pages' background FX load requests. */
+export const DEAD_FX_THAD_DIR = "fx-dead-thad";
+
+/** The hour of THAD's 2024 last trade (the M3-09 FX-gap case), as the dead pages' load window. */
+export function thadFxWindow(): { from: Date; to: Date } {
+  const { rows } = JSON.parse(readFileSync("tests/fixtures/records/dead-records.json", "utf8")) as { rows: { deadRule: string | null; lastTradeAt: string | null }[] };
+  const times = rows.filter((r) => r.deadRule !== null && r.lastTradeAt && Date.parse(r.lastTradeAt) < POOL_TRADES_FLOOR_MS).map((r) => Date.parse(r.lastTradeAt!));
+  if (times.length !== 1) throw new Error(`expected one pre-floor dead last trade, got ${times.length}`);
+  const hour = floorHour(new Date(times[0]!));
+  return { from: hour, to: hour };
+}
 
 /** The first and last hour of the dead tokens' last trades on or after 2026-05-01 (tests/fixtures/records). */
 export function deadFxWindow(): { from: Date; to: Date } {

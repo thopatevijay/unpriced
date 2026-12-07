@@ -2,7 +2,7 @@
 // whose rule fired), the receipts behind one record's facts, and how much of each token the wallet held at its last
 // trade (from the scan's own ledger: Helius history) and what that was worth at the last trade's price in the chosen
 // fiat (M3-09: held × price × the hourly rate at the last trade, fiat applied at read time, ADR 0005). Read-only; no
-// outbound call: a missing rate is an FX gap, never a load.
+// outbound call: a missing rate is an FX gap here; the pages start its background load (BL-01 7482701452).
 import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
 import { deadRecords, type DeadRecordRow } from "@/db/schema";
 import type { Fiat } from "@/core/pricing/currencies";

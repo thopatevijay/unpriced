@@ -1,5 +1,6 @@
 // Market record of one token that stopped trading (docs/design/screens/dead-tokens.md "Record" and "Print", M3-02).
-// Rendered on the server from the database (no outbound call). The mint in the URL is validated before any read.
+// Rendered on the server from the database (no outbound call; a missing last-trade FX hour starts a background load,
+// BL-01 7482701452). The mint in the URL is validated before any read.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { loadDeadRecord } from "@/adapters/db";
@@ -9,6 +10,7 @@ import { getDb } from "@/db/client";
 import { DeadRecordView } from "../_components/DeadRecordView";
 import { LoadError } from "../_components/LoadError";
 import { fiatParam } from "../_components/fiat-param";
+import { loadMissingLastTradeFx } from "../_components/fx-load";
 
 export const metadata: Metadata = { title: "Market record · Unpriced", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -36,5 +38,6 @@ export default async function DeadRecordPage({ params, searchParams }: Props) {
   if (!loaded) notFound();
   if (!loaded.found) return <LoadError title="deadTokens.list.title" retryHref={listHref} notFoundFor={listHref} />;
   const { scan, record, receipts, held, value } = loaded.found;
-  return <DeadRecordView scan={scan} record={record} receipts={receipts} held={held} value={value} generatedAt={new Date()} />;
+  const ratesLoading = await loadMissingLastTradeFx({ db: getDb(), logger }, id, fiat, [{ lastTradeAt: record.lastTradeAt, value }]);
+  return <DeadRecordView scan={scan} record={record} receipts={receipts} held={held} value={value} generatedAt={new Date()} ratesLoading={ratesLoading} />;
 }

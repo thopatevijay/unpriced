@@ -1,9 +1,11 @@
 // M3-09 end to end in a real browser against local `next dev`: the dead-token list and record show "Value at last
 // trade ({fiat})" from M3-01's recording step replayed (tests/fixtures/coingecko/records) and the INR hours recorded for
 // the 2026 last trades (tests/fixtures/coingecko/fx-dead-records); no key, no network. Switching USD → INR with M3-06's
-// picker re-renders from the database: the scan's CoinGecko counter and the replay server's request count stay
-// unchanged. THAD's 2024 last trade has no INR rate: the FX-gap text, never a number. Also writes the design-review
-// evidence: .review/M3-09/<screen>-<width>-<theme>.png and axe.json.
+// picker re-renders from the database: the scan's CoinGecko counter stays unchanged. THAD's 2024 last trade has no INR
+// rate yet: the FX-gap text, never a number, while the page starts the background `fxWorkflow` for that hour (BL-01
+// 7482701452); the replay server answers it from tests/fixtures/coingecko/fx-dead-thad (held until the gap state is
+// captured), and the page then shows the value. Also writes the design-review evidence:
+// .review/M3-09/<screen>-<width>-<theme>.png and axe.json.
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -32,6 +34,14 @@ const GAP_SHORT = /No INR rate for that hour/;
 let server: ChildProcess | undefined;
 let cg: Awaited<ReturnType<typeof startScanReplayServer>> | undefined;
 let scanId = "";
+/** tests/helpers/dead-fx.ts DEAD_FX_THAD_DIR (not imported: it pulls in the app's adapters). */
+const DEAD_FX_THAD_DIR = "fx-dead-thad";
+let release: () => void = () => undefined;
+const held = new Promise<void>((r) => (release = r));
+const THAD_FX_CALLS = [
+  "/coins/solana/market_chart/range?from=1713762000&interval=hourly&to=1713765600&vs_currency=inr",
+  "/coins/solana/market_chart/range?from=1713762000&interval=hourly&to=1713765600&vs_currency=usd",
+];
 const serverLog: string[] = [];
 const axeRuns: Array<{ screen: string; width: number; theme: string; violations: unknown[]; passes: number }> = [];
 
@@ -84,8 +94,10 @@ test.beforeAll(async () => {
   scanId = seeded.scanId;
   const fx = JSON.parse(execFileSync("pnpm", ["exec", "tsx", "tests/helpers/seed-dead-fx.ts"], { encoding: "utf8", env }).trim().split("\n").pop()!) as { rowsWritten: number };
   expect(fx.rowsWritten).toBeGreaterThan(1000);
-  // Any CoinGecko request the pages made would land here (and be a miss): the proof that switching makes none.
-  cg = await startScanReplayServer([]);
+  // Only THAD's 2024 INR hour is recorded: any other CoinGecko request would be a miss. Answers wait for `release()`
+  // (at most 15 s, under the client's 20 s timeout) so the gap state can be captured first.
+  rmSync(".next/workflow-data", { recursive: true, force: true });
+  cg = await startScanReplayServer([DEAD_FX_THAD_DIR], { hold: () => Promise.race([held, new Promise<void>((r) => setTimeout(r, 15_000))]) });
   server = spawn("pnpm", ["exec", "next", "dev", "--port", String(APP_PORT)], {
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
@@ -123,38 +135,87 @@ test.afterAll(async () => {
 });
 
 
-test("list: Value at last trade (USD) → INR with the picker; no CoinGecko call; THAD's hour shows the FX-gap text", async ({ page }) => {
-  test.setTimeout(120_000);
+/** A full-page review shot and an axe run of the current page (serious or critical violations fail). */
+async function shoot(page: Page, name: string, width: number, theme: string): Promise<void> {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow, `${name} ${width} has no horizontal overflow`).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: resolve(OUT, `${name}-${width}-${theme}.png`), fullPage: true, caret: "initial" });
+  const result = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  axeRuns.push({ screen: name, width, theme, violations: result.violations, passes: result.passes.length });
+  const blocking = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(blocking.map((v) => `${name} ${width} ${theme} ${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes[0]?.target}`)).toEqual([]);
+}
+
+test("list: USD → INR with the picker; THAD's missing hour shows the FX-gap text, is loaded in the background, then shows its value", async ({ page }) => {
+  test.setTimeout(180_000);
   await page.addInitScript(() => localStorage.clear());
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/scan/${scanId}/dead`);
   const table = page.getByTestId("dead-table");
   await expect(table.getByRole("columnheader", { name: "Value at last trade (USD)" })).toBeVisible({ timeout: 30_000 });
   await expect(table.getByTestId("dead-value").first()).toHaveAttribute("data-kind", "value");
   const before = { cgCalls: await cgCalls(), upstream: cg!.calls.length };
+  expect(before.upstream, "USD needs no rate: no FX load").toBe(0);
 
   await pickCurrency(page, "inr");
   await expect(page).toHaveURL(/[?&]fiat=inr/);
   await expect(table.getByRole("columnheader", { name: "Value at last trade (INR)" })).toBeVisible({ timeout: 30_000 });
   const values = table.getByTestId("dead-value");
   await expect(values).toHaveCount(4);
-  // 2026 last trades: an INR amount from the stored hourly rate; THAD (2024): the gap text and no rupee amount.
+  // 2026 last trades: an INR amount from the stored hourly rate; THAD (2024): the gap text and no rupee amount, while
+  // its hour loads in the background (the replay server holds the answer).
   await expect(values.filter({ hasText: "₹" })).toHaveCount(3);
   const gap = values.filter({ hasText: GAP_SHORT });
   await expect(gap).toHaveCount(1);
   await expect(gap).toHaveAttribute("data-kind", "gap");
   await expect(gap).not.toContainText("₹");
+  await expect(page.getByTestId("currency-status")).toHaveText("Updating values to INR…");
   await expect(page.getByTestId("fx-label")).toHaveText("FX: hourly, CoinGecko");
   await expect(page.getByTestId("dead-attribution")).toContainText("Data by CoinGecko API");
+  // One start for THAD's window: the usd and inr hourly charts, requested by the workflow step, not the page.
+  await expect.poll(() => cg!.calls.length, { timeout: 30_000 }).toBe(2);
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByTestId("dead-list")).toBeVisible();
+    await expect(values.filter({ hasText: GAP_SHORT })).toHaveCount(1);
+    await expect(page.getByTestId("currency-status")).toHaveText("Updating values to INR…");
+    await shoot(page, "dead-list-inr-gap-loading", width, "light");
+  }
+  await page.goto(`/scan/${scanId}/dead/${THAD}?fiat=inr`);
+  await expect(page.getByTestId("dead-fact-last-trade").getByTestId("dead-value")).toHaveText(GAP, { timeout: 30_000 });
+  await expect(page.getByTestId("currency-status")).toHaveText("Updating values to INR…");
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // The loaded record in its gap state (not the route's loading skeleton): the gap sentence and the status.
+    await expect(page.getByTestId("dead-record")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("dead-fact-last-trade").getByTestId("dead-value")).toHaveText(GAP);
+    await expect(page.getByTestId("currency-status")).toHaveText("Updating values to INR…");
+    await shoot(page, "dead-record-dayclose-inr-gap-loading", width, "light");
+  }
+  expect(cg!.calls.length, "the record page shares the list's window: no second start").toBe(2);
+
+  // The recorded hour arrives: the open page re-reads itself (no navigation) and shows THAD's value; the status clears.
+  const url = page.url();
+  release();
+  await expect(page.getByTestId("dead-fact-last-trade").getByTestId("dead-value")).toContainText(/Value at last trade \(INR\): ₹/, { timeout: 60_000 });
+  await expect(page.getByTestId("currency-status")).toHaveText("", { timeout: 30_000 });
+  expect(page.url(), "same page, re-read in place").toBe(url);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/scan/${scanId}/dead?fiat=inr`);
+  await expect(values.filter({ hasText: "₹" })).toHaveCount(4, { timeout: 60_000 });
+  await expect(values.filter({ hasText: GAP_SHORT })).toHaveCount(0);
+  await expect(page.getByTestId("currency-status")).toHaveText("", { timeout: 30_000 });
 
   const after = { cgCalls: await cgCalls(), upstream: cg!.calls.length };
-  expect(after.cgCalls, "the scan's CoinGecko call counter is unchanged").toBe(before.cgCalls);
-  expect(after.upstream, "no request reached CoinGecko").toBe(before.upstream);
-  expect(cg!.calls).toEqual([]);
-  writeFileSync(resolve(OUT, "currency-switch.json"), JSON.stringify({ scanId, before, after, rowsWithInr: 3, gapRows: 1 }, null, 2));
+  expect(after.cgCalls, "FX calls count on no scan's cap").toBe(before.cgCalls);
+  expect([...cg!.calls].sort()).toEqual(THAD_FX_CALLS);
+  expect(cg!.misses).toEqual([]);
+  writeFileSync(resolve(OUT, "currency-switch.json"), JSON.stringify({ scanId, before, after, fxCalls: cg!.calls, rowsWithInr: 4, gapRows: 0 }, null, 2));
 });
 
-test("record: price, its source label and the value in INR; THAD's record shows the gap; the choice is remembered", async ({ page }) => {
+test("record: price, its source label and the value in INR; THAD's value after the load; the choice is remembered", async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/scan/${scanId}/dead/${DINGER}?fiat=inr`);
   const facts = page.getByTestId("dead-fact-last-trade");
@@ -167,12 +228,14 @@ test("record: price, its source label and the value in INR; THAD's record shows 
   await page.goto(`/scan/${scanId}/dead/${THAD}?fiat=inr`);
   const thad = page.getByTestId("dead-fact-last-trade");
   await expect(thad.getByTestId("dead-price-source")).toHaveText("Day close on the last trade day (CoinGecko pool candle)", { timeout: 30_000 });
-  await expect(thad.getByTestId("dead-value")).toHaveText(GAP);
+  await expect(thad.getByTestId("dead-value")).toContainText(/Value at last trade \(INR\): ₹/);
+  await expect(thad.getByTestId("dead-value-basis")).toHaveText("Amount held × day close on the last trade day × the hourly USD to INR rate for that hour (FX: hourly, CoinGecko).");
+  await expect(page.getByTestId("currency-status")).toHaveText("");
   // Opened without ?fiat=, the page takes the last chosen currency (local storage, as on the fix list).
   await page.evaluate(() => localStorage.setItem("unpriced.fiat", "inr"));
   await page.goto(`/scan/${scanId}/dead`);
   await expect(page).toHaveURL(/[?&]fiat=inr/, { timeout: 30_000 });
-  expect(cg!.calls).toEqual([]);
+  expect([...cg!.calls].sort(), "every rate is in: no further load").toEqual(THAD_FX_CALLS);
 });
 
 const SCREENS: { name: string; url: () => string; ready: (p: Page) => Promise<void> }[] = [
@@ -180,7 +243,7 @@ const SCREENS: { name: string; url: () => string; ready: (p: Page) => Promise<vo
   { name: "dead-list-inr", url: () => `/scan/${scanId}/dead?fiat=inr`, ready: (p) => expect(p.getByTestId("dead-list")).toBeVisible({ timeout: 30_000 }) },
   { name: "dead-record-trade-inr", url: () => `/scan/${scanId}/dead/${DINGER}?fiat=inr`, ready: (p) => expect(p.getByTestId("dead-record")).toBeVisible({ timeout: 30_000 }) },
   { name: "dead-record-dayclose-usd", url: () => `/scan/${scanId}/dead/${THAD}?fiat=usd`, ready: (p) => expect(p.getByTestId("dead-record")).toBeVisible({ timeout: 30_000 }) },
-  { name: "dead-record-dayclose-inr-gap", url: () => `/scan/${scanId}/dead/${THAD}?fiat=inr`, ready: (p) => expect(p.getByTestId("dead-record")).toBeVisible({ timeout: 30_000 }) },
+  { name: "dead-record-dayclose-inr-resolved", url: () => `/scan/${scanId}/dead/${THAD}?fiat=inr`, ready: (p) => expect(p.getByTestId("dead-record")).toBeVisible({ timeout: 30_000 }) },
 ];
 
 for (const screen of SCREENS) {
@@ -196,13 +259,7 @@ for (const screen of SCREENS) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(screen.url());
         await screen.ready(page);
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-        expect(overflow, `${screen.name} ${width} has no horizontal overflow`).toBeLessThanOrEqual(0);
-        await page.screenshot({ path: resolve(OUT, `${screen.name}-${width}-${theme}.png`), fullPage: true, caret: "initial" });
-        const result = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
-        axeRuns.push({ screen: screen.name, width, theme, violations: result.violations, passes: result.passes.length });
-        const blocking = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-        expect(blocking.map((v) => `${screen.name} ${width} ${theme} ${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes[0]?.target}`)).toEqual([]);
+        await shoot(page, screen.name, width, theme);
       }
     }
     writeFileSync(resolve(OUT, `${screen.name}-console.json`), JSON.stringify(errors, null, 2));
