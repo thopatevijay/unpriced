@@ -57,3 +57,12 @@ export class IllegalTransitionError extends Error {
 export function assertTransition(from: ScanStatus, to: ScanStatus): void {
   if (!canTransition(from, to)) throw new IllegalTransitionError(from, to);
 }
+
+/** The workflow step a non-terminal status belongs to (M4-08 failure tags); `queued` has not entered one yet. */
+export function stepOfStatus(status: ScanStatus): ScanStep | "queued" | "finished" {
+  if (status === "queued") return "queued";
+  if (status === "reading") return "read";
+  if (status === "pricing" || status === "waiting_for_data") return "price";
+  if (status === "recording") return "record";
+  return "finished";
+}

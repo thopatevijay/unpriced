@@ -525,9 +525,9 @@
       "M4-GATE"
     ],
     "who": "owner",
-    "how": "sentry.io → User Settings → Personal Tokens → Create New Token with scopes project:releases, project:read, project:write, alerts:write, org:read. (An Organization Token is limited to org:ci and cannot create alert rules.) Put it in .env SENTRY_AUTH_TOKEN; `vercel env add SENTRY_AUTH_TOKEN production` (build-time only)",
+    "how": "sentry.io → User Settings → Personal Tokens → Create New Token with scopes project:releases, project:read, project:write, alerts:write, org:read. (An Organization Token is limited to org:ci and cannot create alert rules.) Put it in .env SENTRY_AUTH_TOKEN (M4-08 found the current token has only project:read, project:releases, project:write: replace it with one that also has alerts:write and org:read); `vercel env add SENTRY_AUTH_TOKEN production` (build-time only)",
     "lands_in": ".env SENTRY_AUTH_TOKEN; Vercel Production only (build-time source maps)",
-    "verify": "test -n \"$SENTRY_AUTH_TOKEN\"",
+    "verify": "test -n \"$SENTRY_AUTH_TOKEN\" && curl -sf --max-time 15 -H \"Authorization: Bearer $SENTRY_AUTH_TOKEN\" https://sentry.io/api/0/ | jq -e '(.auth.scopes | index(\"alerts:write\")) and (.auth.scopes | index(\"org:read\"))'",
     "required": true
   },
   {

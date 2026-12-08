@@ -59,6 +59,24 @@ export interface AdvanceScan {
   countStep: boolean;
 }
 
+/** M4-08: ms since the scan was created, computed by Postgres in the same UPDATE as the state change. */
+const DURATION_MS = sql<number>`round(extract(epoch from (now() - ${scans.createdAt})) * 1000)::integer`;
+
+/**
+ * A waiting spell (M4-08) starts at the first park and lasts while the scan only goes back to `pricing` to retry;
+ * `endWaitingSpell` closes it once a price chunk runs without parking. Any other state ends it.
+ */
+function waitingSinceAfter(to: ScanStatus) {
+  if (to === "waiting_for_data") return sql`coalesce(${scans.waitingSince}, now())`;
+  if (to === "pricing") return sql`${scans.waitingSince}`;
+  return null;
+}
+
+/** Ends a scan's waiting spell (M4-08): a price chunk ran without parking. */
+export async function endWaitingSpell(db: AnyDb, id: string): Promise<void> {
+  await db.update(scans).set({ waitingSince: null }).where(and(eq(scans.id, id), sql`${scans.waitingSince} IS NOT NULL`));
+}
+
 /**
  * Moves a scan to `to` and bumps its counters in ONE conditional UPDATE (one statement is one
  * transaction, which neon-http supports). Returns the new scan, or undefined when another writer got
@@ -72,6 +90,8 @@ export async function advanceScan(db: AnyDb, a: AdvanceScan): Promise<Scan | und
       status: a.to,
       stepCount: a.countStep ? sql`${scans.stepCount} + 1` : a.fromStepCount,
       updatedAt: sql`now()`,
+      durationMs: DURATION_MS,
+      waitingSince: waitingSinceAfter(a.to),
     })
     .where(and(eq(scans.id, a.id), eq(scans.status, a.from), eq(scans.stepCount, a.fromStepCount)))
     .returning();
@@ -85,7 +105,7 @@ export async function advanceScan(db: AnyDb, a: AdvanceScan): Promise<Scan | und
 export async function failScan(db: AnyDb, id: string, errorCode: string): Promise<Scan | undefined> {
   const [row] = await db
     .update(scans)
-    .set({ status: "failed", errorCode, dedupeKey: null, updatedAt: sql`now()` })
+    .set({ status: "failed", errorCode, dedupeKey: null, updatedAt: sql`now()`, durationMs: DURATION_MS, waitingSince: null })
     .where(and(eq(scans.id, id), notInArray(scans.status, ["complete", "partial", "failed"])))
     .returning();
   return row ? toScan(row) : undefined;
@@ -133,5 +153,7 @@ export function toScan(row: ScanRow): Scan {
     updatedAt: row.updatedAt,
     expiresAt: row.expiresAt,
     errorCode: row.errorCode,
+    durationMs: row.durationMs,
+    waitingSince: row.waitingSince,
   };
 }

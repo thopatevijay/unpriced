@@ -11,9 +11,11 @@ export {
   releaseExpiredDedupeKey,
   spendCgCall,
   addCgCacheHits,
+  endWaitingSpell,
   toScan,
   type AdvanceScan,
 } from "./scans";
+export { loadSloScans } from "./slo";
 export { incrementCapped, takeTokens, type BucketConfig, type TakeResult } from "./rate-bucket";
 export { countTransactionsBeforeSlot, listEventsPage, upsertEvents, upsertLegs, type EventKey, type EventPageCursor } from "./ledger";
 export { insertPriceAssignments, upsertPriceAssignments, type LegPriceAssignment } from "./pricing";

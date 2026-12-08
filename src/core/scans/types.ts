@@ -72,4 +72,8 @@ export interface Scan {
   updatedAt: Date;
   expiresAt: Date;
   errorCode: string | null;
+  /** M4-08: ms from `createdAt` to the last state change (final once the scan is finished). Null before M4-08. */
+  durationMs: number | null;
+  /** M4-08: when the current spell of `waiting_for_data` parks began; null when the scan is not waiting. */
+  waitingSince: Date | null;
 }

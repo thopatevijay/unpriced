@@ -152,9 +152,10 @@ describe.skipIf(!isLocal)("retention cron (M4-04)", () => {
 
     const res = await cron(`Bearer ${SECRET}`);
     expect(res.status).toBe(200);
-    const body = (await res.json()) as Record<string, unknown>;
-    // Counts only: no id, no wallet in what the cron returns (and logs).
+    const { slo, ...body } = (await res.json()) as Record<string, unknown>;
+    // Counts only: no id, no wallet in what the cron returns (and logs). M4-08 adds the SLO counts under `slo`.
     expect(Object.values(body).every((v) => typeof v === "number")).toBe(true);
+    expect(slo).toMatchObject({ eligible: expect.any(Number), breach: expect.any(Boolean) });
     expect(JSON.stringify(body)).not.toContain(old);
     expect(body).toMatchObject({ scans: 1, events: 3, legs: 3, priceAssignments: 3, marketRequests: 1, deadRecords: 1, receipts: 4 });
 

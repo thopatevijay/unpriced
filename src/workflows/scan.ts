@@ -4,7 +4,9 @@
 // what is stored, never from memory.
 import { FatalError, sleep } from "workflow";
 import { MAX_STEPS_PER_SCAN } from "@/core/scans/limits";
-import { canTransition, STEP_STATUS, type ScanStep } from "@/core/scans/state";
+import type { Logger } from "pino";
+import { waitingTooLong } from "@/core/scans/slo";
+import { canTransition, STEP_STATUS, stepOfStatus, type ScanStep } from "@/core/scans/state";
 import type { Scan } from "@/core/scans/types";
 
 /** `scans.error_code` values this workflow writes. */
@@ -70,7 +72,7 @@ async function priceAll(scanId: string): Promise<void> {
 export async function priceStep(scanId: string): Promise<{ done: boolean; waitMs: number | null }> {
   "use step";
   const scan = await enterStep(scanId, "price");
-  const { advanceScan, getDb, getScan, scanLogger } = await stepDeps();
+  const { advanceScan, endWaitingSpell, getDb, getScan, scanLogger } = await stepDeps();
   const { priceDepsFromEnv, runPriceChunk } = await import("./price-step-deps");
   const db = getDb();
   const log = scanLogger(scanId, "price");
@@ -91,6 +93,9 @@ export async function priceStep(scanId: string): Promise<{ done: boolean; waitMs
   if (waitMs !== null) {
     const parked = await advanceScan(db, { id: scanId, from: "pricing", fromStepCount: scan.counters.stepCount, to: "waiting_for_data", countStep: false });
     if (!parked) throw new Error("concurrent_update");
+    await alertLongWait(scanId, parked.waitingSince, log);
+  } else {
+    await endWaitingSpell(db, scanId);
   }
   const after = await getScan(db, scanId);
   log.info(
@@ -145,9 +150,34 @@ export async function recordStep(scanId: string): Promise<void> {
 
 export async function failStep(scanId: string, code: ScanFailureCode): Promise<void> {
   "use step";
-  const { failScan, getDb, scanLogger } = await stepDeps();
-  const failed = await failScan(getDb(), scanId, code);
-  scanLogger(scanId, "fail").warn({ errorCode: code, updated: Boolean(failed) }, "scan failed");
+  const { failScan, getDb, getScan, scanLogger } = await stepDeps();
+  const db = getDb();
+  const before = await getScan(db, scanId);
+  const failed = await failScan(db, scanId, code);
+  const log = scanLogger(scanId, "fail");
+  log.warn({ errorCode: code, updated: Boolean(failed), durationMs: failed?.durationMs }, "scan failed");
+  // M4-08: one Sentry event per scan that ends failed (a retried step finds it already failed and sends none).
+  if (!failed || !before) return;
+  try {
+    const { captureScanFailed } = await import("@/adapters/logging/scan-alerts");
+    await captureScanFailed({ scanId, step: stepOfStatus(before.status), errorCode: code });
+  } catch (error) {
+    log.warn({ err: error }, "sentry scan_failed capture failed");
+  }
+}
+
+/** M4-08: a scan parked in waiting_for_data for more than 10 minutes (across parks) captures a Sentry warning. */
+async function alertLongWait(scanId: string, waitingSince: Date | null, log: Logger): Promise<void> {
+  const now = new Date();
+  if (!waitingTooLong(waitingSince, now) || !waitingSince) return;
+  const waitingMs = now.getTime() - waitingSince.getTime();
+  log.warn({ waitingMs }, "scan waiting_for_data for more than 10 minutes");
+  try {
+    const { captureScanWaiting } = await import("@/adapters/logging/scan-alerts");
+    await captureScanWaiting(scanId, waitingMs);
+  } catch (error) {
+    log.warn({ err: error }, "sentry waiting capture failed");
+  }
 }
 
 // Imported inside steps: the workflow sandbox bundle must not pull in the database driver or pino.

@@ -70,6 +70,10 @@ export const scans = pgTable(
     errorCode: text("error_code"),
     // M4-05: the demo wallet's scan is kept past the 30-day retention (its expires_at is 'infinity'). Still real data.
     retentionExempt: boolean("retention_exempt").notNull().default(false),
+    // M4-08 SLO metrics: ms from created_at to the last state change, written in the same UPDATE as every step
+    // transition and the failure (final once the scan is finished); and when the current waiting_for_data spell began.
+    durationMs: integer("duration_ms"),
+    waitingSince: tz("waiting_since"),
     // History read checkpoint (M1-03): phase, the gTFA paginationToken, and the pre-flight window
     // ("<slot>:<transactionIndex>", oldest and newest transaction included).
     readPhase: text("read_phase").$type<ReadPhase>().notNull().default("preflight"),

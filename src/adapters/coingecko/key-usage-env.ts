@@ -11,6 +11,8 @@ export async function sentryCreditAlert(a: CreditAlert): Promise<void> {
     level: a.thresholdPct >= 80 ? "error" : "warning",
     tags: { check: "cg_credit_threshold", threshold: String(a.thresholdPct), month: a.month },
     extra: { usedThisMonth: a.usedThisMonth, monthlyCredit: a.monthlyCredit, ratio: a.ratio },
+    // M4-08: one Sentry issue per threshold per month, so the alert rule's "first seen" emails each crossing once.
+    fingerprint: ["cg_credit_threshold", String(a.thresholdPct), a.month],
   });
   await Sentry.flush(2_000);
 }
