@@ -5,7 +5,7 @@ import { scrubEvent, sentryOptions } from "./sentry";
 
 // BL-01 7507923680: SDK 11 streams spans and skips beforeSendTransaction, so spans need their own scrubber,
 // and the Node SDK tags every event with the hostname unless includeServerName is off.
-const KEY = "CG-canaryKEY0000000000000000";
+const KEY = "CG-canary-key-0000-0000-0000";
 
 describe("sentryOptions", () => {
   const options = sentryOptions("https://public@o0.ingest.sentry.io/0", "production");

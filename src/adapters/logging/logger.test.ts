@@ -4,7 +4,7 @@ import { createLogger, resolveLevel, scanLogger } from "./logger";
 import { REDACTED, scrubString, scrubValue } from "./redact";
 
 // Canary values: fake, but shaped like the real thing, so a leak is unmistakable in the output.
-const KEY = "CG-canaryKEY0000000000000000";
+const KEY = "CG-canary-key-0000-0000-0000";
 const BEARER = "Bearer canary-cron-secret-0000";
 const BODY = '{"canary":"raw-response-body-0000"}';
 
