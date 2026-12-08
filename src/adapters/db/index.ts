@@ -5,10 +5,12 @@ export {
   advanceScan,
   failScan,
   findLiveScanByDedupeKey,
+  findCachedScan,
   getScan,
   insertScan,
   releaseExpiredDedupeKey,
   spendCgCall,
+  addCgCacheHits,
   toScan,
   type AdvanceScan,
 } from "./scans";

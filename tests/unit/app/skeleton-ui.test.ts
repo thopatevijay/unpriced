@@ -70,7 +70,7 @@ const scan = (over: Partial<ScanStatusResponse>): ScanStatusResponse => ({
   historyCoverageReason: null,
   historyGapTransactions: null,
   pricingCoverage: {},
-  counters: { txTotal: 0, txRead: 0, legsPriced: 0, cgCalls: 0, heliusCredits: 0, stepCount: 1 },
+  counters: { txTotal: 0, txRead: 0, legsPriced: 0, cgCalls: 0, cgCacheHits: 0, heliusCredits: 0, stepCount: 1 },
   errorCode: null,
   createdAt: "2026-12-06T10:00:00.000Z",
   updatedAt: "2026-12-06T10:00:00.000Z",
@@ -82,7 +82,7 @@ describe("progress view model", () => {
   it("counts before the pre-flight total, then shows read of total", () => {
     expect(txCounter(scan({ status: "queued" }))).toEqual({ kind: "hidden" });
     expect(txCounter(scan({}))).toEqual({ kind: "counting" });
-    const counters = { txTotal: 208, txRead: 50, legsPriced: 0, cgCalls: 0, heliusCredits: 0, stepCount: 1 };
+    const counters = { txTotal: 208, txRead: 50, legsPriced: 0, cgCalls: 0, cgCacheHits: 0, heliusCredits: 0, stepCount: 1 };
     expect(txCounter(scan({ counters }))).toEqual({ kind: "value", read: 50, total: 208 });
     // Once the read is done the counter is the final count alone, never "100 of 208".
     expect(txCounter(scan({ status: "complete", historyCoverage: "complete", counters: { ...counters, txRead: 100 } }))).toEqual({ kind: "final", read: 100 });
@@ -93,7 +93,7 @@ describe("progress view model", () => {
     expect(stepStates(scan({ status: "failed" }))).toEqual({ reading: "stopped", pricing: "next", recording: "next" });
     // Pricing that priced nothing and called CoinGecko 0 times is never ticked.
     expect(stepStates(scan({ status: "complete", historyCoverage: "complete" }))).toEqual({ reading: "done", pricing: "noop", recording: "done" });
-    const priced = { txTotal: 9, txRead: 9, legsPriced: 4, cgCalls: 2, heliusCredits: 0, stepCount: 3 };
+    const priced = { txTotal: 9, txRead: 9, legsPriced: 4, cgCalls: 2, cgCacheHits: 0, heliusCredits: 0, stepCount: 3 };
     expect(stepStates(scan({ status: "complete", historyCoverage: "complete", counters: priced }))).toEqual({ reading: "done", pricing: "done", recording: "done" });
   });
   it("announces quarters only", () => {

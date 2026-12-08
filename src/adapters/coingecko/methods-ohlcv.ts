@@ -38,7 +38,10 @@ function windowKey(r: OhlcvRequest): OhlcWindowKey {
 export async function poolOhlcvMethod(ctx: MethodContext, r: OhlcvRequest): Promise<SourcedCandle[]> {
   const key = windowKey(r);
   const cached = await readOhlcWindow(ctx.db, key);
-  if (cached) return cached;
+  if (cached) {
+    await ctx.cacheHits(1);
+    return cached;
+  }
   const before = key.beforeTs.getTime() / 1000;
   // `token` is sent only when asked for, so a base-side request stays byte-identical to the M2 requests (and fixtures).
   const q = { aggregate: String(r.aggregate), before_timestamp: before, limit: r.limit, ...(r.token ? { token: r.token } : {}) };

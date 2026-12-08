@@ -4,7 +4,7 @@
 // params without key, fetched_at, SHA-256 of the body) and the body itself is dropped.
 import Coingecko from "@coingecko/coingecko-typescript";
 import type { z } from "zod";
-import { spendCgCall, upsertReceipt, type AnyDb } from "@/adapters/db";
+import { addCgCacheHits, spendCgCall, upsertReceipt, type AnyDb } from "@/adapters/db";
 import { sleepReal } from "@/adapters/http/retry";
 import { logger as rootLogger, type Logger } from "@/adapters/logging/logger";
 import { MarketError, SchemaMismatch, type MarketData } from "@/core/market/port";
@@ -89,6 +89,8 @@ export interface MethodContext {
   now: () => Date;
   fetchValid<T>(spec: CallSpec, schema: z.ZodType<T>, meta?: (data: T) => Partial<ReceiptInput>): Promise<Validated<T>>;
   fetchUnreceipted<T>(spec: CallSpec, schema: z.ZodType<T>): Promise<T>;
+  /** Counts answers served from the normalised caches on the scan (M4-05); a no-op without a scan. */
+  cacheHits(n: number): Promise<void>;
 }
 
 function issuePaths(error: z.ZodError): string[] {
@@ -120,6 +122,9 @@ function methodContext(o: CoingeckoMarketOptions, deps: TransportDeps): MethodCo
     async fetchUnreceipted(spec, schema) {
       return (await parse(spec, schema)).data;
     },
+    async cacheHits(n) {
+      if (o.scanId) await addCgCacheHits(o.db, o.scanId, n);
+    },
   };
 }
 
@@ -136,6 +141,10 @@ export function createCoingeckoMarket(o: CoingeckoMarketOptions): MarketData {
     tokenInfo: (mint) => tokenInfoMethod(ctx, mint),
     marketChartRange: (coinId, vsCurrency, from, to, interval) => marketChartMethod(ctx, { coinId, vsCurrency, from, to, interval }),
     keyUsage: () => keyUsageMethod(ctx),
-    cachedTradePrices: (signatures) => readTradePrices(o.db, signatures),
+    cachedTradePrices: async (signatures) => {
+      const hits = await readTradePrices(o.db, signatures);
+      await ctx.cacheHits(hits.size);
+      return hits;
+    },
   };
 }

@@ -133,7 +133,14 @@ export async function recordStep(scanId: string): Promise<void> {
     countStep: false,
   });
   if (!done) throw new Error("concurrent_update");
-  log.info({ ...result, cgCalls: done.counters.cgCalls, stepCount: done.counters.stepCount }, `scan ${result.status}`);
+  log.info({ ...result, cgCalls: done.counters.cgCalls, cgCacheHits: done.counters.cgCacheHits, stepCount: done.counters.stepCount }, `scan ${result.status}`);
+  // M4-05: one credit reading per completed scan, throttled to 1 per 10 min; it never fails the scan.
+  try {
+    const { checkCreditUsageFromEnv } = await import("@/adapters/coingecko/key-usage-env");
+    await checkCreditUsageFromEnv(db, log);
+  } catch (error) {
+    log.warn({ err: error }, "coingecko credit check failed");
+  }
 }
 
 export async function failStep(scanId: string, code: ScanFailureCode): Promise<void> {

@@ -84,6 +84,7 @@ export const scanStatusResponseSchema = z.object({
     txRead: z.number().int(),
     legsPriced: z.number().int(),
     cgCalls: z.number().int(),
+    cgCacheHits: z.number().int(),
     heliusCredits: z.number().int(),
     stepCount: z.number().int(),
   }),

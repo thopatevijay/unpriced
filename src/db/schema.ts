@@ -58,6 +58,8 @@ export const scans = pgTable(
     txRead: integer("tx_read").notNull().default(0),
     legsPriced: integer("legs_priced").notNull().default(0),
     cgCalls: integer("cg_calls").notNull().default(0),
+    // M4-05: answers served from the normalised CoinGecko caches (OHLCV windows, trade prices) at 0 calls.
+    cgCacheHits: integer("cg_cache_hits").notNull().default(0),
     heliusCredits: integer("helius_credits").notNull().default(0),
     stepCount: integer("step_count").notNull().default(0),
     // Unique while set; the key embeds the UTC day, and expired scans are deleted by retention.
@@ -66,6 +68,8 @@ export const scans = pgTable(
     updatedAt: tz("updated_at").notNull().defaultNow(),
     expiresAt: tz("expires_at").notNull().default(sql`now() + interval '30 days'`),
     errorCode: text("error_code"),
+    // M4-05: the demo wallet's scan is kept past the 30-day retention (its expires_at is 'infinity'). Still real data.
+    retentionExempt: boolean("retention_exempt").notNull().default(false),
     // History read checkpoint (M1-03): phase, the gTFA paginationToken, and the pre-flight window
     // ("<slot>:<transactionIndex>", oldest and newest transaction included).
     readPhase: text("read_phase").$type<ReadPhase>().notNull().default("preflight"),
@@ -81,6 +85,7 @@ export const scans = pgTable(
   (t) => [
     uniqueIndex("scans_dedupe_key_uq").on(t.dedupeKey),
     index("scans_expires_at_idx").on(t.expiresAt),
+    index("scans_wallet_created_at_idx").on(t.wallet, t.createdAt),
     check("scans_read_phase_ck", sql`${t.readPhase} IN ('preflight', 'reading', 'done')`),
     check("scans_price_phase_ck", sql`${t.pricePhase} IN ('fetch', 'assign', 'done')`),
   ],

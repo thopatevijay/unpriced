@@ -51,7 +51,7 @@ cache, a global daily scan cap, and a demo wallet that costs zero live CoinGecko
 - [ ] Threshold tests: replayed `/key` fixtures at 49%, 50% and 81% fire exactly the 50% and 80% alerts once each; a repeat does not re-fire (`pnpm vitest run src/adapters/coingecko tests/budget`)
 - [ ] Daily cap test: scan N+1 of the day returns 503 `daily_cap`; a cached wallet is still served
 - [ ] Cache test: a second POST for the same wallet within 24 h returns the same id and starts no workflow run
-- [ ] Live check (local, real key): a demo-wallet re-scan after warming shows `coingecko_calls = 0` and a non-zero `coingecko_cache_hits`; posted on the issue
+- [ ] Live check (local, real key): after warming, a demo-wallet `POST /api/scans` is served from the 24 h scan cache: same scan id, no new workflow run, 0 CoinGecko calls; posted on the issue (AC restated by the owner 2026-12-08, #39)
 - [ ] The demo scan survives a retention cron run (test)
 - [ ] One live `GET /key` reading posted on the issue (used / monthly; no key shown)
 

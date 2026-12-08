@@ -64,6 +64,13 @@
       "when": 1796698853289,
       "tag": "0008_trade_price_cache_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796704219157,
+      "tag": "0009_budget_guard",
+      "breakpoints": true
     }
   ]
 }

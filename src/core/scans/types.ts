@@ -49,6 +49,8 @@ export interface ScanCounters {
   txRead: number;
   legsPriced: number;
   cgCalls: number;
+  /** M4-05: CoinGecko answers served from the normalised caches at 0 calls (OHLCV windows, trade prices). */
+  cgCacheHits: number;
   heliusCredits: number;
   stepCount: number;
 }

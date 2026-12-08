@@ -1,4 +1,4 @@
-import { and, eq, gt, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, notInArray, sql } from "drizzle-orm";
 import { scans, type NewScanRow, type ScanRow } from "@/db/schema";
 import type { Scan, ScanStatus } from "@/core/scans/types";
 import type { AnyDb } from "./types";
@@ -21,6 +21,20 @@ export async function findLiveScanByDedupeKey(db: AnyDb, dedupeKey: string): Pro
     .select()
     .from(scans)
     .where(and(eq(scans.dedupeKey, dedupeKey), gt(scans.expiresAt, sql`now()`)))
+    .limit(1);
+  return row ? toScan(row) : undefined;
+}
+
+/**
+ * The wallet's newest finished (`complete`/`partial`) scan created after `since`, if any (M4-05's 24 h scan cache).
+ * The matched-rows hash is always empty today (Koinly rows never reach the server), so the wallet alone matches.
+ */
+export async function findCachedScan(db: AnyDb, wallet: string, since: Date): Promise<Scan | undefined> {
+  const [row] = await db
+    .select()
+    .from(scans)
+    .where(and(eq(scans.wallet, wallet), inArray(scans.status, ["complete", "partial"]), gt(scans.createdAt, since)))
+    .orderBy(desc(scans.createdAt))
     .limit(1);
   return row ? toScan(row) : undefined;
 }
@@ -91,6 +105,12 @@ export async function spendCgCall(db: AnyDb, id: string, cap: number): Promise<n
   return row ? row.cgCalls : null;
 }
 
+/** Counts `n` CoinGecko answers served from the normalised caches at 0 calls (M4-05, `counters.cgCacheHits`). */
+export async function addCgCacheHits(db: AnyDb, id: string, n: number): Promise<void> {
+  if (!(n > 0)) return;
+  await db.update(scans).set({ cgCacheHits: sql`${scans.cgCacheHits} + ${n}` }).where(eq(scans.id, id));
+}
+
 export function toScan(row: ScanRow): Scan {
   return {
     id: row.id,
@@ -104,6 +124,7 @@ export function toScan(row: ScanRow): Scan {
       txRead: row.txRead,
       legsPriced: row.legsPriced,
       cgCalls: row.cgCalls,
+      cgCacheHits: row.cgCacheHits,
       heliusCredits: row.heliusCredits,
       stepCount: row.stepCount,
     },

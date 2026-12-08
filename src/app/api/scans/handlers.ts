@@ -3,6 +3,7 @@ import type { Logger } from "pino";
 import {
   failScan,
   countTransactionsBeforeSlot,
+  findCachedScan,
   findLiveScanByDedupeKey,
   fxGapRange,
   getFiatValues,
@@ -38,12 +39,14 @@ import { DEFAULT_FIAT, isSupportedFiat, type Fiat } from "@/core/pricing/currenc
 import { FX_LABEL } from "@/core/pricing/fx";
 import type { FxJobRunner, JobRunner } from "@/core/scans/job-runner";
 import { IP_BUCKET, resolveDailyCap } from "@/core/scans/limits";
+import { isDemoWallet, RETENTION_EXEMPT_EXPIRES_AT, SCAN_CACHE_MS } from "@/core/scans/demo";
 import type { Scan } from "@/core/scans/types";
 import { getDb } from "@/db/client";
 
 // /api/scans logic, kept out of the route files so tests can inject the logger, the bot check and the
 // limits (Next route modules may only export handlers). Order on POST: validate → BotID → per-IP bucket
-// → dedupe (returns the existing scan) → daily cap → insert `queued` → start the workflow.
+// → dedupe (returns today's scan) → 24 h scan cache (returns a finished scan, M4-05) → daily cap (the demo
+// wallet is exempt) → insert `queued` → start the workflow.
 
 export interface ScanApiDeps {
   db: () => AnyDb;
@@ -116,10 +119,12 @@ const accepted = (scan: Scan, status: 200 | 202): Response =>
   });
 
 /** Inserts the scan; on a dedupe-key collision returns the scan that won, or frees an expired key once. */
-async function insertOrExisting(db: AnyDb, id: string, wallet: string, dedupeKey: string): Promise<{ scan: Scan; created: boolean }> {
+export async function insertOrExisting(db: AnyDb, id: string, wallet: string, dedupeKey: string): Promise<{ scan: Scan; created: boolean }> {
+  // The demo scan is kept past retention (M4-05): a flag, and an expiry no retention run reaches.
+  const exempt = isDemoWallet(wallet) ? { retentionExempt: true, expiresAt: RETENTION_EXEMPT_EXPIRES_AT } : {};
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      return { scan: await insertScan(db, { id, wallet, dedupeKey }), created: true };
+      return { scan: await insertScan(db, { id, wallet, dedupeKey, ...exempt }), created: true };
     } catch (error) {
       if (pgErrorCode(error) !== "23505") throw error;
       const existing = await findLiveScanByDedupeKey(db, dedupeKey);
@@ -155,11 +160,17 @@ export function createScanHandlers(deps: ScanApiDeps) {
     const dedupeKey = await scanDedupeKey(wallet, "", now);
     const existing = await findLiveScanByDedupeKey(db, dedupeKey);
     if (existing) return accepted(existing, 200);
+    // Fiat is applied at read time, so a finished scan of the last 24 h answers any currency: no new run.
+    const cached = await findCachedScan(db, wallet, new Date(now.getTime() - SCAN_CACHE_MS));
+    if (cached) {
+      log.info({ scanId: cached.id }, "scan served from the 24 h cache");
+      return accepted(cached, 200);
+    }
 
     const cap = deps.dailyCap();
-    if ((await incrementCapped(db, `scans:day:${utcDay(now)}`, cap)) === null) {
+    if (!isDemoWallet(wallet) && (await incrementCapped(db, `scans:day:${utcDay(now)}`, cap)) === null) {
       log.warn({ cap }, "scan refused: daily cap");
-      return apiError(503, "daily_cap", "Today's scan limit is reached. Try again after 00:00 UTC.", {
+      return apiError(503, "daily_cap", "Busy today, try again tomorrow (after 00:00 UTC).", {
         "retry-after": String(secondsToNextUtcDay(now)),
       });
     }
