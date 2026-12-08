@@ -146,3 +146,14 @@ targetRules = ["generic-api-key"]
 regexTarget = "match"
 paths = ['''^src/app/api/rpc/route\.test\.ts$''']
 regexes = ['''^SECRET_KEY\s*=\s*"m401-sentinel-key-0123456789abcdef"$''']
+
+# The cleanup-plan route test (M4-02) used the same kind of fake sentinel in commit d6237a9 (since renamed so the
+# rule no longer matches). History is never rewritten, so that one commit's exact constant is allowlisted, in that
+# file only.
+[[allowlists]]
+description = "Fake sentinel key in the cleanup-plan route test, commit d6237a9 (M4-02)"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''^src/app/api/scans/cleanup-plan\.test\.ts$''']
+regexes = ['''^SECRET_KEY\s*=\s*"m402-sentinel-key-0123456789abcdef"$''']

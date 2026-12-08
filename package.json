@@ -19,7 +19,8 @@
     "start": "next start",
     "lint": "eslint --max-warnings=0 .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --project unit --project workflow",
+    "test:chain": "vitest run --project chain",
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
     "eval:accuracy": "tsx tests/eval/accuracy.ts",
     "i18n:check": "tsx scripts/i18n-check.ts"

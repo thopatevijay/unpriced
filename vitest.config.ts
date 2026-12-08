@@ -25,7 +25,17 @@ export default defineConfig({
           name: "unit",
           environment: "node",
           include: ["{src,tests,scripts}/**/*.test.{ts,tsx,mts}"],
-          exclude: ["**/node_modules/**", "tests/e2e/**", ...WORKFLOW_TESTS],
+          exclude: ["**/node_modules/**", "tests/e2e/**", "tests/chain/**", ...WORKFLOW_TESTS],
+        },
+      },
+      {
+        // LiteSVM tests (M4-02): the real SPL Token and Token-2022 programs, in-process. `pnpm test:chain`.
+        extends: true,
+        test: {
+          name: "chain",
+          environment: "node",
+          include: ["tests/chain/**/*.test.ts"],
+          testTimeout: 30_000,
         },
       },
       {

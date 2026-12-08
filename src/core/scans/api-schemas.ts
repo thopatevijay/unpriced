@@ -53,6 +53,9 @@ export const API_ERROR_CODES = [
   "daily_cap",
   "unsupported_fiat",
   "internal",
+  // M4-02 cleanup plan: the Solana read failed, or the server has no RPC configured.
+  "upstream_error",
+  "not_configured",
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

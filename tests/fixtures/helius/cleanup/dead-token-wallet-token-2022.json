@@ -1,0 +1,31 @@
+{
+  "url": "https://mainnet.helius-rpc.com/",
+  "recordedAt": "2026-12-08T05:22:08.548Z",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "getTokenAccountsByOwner",
+    "params": [
+      "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+      {
+        "programId": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+      },
+      {
+        "encoding": "jsonParsed",
+        "commitment": "confirmed"
+      }
+    ]
+  },
+  "httpStatus": 200,
+  "body": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "slot": 478871991,
+        "apiVersion": "4.5.0-rc.1"
+      },
+      "value": []
+    },
+    "id": 1
+  }
+}

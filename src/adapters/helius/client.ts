@@ -15,6 +15,7 @@ import {
   type GtfaFullItem,
   type GtfaSignatureItem,
 } from "./gtfa-schema";
+import { tokenAccountsRequest, type TokenAccountCaller } from "./token-accounts";
 
 export const HELIUS_MAINNET = "https://mainnet.helius-rpc.com/";
 export const DEFAULT_TIMEOUT_MS = 30_000;
@@ -44,8 +45,8 @@ export interface GtfaPage<T> {
   attempts: number;
 }
 
-/** A gTFA mode, or another JSON-RPC method the adapter calls (M2-09: `getAccountInfo`). */
-export type RpcLabel = GtfaMode | "accountInfo";
+/** A gTFA mode, or another JSON-RPC method the adapter calls (M2-09: `getAccountInfo`; M4-02: `getTokenAccountsByOwner`). */
+export type RpcLabel = GtfaMode | "accountInfo" | "tokenAccounts";
 
 export interface AttemptInfo {
   mode: RpcLabel;
@@ -255,4 +256,15 @@ export interface HeliusAccountReader {
 export function createHeliusAccountReader(options: HeliusClientOptions): HeliusAccountReader {
   const call = createRpcCaller(options);
   return { accountInfo: (address) => call("accountInfo", "getAccountInfo", [address, { encoding: "jsonParsed" }]) };
+}
+
+/** Reads a wallet's token accounts (M4-02 cleanup plan). 1 credit per `getTokenAccountsByOwner` (Helius standard RPC). */
+export function createHeliusTokenAccountReader(options: HeliusClientOptions): TokenAccountCaller {
+  const call = createRpcCaller(options);
+  return {
+    tokenAccountsByOwner: (owner, program) => {
+      const { method, params } = tokenAccountsRequest(owner, program);
+      return call("tokenAccounts", method, params);
+    },
+  };
 }
