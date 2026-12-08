@@ -4,7 +4,7 @@
 
 Data by CoinGecko API.
 
-Live app: **https://unpriced-wheat.vercel.app** · Built for the CoinGecko × Superteam "Long Tail" hackathon, Consumer Apps track.
+Live app: **https://unpriced-app.vercel.app** · Built for the CoinGecko × Superteam "Long Tail" hackathon, Consumer Apps track.
 
 ## Problem
 Tax tools price tokens from coin listings. Most Solana long-tail tokens (pump.fun launches, tokens that died before any listing, airdrops) never get a listing. So the tool shows pages of "missing price" errors, or quietly counts the token as worth $0.
@@ -91,8 +91,8 @@ Data by CoinGecko API.
 - **LiteSVM tests.** `pnpm test:chain` runs the close transactions against the real SPL Token and Token-2022 programs in LiteSVM, a local Solana runtime.
 
 ## Demo
-- Live app: https://unpriced-wheat.vercel.app (try the demo wallet `21Nhije5m5j9hCdwLiksG7kvz6QM2V5wD1z99VSxM2Hk`, a real public wallet)
-- A finished demo scan: https://unpriced-wheat.vercel.app/scan/tz4a7qqjad1frqk90pasqvyjkb0065cq
+- Live app: https://unpriced-app.vercel.app (try the demo wallet `21Nhije5m5j9hCdwLiksG7kvz6QM2V5wD1z99VSxM2Hk`, a real public wallet)
+- A finished demo scan: https://unpriced-app.vercel.app/scan/tz4a7qqjad1frqk90pasqvyjkb0065cq
 - Video (≤ 3 min): *(M5-03)*
 
 Screenshots from production, demo scan of the public wallet above:
@@ -131,7 +131,7 @@ Measured numbers only. Each links to the file that holds it.
 ## How to run
 Prerequisites: Node 24 (`.nvmrc`), pnpm 10 (`corepack enable` picks the pinned version), Docker (for local Postgres 17), git.
 
-**1. The hosted app.** Open https://unpriced-wheat.vercel.app and paste a wallet. Nothing to install.
+**1. The hosted app.** Open https://unpriced-app.vercel.app and paste a wallet. Nothing to install.
 
 **2. Your own stack, with your own keys.**
 ```bash
