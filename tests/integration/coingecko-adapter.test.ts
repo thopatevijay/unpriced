@@ -188,23 +188,32 @@ describe.skipIf(!isLocal)("CoinGecko market adapter (M2-02)", () => {
     expect(await count("ohlc_cache_windows", `pool = '${DEAD_POOL}'`)).toBe(0);
   });
 
-  it("AC 3: 20 concurrent calls at CG_RPM_LIMIT=60 never exceed 1 call in any 1 s window (DB bucket time)", async () => {
+  it("AC 3: at CG_RPM_LIMIT=5, 5 concurrent calls go at once and the 6th waits for the oldest to leave the 60 s window (ADR 0017)", async () => {
     await db.delete(schema.rateBuckets).where(eq(schema.rateBuckets.key, COINGECKO_BUCKET_KEY));
     const grants: Date[] = [];
+    const waits: number[] = [];
     const r = replay(fixture("key/key.json"));
     const m = market(r, {
-      rpmLimit: 60,
-      sleep: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+      rpmLimit: 5,
+      random: () => 1,
+      // A waiter's sleep moves the logged grants 61 s into the past instead of waiting a minute.
+      sleep: async (ms) => {
+        waits.push(ms);
+        await pool.query("UPDATE rate_buckets SET grants = array(SELECT g - interval '61 seconds' FROM unnest(grants) g) WHERE key = $1", [COINGECKO_BUCKET_KEY]);
+      },
       onAttempt: (a: AttemptInfo) => grants.push(a.grantedAt),
     });
-    await Promise.all(Array.from({ length: 20 }, () => m.keyUsage()));
-    expect(r.requests).toHaveLength(20);
-    const times = grants.map((g) => g.getTime()).sort((a, b) => a - b);
-    // With calls sorted, "≤ 1 call in every 1 s window" is exactly "consecutive calls ≥ 1000 ms apart".
-    const gaps = times.slice(1).map((t, i) => t - times[i]!);
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(1000);
-    console.info(`AC3: 20 grants over ${(times.at(-1)! - times[0]!) / 1000} s, min gap ${Math.min(...gaps)} ms`);
-  }, 120_000);
+    await Promise.all(Array.from({ length: 5 }, () => m.keyUsage()));
+    expect(waits).toEqual([]);
+    const times = grants.map((g) => g.getTime());
+    expect(Math.max(...times) - Math.min(...times)).toBeLessThan(2_000);
+    await m.keyUsage();
+    expect(r.requests).toHaveLength(6);
+    // One wait, for the rest of the 60.5 s span: the limit is per minute, not per second.
+    expect(waits).toHaveLength(1);
+    expect(waits[0]).toBeGreaterThan(55_000);
+    expect(waits[0]).toBeLessThanOrEqual(60_500);
+  });
 
   it("AC 5: with SCAN_MAX_CG_CALLS=3 the 4th call of the scan is BudgetExceeded and cg_calls == 3", async () => {
     const scanId = randomBytes(16).toString("hex");

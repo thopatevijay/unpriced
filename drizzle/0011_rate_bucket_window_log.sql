@@ -1,0 +1,1 @@
+ALTER TABLE "rate_buckets" ADD COLUMN "grants" timestamp with time zone[];

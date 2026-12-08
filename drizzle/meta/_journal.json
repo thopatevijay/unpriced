@@ -78,6 +78,13 @@
       "when": 1796706952692,
       "tag": "0010_slo_metrics",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796715566677,
+      "tag": "0011_rate_bucket_window_log",
+      "breakpoints": true
     }
   ]
 }

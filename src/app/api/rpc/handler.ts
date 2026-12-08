@@ -1,5 +1,5 @@
 import type { Logger } from "pino";
-import { takeTokens, type AnyDb, type BucketConfig, type TakeResult } from "@/adapters/db";
+import { takeTokens, takeWindow, type AnyDb, type BucketConfig, type TakeResult } from "@/adapters/db";
 import { HELIUS_BUCKET_KEY, heliusBucketConfig, resolveHeliusRps } from "@/adapters/helius/bucket";
 import { heliusRpcUrl } from "@/adapters/helius/client";
 import { ipHash } from "@/adapters/http/client-ip";
@@ -25,10 +25,11 @@ export function heliusAcquire(db: () => AnyDb, rps: number, sleep = (ms: number)
   const config = heliusBucketConfig(rps);
   return async () => {
     for (let tries = 0; ; tries++) {
-      const take = await takeTokens(db(), HELIUS_BUCKET_KEY, config);
+      const take = await takeWindow(db(), HELIUS_BUCKET_KEY, config);
       if (take.allowed) return { allowed: true };
       const retryAfterSeconds = take.retryAfterSeconds ?? 1;
-      if (tries >= 1) return { allowed: false, retryAfterSeconds };
+      // Retry-After is whole seconds.
+      if (tries >= 1) return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil(retryAfterSeconds)) };
       await sleep(Math.min(1, retryAfterSeconds) * 1000);
     }
   };

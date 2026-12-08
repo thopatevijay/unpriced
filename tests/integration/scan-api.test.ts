@@ -3,7 +3,6 @@
 // DATABASE_URL_UNPOOLED points at a LOCAL Postgres (CI sets TEST_DATABASE_URL); skips otherwise.
 // It works in its own database (`unpriced_scan_api_test_<time>_<hex>`, one per run (stale ones pruned)) so its rate buckets and
 // daily counters never mix with other tests, and it refuses any non-local host.
-import { randomBytes } from "node:crypto";
 import { Writable } from "node:stream";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
@@ -20,26 +19,10 @@ import { getDb } from "@/db/client";
 import * as schema from "@/db/schema";
 import { startReplayServer } from "../helpers/helius-replay";
 import { createScratch, resolveLocalDb } from "../helpers/local-db";
+import { randomWallet } from "../helpers/random-wallet";
 
 const { url: baseUrl, isLocal } = resolveLocalDb();
 const TEST_DB = "unpriced_scan_api_test";
-
-const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-/** A random valid Solana address (base58 of 32 random bytes). */
-function randomWallet(): string {
-  const bytes = randomBytes(32);
-  let n = BigInt(`0x${bytes.toString("hex")}`);
-  let out = "";
-  while (n > 0n) {
-    out = B58[Number(n % 58n)] + out;
-    n /= 58n;
-  }
-  for (const b of bytes) {
-    if (b !== 0) break;
-    out = `1${out}`;
-  }
-  return out;
-}
 
 let ipSeq = 0;
 /** A fresh documentation-range IP per test, so per-IP buckets don't leak between tests. */

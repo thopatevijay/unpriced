@@ -301,6 +301,8 @@ export const rateBuckets = pgTable("rate_buckets", {
   key: text("key").primaryKey(),
   tokens: decimal("tokens").notNull(),
   refilledAt: tz("refilled_at").notNull().defaultNow(),
+  /** Sliding-window log of a vendor limit (ADR 0017): grant times still inside the window. Null for token buckets. */
+  grants: tz("grants").array(),
 });
 
 export type AppMetaRow = typeof appMeta.$inferSelect;

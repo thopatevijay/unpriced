@@ -124,7 +124,7 @@ Trust boundaries:
 | `ohlc_cache` | `(pool, timeframe, ts)` | Normalised candles; immutable once older than 3 days |
 | `trade_price_cache` | `tx_signature` | USD prices of matched CoinGecko trades, with the mints they price (matched to legs by mint, as a live trade is) |
 | `dead_records` | `(scan_id, mint)` | Facts-only dead-market record |
-| `rate_buckets` | `key` | Token buckets for CoinGecko, Helius and per-IP limits |
+| `rate_buckets` | `key` | Sliding-window logs for the CoinGecko and Helius limits (ADR 0017); token buckets for per-IP limits |
 
 Indexes cover the core reads: events by `(scan_id, block_time)`, assignments by tier, and the cache keys. Retention: a daily cron deletes expired scans together with their children.
 
@@ -146,7 +146,7 @@ A STRIDE threat model lives in `docs/security.md` (M4-04). Key controls:
 - gitleaks and dependency scanning in CI
 
 ## 9. Reliability, observability and SLOs
-- Every outbound call has a timeout, backoff with jitter (honouring `Retry-After`), a shared token bucket per vendor, and a circuit breaker that parks the scan in `waiting_for_data`.
+- Every outbound call has a timeout, backoff with jitter (honouring `Retry-After`), a shared per-vendor rate limit (a sliding-window log in Postgres, ADR 0017), and a circuit breaker that parks the scan in `waiting_for_data`.
 - Logging: pino JSON logs carry `scanId` and `step`. Sentry tracks errors.
 - Per-scan metrics: calls, duration, tier mix.
 - **SLO:** 95% of scans with ≤ 2k transactions complete within 3 minutes. A Sentry alert fires on breach and on 50% / 80% CoinGecko credit use.

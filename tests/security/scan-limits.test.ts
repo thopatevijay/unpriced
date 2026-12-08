@@ -23,27 +23,16 @@ import { runReadChunk } from "@/workflows/read-history";
 import { scanReplayFetch } from "../helpers/coingecko-scan-replay";
 import { replayFetch, WALLET_SCRIPTS } from "../helpers/helius-replay";
 import { createScratch, resolveLocalDb } from "../helpers/local-db";
+import { randomWallet } from "../helpers/random-wallet";
 
 const { url: baseUrl, isLocal } = resolveLocalDb();
 /** Scratch database base name: each run gets its own `unpriced_m404_limits_<time>_<hex>` (createScratch). */
 const TEST_DB = "unpriced_m404_limits";
 const log = createLogger({ level: "silent" });
 const db = (): AnyDb => getDb();
-const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const RICH_WALLET = { label: "pumpfun-trader", fixtures: "price-scan-3v1tqulu" } as const;
 /** The recorded trades are of 2026-12-04/05; pinned later so every request plays back as recorded. */
 const REPLAY_NOW = new Date("2026-12-10T00:00:00Z");
-
-/** A random valid Solana address (base58 of 32 random bytes, no leading zero byte). */
-function randomWallet(): string {
-  let n = BigInt(`0x${randomBytes(32).toString("hex")}`);
-  let out = "";
-  while (n > 0n) {
-    out = B58[Number(n % 58n)] + out;
-    n /= 58n;
-  }
-  return out;
-}
 
 const started: string[] = [];
 function handlers(verdict: () => Promise<"human" | "bot">) {

@@ -5,7 +5,6 @@
 //   AC 3: a second POST for the same wallet within 24 h returns the same id and starts no run.
 //   AC 5: the demo scan survives a retention run (M4-04's rule: delete scans past `expires_at`).
 //   Plus: the daily cron's demo warm-up, and `counters.cgCacheHits` on a cached OHLCV answer.
-import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createBreaker } from "@/adapters/coingecko/breaker";
 import { createCoingeckoMarket } from "@/adapters/coingecko/client";
@@ -19,18 +18,8 @@ import { newScanId } from "@/core/scans/ids";
 import type { JobRunner } from "@/core/scans/job-runner";
 import { getDb } from "@/db/client";
 import { fixture, replay } from "../helpers/coingecko-replay";
+import { randomWallet } from "../helpers/random-wallet";
 import { freshDb, isLocal, type BudgetDb } from "./db";
-
-const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-function randomWallet(): string {
-  let n = BigInt(`0x${randomBytes(32).toString("hex")}`);
-  let out = "";
-  while (n > 0n) {
-    out = B58[Number(n % 58n)] + out;
-    n /= 58n;
-  }
-  return out.padStart(43, "1");
-}
 
 let ipSeq = 0;
 const freshIp = () => `198.51.100.${++ipSeq}`;

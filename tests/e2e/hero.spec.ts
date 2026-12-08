@@ -55,8 +55,10 @@ test("1. paste the wallet → progress → complete", async ({ page }) => {
   await page.getByRole("button", { name: "Scan wallet" }).click();
   await page.waitForURL(/\/scan\/[0-9a-z]{32}$/, { timeout: 60_000 });
   scanId = new URL(page.url()).pathname.split("/").pop()!;
-  // Progress: the scan panel shows while the scan reads and prices, then gives way to the fix list.
-  await expect(page.getByTestId("scan-state")).toBeVisible();
+  // Progress: the scan panel shows while the scan reads and prices, then gives way to the fix list. Replayed with no
+  // network latency, and with a scan's first calls no longer queued (ADR 0017), the scan can finish before the page
+  // paints; the panel itself is covered by the a11y "progress" and skeleton specs.
+  await expect(page.getByTestId("scan-state").or(page.getByTestId("fix-count")).first()).toBeVisible();
   expect(await waitForTerminal(page, scanId)).toBe("complete");
   await expect(page.getByTestId("fix-count")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByTestId("scan-state")).toHaveCount(0);
