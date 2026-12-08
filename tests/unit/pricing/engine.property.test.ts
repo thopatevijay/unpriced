@@ -92,7 +92,8 @@ describe("determinism (AC6)", () => {
     const run = (): string => JSON.stringify(swaps.map((e) => assignPrice(e, e.legs, evidence)));
     const first = run();
     for (let i = 0; i < 99; i += 1) expect(run()).toBe(first);
-  });
+    // 100 full engine runs: well under 5 s alone, but over it on a loaded machine (BL-01 7512796493).
+  }, 30_000);
 });
 
 describe("no float arithmetic in src/core/pricing (AC7)", () => {
