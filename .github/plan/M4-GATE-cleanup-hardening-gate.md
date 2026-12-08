@@ -68,6 +68,10 @@ APP_PORT=$((3000 + ${PORT_OFFSET:-0}))   # make up serves on this port (BL-01)
 make up >"$TMPDIR/m4-gate-up.log" 2>&1 &
 until curl -fsS localhost:$APP_PORT/api/health >/dev/null; do sleep 2; done
 pnpm db:migrate
+# landing-checks runs the keyless e2e, which starts its own `next dev` on $APP_PORT; Next 16 refuses a second dev
+# server in this directory, so stop make up's server (Postgres keeps its migrated volume) before it (BL-01).
+make down
+make db-up
 export TEST_DATABASE_URL="postgres://postgres:postgres@localhost:$((5432 + ${PORT_OFFSET:-0}))/unpriced" VITEST_REQUIRE_DB=1  # DB tests fail, never skip (BL-01)
 ./scripts/landing-checks.sh
 pnpm -s proof:devnet-close -- --keypair "$HOME/.config/solana/unpriced-devnet.json" --rpc https://api.devnet.solana.com
