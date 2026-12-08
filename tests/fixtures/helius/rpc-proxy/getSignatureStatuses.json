@@ -1,0 +1,51 @@
+{
+  "url": "https://mainnet.helius-rpc.com/",
+  "recordedAt": "2026-12-08T04:30:19.828Z",
+  "clientBody": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "getSignatureStatuses",
+    "params": [
+      [
+        "51NqQjVHUQK6VwEacHi6PtsVZFQ46TKHzAcTpmeeDgJCT5tucyT1Yi5opzNMPrYbFiuQR5rWvHzzTNcdKXYdwXdL"
+      ],
+      {
+        "searchTransactionHistory": true
+      }
+    ]
+  },
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "getSignatureStatuses",
+    "params": [
+      [
+        "51NqQjVHUQK6VwEacHi6PtsVZFQ46TKHzAcTpmeeDgJCT5tucyT1Yi5opzNMPrYbFiuQR5rWvHzzTNcdKXYdwXdL"
+      ],
+      {
+        "searchTransactionHistory": true
+      }
+    ]
+  },
+  "httpStatus": 200,
+  "body": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "result": {
+      "context": {
+        "slot": 478857442
+      },
+      "value": [
+        {
+          "slot": 252176991,
+          "confirmations": null,
+          "status": {
+            "Ok": null
+          },
+          "err": null,
+          "confirmationStatus": "finalized"
+        }
+      ]
+    }
+  }
+}

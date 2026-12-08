@@ -1,0 +1,38 @@
+{
+  "url": "https://mainnet.helius-rpc.com/",
+  "recordedAt": "2026-12-08T04:30:19.267Z",
+  "clientBody": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "getLatestBlockhash",
+    "params": [
+      {
+        "commitment": "confirmed"
+      }
+    ]
+  },
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "getLatestBlockhash",
+    "params": [
+      {
+        "commitment": "confirmed"
+      }
+    ]
+  },
+  "httpStatus": 200,
+  "body": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "slot": 478857438
+      },
+      "value": {
+        "blockhash": "3jnZAYHwYjP9hMT5eomqaVfdXXkrjgkursotjzG4KgDF",
+        "lastValidBlockHeight": 456866365
+      }
+    }
+  }
+}

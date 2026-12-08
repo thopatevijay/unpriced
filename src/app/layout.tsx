@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
+import { THEME_SCRIPT } from "@/core/security/inline-scripts";
 import { DEFAULT_LOCALE } from "@/i18n/config";
 import { SkipLink } from "./_components/SkipLink";
 import { t } from "./lib/messages";
@@ -21,14 +22,11 @@ export const viewport: Viewport = {
   ],
 };
 
-// Theme before first paint (docs/design/README.md §12): data-theme on <html> from prefers-color-scheme,
-// following later changes. No `dark:` variants; tokens.css switches on the attribute.
-const THEME_SCRIPT = `(function(){var m=matchMedia('(prefers-color-scheme: dark)');function s(){document.documentElement.setAttribute('data-theme',m.matches?'dark':'light')}s();m.addEventListener('change',s)})();`;
-
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang={DEFAULT_LOCALE} data-theme="light" suppressHydrationWarning>
       <head>
+        {/* Theme before first paint; allowed by hash under the nonce CSP (src/core/security/inline-scripts.ts). */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-page font-sans text-base text-ink tabular-nums">

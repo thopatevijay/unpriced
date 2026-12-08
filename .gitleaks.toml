@@ -136,3 +136,13 @@ targetRules = ["generic-api-key"]
 regexTarget = "match"
 paths = ['''^tests/fixtures/wallets\.json$''']
 regexes = ['''^dead_token_wallet"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']
+
+# The /api/rpc route test (M4-01) uses a fake key, a sentinel it asserts never leaks into a response or a log.
+# It is not a credential. Only that exact constant, only in that file.
+[[allowlists]]
+description = "Fake sentinel key in the /api/rpc route test (M4-01)"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''^src/app/api/rpc/route\.test\.ts$''']
+regexes = ['''^SECRET_KEY\s*=\s*"m401-sentinel-key-0123456789abcdef"$''']

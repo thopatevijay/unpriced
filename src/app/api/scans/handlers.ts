@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { Logger } from "pino";
 import {
   failScan,
@@ -18,6 +17,7 @@ import {
   type AnyDb,
 } from "@/adapters/db";
 import { checkBot, type BotVerdict } from "@/adapters/botid/check";
+import { ipHash } from "@/adapters/http/client-ip";
 import { startFxLoad } from "@/adapters/workflow/fx-load";
 import { fiatValueIndex, toCoverageResponse, toEventResponse, toLegReceipt, toSummary } from "./events-body";
 import { logger as rootLogger, scanLogger } from "@/adapters/logging/logger";
@@ -75,12 +75,7 @@ export function apiError(status: number, code: ApiErrorCode, message: string, he
   return Response.json({ code, message }, { status, headers: { "cache-control": "no-store", ...headers } });
 }
 
-/** The client IP as Vercel reports it (first `x-forwarded-for` hop), hashed: raw IPs are never stored or logged. */
-export function ipHash(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const ip = forwarded || request.headers.get("x-real-ip")?.trim() || "unknown";
-  return createHash("sha256").update(ip).digest("hex");
-}
+export { ipHash };
 
 function secondsToNextUtcDay(now: Date): number {
   const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);

@@ -1,0 +1,71 @@
+{
+  "url": "https://mainnet.helius-rpc.com/",
+  "recordedAt": "2026-12-08T04:30:19.987Z",
+  "clientBody": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "simulateTransaction",
+    "params": [
+      "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQABAg70ObwL7UYvf1/zPo3s1BkCV9zFslV78iekU6Lei/wfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAorUbLQb6o9D5BKW4CCmIaofVroKAjudF5EbyFSnnR4gEBAgAADAIAAAAAAAAAAAAAAAA=",
+      {
+        "encoding": "base64",
+        "sigVerify": true,
+        "replaceRecentBlockhash": true,
+        "commitment": "confirmed"
+      }
+    ]
+  },
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "simulateTransaction",
+    "params": [
+      "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAQABAg70ObwL7UYvf1/zPo3s1BkCV9zFslV78iekU6Lei/wfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAorUbLQb6o9D5BKW4CCmIaofVroKAjudF5EbyFSnnR4gEBAgAADAIAAAAAAAAAAAAAAAA=",
+      {
+        "encoding": "base64",
+        "sigVerify": false,
+        "replaceRecentBlockhash": true,
+        "commitment": "confirmed"
+      }
+    ]
+  },
+  "httpStatus": 200,
+  "body": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "apiVersion": "4.5.0-rc.1",
+        "slot": 478857442
+      },
+      "value": {
+        "accounts": null,
+        "err": "InvalidAccountForFee",
+        "fee": null,
+        "innerInstructions": null,
+        "loadedAccountsDataSize": 0,
+        "loadedAddresses": {
+          "readonly": [],
+          "writable": []
+        },
+        "logs": [],
+        "postBalances": [
+          0,
+          1
+        ],
+        "postTokenBalances": [],
+        "preBalances": [
+          0,
+          1
+        ],
+        "preTokenBalances": [],
+        "replacementBlockhash": {
+          "blockhash": "GB87zRrjM5j6bKhGiJx9nsZYBFHuRxaEA8dxiNLyjQt",
+          "lastValidBlockHeight": 456866369
+        },
+        "returnData": null,
+        "unitsConsumed": 0
+      }
+    },
+    "id": 1
+  }
+}
