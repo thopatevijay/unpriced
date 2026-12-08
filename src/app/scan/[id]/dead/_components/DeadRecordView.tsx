@@ -105,7 +105,7 @@ export function DeadRecordView({ scan, record, receipts, held, value, generatedA
       <PrintButton />
       <footer className="dead-print-footer grid gap-1 border-t border-line pt-4 text-sm" data-testid="dead-footer">
         <p className="print-only">{t("deadTokens.print.footer", { scanId: scan.id, time: utcStamp(generatedAt) })}</p>
-        {history ? <p className="print-only">{t("deadTokens.record.historyNote", { summary: history })}</p> : null}
+        {history ? <p className="print-only" data-testid="dead-history-note">{t("deadTokens.record.historyNote", { summary: history })}</p> : null}
         <Attribution />
         <p className="print-only">{t("deadTokens.disclaimer.notTaxAdvice")}</p>
       </footer>

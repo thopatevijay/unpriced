@@ -84,6 +84,12 @@ C1=$(curl -fsS "localhost:$APP_PORT/api/scans/$ID2" | jq -e .counters.cgCalls)
 curl -fsS "localhost:$APP_PORT/api/scans/$ID2/events?fiat=inr" >/dev/null
 curl -fsS "localhost:$APP_PORT/api/scans/$ID2/events?fiat=brl" >/dev/null
 [ "$C1" = "$(curl -fsS "localhost:$APP_PORT/api/scans/$ID2" | jq -e .counters.cgCalls)" ]
+# The a11y spec starts its own `next dev` on $APP_PORT; Next 16 refuses a second dev server in this directory, so
+# stop make up's server first (BL-01 7505079694), wait until the port is free, and bring Postgres back for the spec.
+make down
+for _ in $(seq 30); do lsof -ti tcp:$APP_PORT -sTCP:LISTEN >/dev/null 2>&1 || break; sleep 1; done
+! lsof -ti tcp:$APP_PORT -sTCP:LISTEN >/dev/null 2>&1   # fail, never race, if the port is still held
+make db-up
 pnpm exec playwright test tests/e2e/a11y.spec.ts --reporter=line
 ```
 

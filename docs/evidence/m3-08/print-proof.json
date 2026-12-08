@@ -1,8 +1,10 @@
 [
   {
-    "scan": "nf9q2g53j7zkwe4rakvfs4mja4tt7hd0",
+    "case": "59d",
+    "scan": "d05b8z96yh35q6sjcqtxdzdyn2dqnf16",
     "mint": "Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT",
     "days": 59,
+    "historyNote": "History note: Only part of this wallet's history was read",
     "factsMinPt": 11,
     "factsCount": 32,
     "factsUnder11": [],
@@ -20,13 +22,19 @@
     },
     "pages": {
       "A4": 1,
-      "Letter": 2
+      "Letter": 1
+    },
+    "attributionOnEveryPage": {
+      "A4": true,
+      "Letter": true
     }
   },
   {
-    "scan": "s8hjd4phnv4drxj2nyhsj295w7jpbx3b",
+    "case": "340d",
+    "scan": "nrr3wsw0hpdmdw2zx4kc75ns9vpendyc",
     "mint": "Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT",
     "days": 340,
+    "historyNote": "History note: Only part of this wallet's history was read",
     "factsMinPt": 11,
     "factsCount": 32,
     "factsUnder11": [],
@@ -44,7 +52,41 @@
     },
     "pages": {
       "A4": 1,
-      "Letter": 2
+      "Letter": 1
+    },
+    "attributionOnEveryPage": {
+      "A4": true,
+      "Letter": true
+    }
+  },
+  {
+    "case": "59d-pre2022",
+    "scan": "h2an8p018grb1fm8ntdg6z1fybhmqrj1",
+    "mint": "Bx1fDtvTN6NvE4kjdPHQXtmGSg582bZx9fGy4DQNMmAT",
+    "days": 59,
+    "historyNote": "History note: History before December 2022 may be incomplete",
+    "factsMinPt": 11,
+    "factsCount": 31,
+    "factsUnder11": [],
+    "seriesMinPt": 7.5,
+    "sourcesMinPt": 7,
+    "seriesShown": 21,
+    "seriesNote": "This list shows the most recent 21 of the 59 days in the series; the chart shows all 59. The full table is on this record's web page, under \"Show as table\".",
+    "factsPrintedMinPt": {
+      "A4": 11.1,
+      "Letter": 11.1
+    },
+    "scale": {
+      "A4": 1.01,
+      "Letter": 1.01
+    },
+    "pages": {
+      "A4": 1,
+      "Letter": 1
+    },
+    "attributionOnEveryPage": {
+      "A4": true,
+      "Letter": true
     }
   }
 ]

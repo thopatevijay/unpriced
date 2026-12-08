@@ -51,6 +51,11 @@ needed to read anything. Size rule (owner decision 2026-12-07, M3-08):
   how many days are shown, the total, and where the full table is (`deadTokens.print.seriesShown`).
   Nothing is aggregated or estimated. The full table is on the record's web page ("Show as table");
   the JSON export carries no CoinGecko series (organiser rule), so the line does not point there.
+- Measured cases (`docs/evidence/m3-08/print-proof.json`): the 59-day and 340-day records, and a wallet with history
+  before December 2022 (M3-GATE, BL-01 7505079694): the "History note" in the footer, the held amount and the value at
+  the last trade "Not known", and a tokens/multi source naming 11 tokens. Each prints on one A4 page; the script fails
+  if any does not. On paper, headings and fact lines keep the record's 1.15 line height (the screen's text classes
+  carry looser ones).
 - US Letter (18 mm shorter) may spill onto a second page: accepted (owner, 2026-12-07).
 - "Data by CoinGecko API" prints on every page that shows data. A print-only line under the chart
   carries it on page 1, and the footer carries it too, so a Letter spill never leaves data without

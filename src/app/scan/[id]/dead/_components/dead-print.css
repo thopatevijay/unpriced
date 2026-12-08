@@ -91,11 +91,15 @@
   .dead-record section > * + * {
     margin-top: 4pt;
   }
+  /* Headings and fact lines keep the record's 1.15 line height on paper: the screen's text-* classes carry their own
+     (text-sm ≈ 1.43, a 28 px text-lg box), which cost a record with a history note its one A4 page (BL-01 7505079694). */
   .dead-record h1 {
     font-size: 18pt;
+    line-height: 1.15;
   }
   .dead-record h2 {
     font-size: 12pt;
+    line-height: 1.15;
   }
   .dead-record .print-only {
     display: block;
@@ -108,6 +112,7 @@
   .dead-record [data-testid="dead-facts"] *,
   .dead-record [data-testid="dead-disclaimer"] {
     font-size: 11pt;
+    line-height: 1.15;
   }
   .dead-record .fact {
     grid-template-columns: 15.5rem 1fr;

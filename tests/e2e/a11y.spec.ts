@@ -322,6 +322,26 @@ interface Screen {
 }
 
 const h1Visible = (p: Page) => expect(p.getByRole("heading", { level: 1 })).toBeVisible();
+
+/**
+ * React has hydrated the page's main, every h1 and every input: it attaches its fiber to a server-rendered node in the
+ * same step that compares the node's attributes with the client's props. A ready-wait met by the server HTML alone (an
+ * h1, the dead pages' test ids) can pass before hydration; Playwright's screenshot then hides the caret by writing an
+ * inline `caret-color` on every input, and React reports that as a hydration mismatch (BL-01 7505079694). Every screen
+ * waits for this before its shot, as the screens whose ready-wait needs client-rendered rows already did implicitly.
+ */
+async function hydrated(p: Page): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        p.evaluate(() => {
+          const nodes = [...document.querySelectorAll("main, h1, input")];
+          return nodes.length > 0 && nodes.every((n) => Object.keys(n).some((k) => k.startsWith("__reactFiber$")));
+        }),
+      { message: "React hydrated main, h1 and every input", timeout: 30_000 },
+    )
+    .toBe(true);
+}
 const rowsShown = (p: Page) => expect(p.locator("[data-testid=fix-row]:visible").first()).toBeVisible();
 const drawerLoaded = (p: Page) => expect(p.locator("[data-testid=receipt-total], [data-testid=receipt-needs-review]").first()).toBeVisible({ timeout: 30_000 });
 
@@ -406,6 +426,23 @@ const SCREENS: Screen[] = [
   { name: "dead-record", url: () => `/scan/${scans.dead}/dead/${deadMint}`, ready: (p) => expect(p.getByTestId("dead-record")).toBeVisible({ timeout: 30_000 }) },
 ];
 
+test("hydration: the dead pages (records, none, one record) hydrate with no mismatch, with no screenshot taken", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("console", (m) => (m.type() === "error" ? errors.push(m.text()) : undefined));
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  for (const url of [`/scan/${scans.dead}/dead`, `/scan/${scans.pump}/dead`, `/scan/${scans.dead}/dead/${deadMint}`]) {
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(url);
+      await h1Visible(page);
+      await hydrated(page);
+      await page.waitForLoadState("networkidle");
+    }
+  }
+  expect(errors, "no hydration mismatch or other console error on the dead pages").toEqual([]);
+});
+
 for (const screen of SCREENS) {
   test(`axe: ${screen.name} at 375/768/1440, light and dark: 0 serious/critical, no hydration error`, async ({ page }) => {
     test.setTimeout(240_000);
@@ -422,6 +459,7 @@ for (const screen of SCREENS) {
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         await screen.act?.(page);
         await screen.ready(page);
+        await hydrated(page);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `${screen.name} ${width} has no horizontal overflow`).toBeLessThanOrEqual(0);
         await page.screenshot({ path: resolve(OUT, `${screen.name}-${width}-${theme}.png`), fullPage: !screen.name.startsWith("receipt") });
