@@ -157,6 +157,13 @@ test("list: USD → INR with the picker; THAD's missing hour shows the FX-gap te
   await expect(table.getByTestId("dead-value").first()).toHaveAttribute("data-kind", "value");
   const before = { cgCalls: await cgCalls(), upstream: cg!.calls.length };
   expect(before.upstream, "USD needs no rate: no FX load").toBe(0);
+  // A direct load of the list (no record page visited): each last-trade time shows once, its print half hidden (BL-01, M4-09).
+  const times = table.locator("time");
+  expect(await times.count()).toBeGreaterThan(0);
+  for (const time of await times.all()) {
+    await expect(time.locator(".time-print")).toBeHidden();
+    await expect(time.locator(".time-screen")).toBeVisible();
+  }
 
   await pickCurrency(page, "inr");
   await expect(page).toHaveURL(/[?&]fiat=inr/);

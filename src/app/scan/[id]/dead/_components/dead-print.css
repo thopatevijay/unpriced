@@ -9,12 +9,12 @@
    Sizes: the facts, the disclaimer and the footer print at 11 pt or more. The supporting tables (daily series,
    Sources) may print smaller, never below 7 pt. The chart prints every day; the printed series list holds the most
    recent PRINT_SERIES_DAYS days (SeriesChart.tsx) and then names how many it shows. */
-.print-only,
-.time-print {
+.print-only {
   display: none;
 }
 
-/* Record times: UTC first and the local time in brackets on paper (LocalTime.tsx, dead-tokens.md). */
+/* Record times: UTC first and the local time in brackets on paper (LocalTime.tsx, dead-tokens.md). On screen the print
+   half is hidden by local-time.css, which LocalTime imports so the list page gets it too (BL-01, M4-09). */
 @media print {
   .dead-record .time-screen {
     display: none;

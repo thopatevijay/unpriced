@@ -3,6 +3,7 @@
 // viewer zone, so its render (and a print made before hydration) shows UTC only; the browser adds the local time.
 import { useSyncExternalStore } from "react";
 import { receiptTime } from "@/app/lib/format";
+import "./local-time.css";
 
 const noop = () => () => {};
 

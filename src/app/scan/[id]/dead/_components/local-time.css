@@ -1,0 +1,5 @@
+/* LocalTime renders a screen half and a print half. The print half is hidden wherever LocalTime is used (the dead-token
+   list as well as the record); dead-print.css shows it, and hides the screen half, only on a printed record. */
+.time-print {
+  display: none;
+}
