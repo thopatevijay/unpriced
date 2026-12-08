@@ -83,6 +83,17 @@ export function isInstructionError(err: unknown): boolean {
   return typeof err === "object" && err !== null && "InstructionError" in err;
 }
 
+/**
+ * Transaction-level errors that mean the fee payer (the owner) cannot pay the network fee: a wallet with 0 SOL is
+ * `InvalidAccountForFee` on mainnet (measured 2026-12-08, the demo wallet 21Nhije…), `AccountNotFound` on older
+ * nodes; too little SOL is `InsufficientFundsForFee`. No close ran, so the accounts themselves are not at fault.
+ */
+export const FEE_PAYER_ERRORS: readonly string[] = ["InvalidAccountForFee", "AccountNotFound", "InsufficientFundsForFee"];
+
+export function isFeePayerError(err: unknown): boolean {
+  return typeof err === "string" && FEE_PAYER_ERRORS.includes(err);
+}
+
 /** Builds and simulates every batch of `plan`, splitting failed batches until each failing account stands alone. */
 export async function prepareCleanup(input: PrepareInput): Promise<PrepareResult> {
   const queue: CloseBatch[] = [...input.plan.batches];
@@ -213,6 +224,8 @@ export async function readFreshAccounts(rpc: CleanupReadRpc, addresses: readonly
 
 export interface SimulatedCleanup extends PrepareResult {
   changed: ChangedAccount[];
+  /** True when a simulation failed because the wallet cannot pay the network fee (`isFeePayerError`). */
+  noFeeSol: boolean;
 }
 
 /** The Simulate step: re-read every planned account, drop the changed ones, build and simulate the batches. */
@@ -222,7 +235,7 @@ export async function simulateCleanup(rpc: CleanupReadRpc, plan: CloseAccountPla
   const { value } = await rpc.getLatestBlockhash({ commitment: "confirmed" }).send();
   const lifetime = { blockhash: value.blockhash, lastValidBlockHeight: value.lastValidBlockHeight };
   const prepared = await prepareCleanup({ plan: rechecked.plan, lifetime, simulate: simulateWithRpc(rpc) });
-  return { ...prepared, changed: rechecked.changed };
+  return { ...prepared, changed: rechecked.changed, noFeeSol: prepared.failed.some((f) => isFeePayerError(f.simulation.err)) };
 }
 
 /** The RPC methods the sign step reads (no send: the signer sends). */

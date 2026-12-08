@@ -18,7 +18,7 @@ const STATUS_ICON: Record<AccountStatus["kind"], { icon: IconName; tone: string 
 };
 
 function statusText(s: AccountStatus): string {
-  if (s.kind === "notClosed") return t("cleanup.status.notClosed", { reason: t("cleanup.status.simFailed") });
+  if (s.kind === "notClosed") return t("cleanup.status.notClosed", { reason: t(`cleanup.status.${s.reason}`) });
   return t(`cleanup.status.${s.kind}`);
 }
 

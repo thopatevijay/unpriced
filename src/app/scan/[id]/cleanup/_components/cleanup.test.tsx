@@ -7,6 +7,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { parseTokenAccounts } from "@/adapters/helius/token-accounts";
+import { parseFreshTokenAccounts } from "@/adapters/solana/token-account-state";
 import { signBatch, simulateCleanup, type SimulatedCleanup } from "@/adapters/solana/cleanup-run";
 import { EXCLUSION_MESSAGES, planClose, recheckPlan, type CleanupPlanResponse, type TokenAccountState } from "@/core/cleanup";
 import { replayRpc } from "../../../../../../tests/helpers/rpc-proxy-replay";
@@ -163,5 +164,47 @@ describe("loading, empty and error states", () => {
     const h = html(run([{ type: "loadFailed" }]));
     expect(h).toContain("Couldn&#x27;t load your token accounts. Nothing was sent.");
     expect(h).toContain("Try again");
+  });
+});
+
+describe("a wallet with no SOL for the network fee (production 2026-12-08, demo scan tz4a7qqj…)", () => {
+  // The demo wallet 21Nhije… holds 13 empty accounts and 0 SOL. Recorded from mainnet on 2026-12-08: its
+  // getMultipleAccounts (the plan) and the page's own simulateTransaction, which fails with InvalidAccountForFee.
+  const DEMO = OTHER;
+  const gma = read<{ request: { params: [string[]] }; body: { result: { value: unknown[] } } }>("cleanup-demo-getMultipleAccounts-1.json");
+  const addresses = gma.request.params[0];
+  const fresh = [...parseFreshTokenAccounts(addresses, gma.body.result.value as never).values()].filter((v): v is TokenAccountState => v !== null);
+  const demoPlan = planClose(fresh, DEMO);
+  const demoData: CleanupPlanResponse = { plan: demoPlan, reasons: EXCLUSION_MESSAGES, readAt: "2026-12-08T00:00:00.000Z" };
+
+  it("says the wallet cannot pay the fee instead of 'the simulation failed' and '0 SOL back from 0 accounts'", async () => {
+    const result = await simulateCleanup(replayRpc(), demoPlan);
+    expect(demoPlan.accounts).toHaveLength(13);
+    expect(demoPlan.totalLamports).toBe("19654520");
+    expect(result.batches).toEqual([]);
+    expect(result.failed.map((f) => f.simulation.err)).toEqual(Array(13).fill("InvalidAccountForFee"));
+    expect(result.noFeeSol).toBe(true);
+    const h = html(run([{ type: "loaded", data: demoData }, { type: "simDone", result }]), connected(DEMO));
+    expect(h).toContain('data-testid="cleanup-no-fee-sol"');
+    expect(h).toContain("This wallet has no SOL to pay the network fee");
+    expect(h).toContain("Add a little SOL to this wallet, then simulate again. Nothing was sent.");
+    expect(h).not.toContain("Simulation confirms");
+    expect(h).not.toContain("the simulation failed");
+    // Each account renders twice: the card (375) and the table row (md+).
+    expect(h.match(/Not closed: this wallet has no SOL for the network fee/g)).toHaveLength(2 * 13);
+    // Step 2 offers no batch to sign and gives the fee reason, connected or not.
+    const model = run([{ type: "loaded", data: demoData }, { type: "simDone", result }]);
+    for (const wallet of [connected(DEMO), { status: "disconnected", address: null, canSend: false } as WalletView]) {
+      expect(signBlock(model, wallet, true)).toBe("noFeeSol");
+      const w = html(model, wallet);
+      expect(signButton(w)).toBe("");
+      expect(w).toContain('data-block="noFeeSol"');
+      expect(w).toContain("Nothing to sign yet. Add a little SOL to this wallet, then simulate again.");
+    }
+  });
+
+  it("a wallet that can pay keeps the plain result and no fee banner", () => {
+    expect(simulated.noFeeSol).toBe(false);
+    expect(html(simDone)).not.toContain('data-testid="cleanup-no-fee-sol"');
   });
 });

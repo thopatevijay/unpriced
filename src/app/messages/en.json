@@ -911,7 +911,8 @@
       "changed": "Changed since planning",
       "closed": "Closed",
       "notClosed": "Not closed: {reason}",
-      "simFailed": "the simulation failed"
+      "simFailed": "the simulation failed",
+      "noFeeSol": "this wallet has no SOL for the network fee"
     },
     "excluded": {
       "toggle": "{count, plural, one {# account left alone} other {# accounts left alone}}",
@@ -933,10 +934,13 @@
       "running": "Simulating…",
       "first": "Simulate first",
       "result": "Simulation confirms {sol} SOL back from {count, plural, one {# account} other {# accounts}}.",
-      "changed": "{count, plural, one {# account changed since planning and is left out.} other {# accounts changed since planning and are left out.}}"
+      "changed": "{count, plural, one {# account changed since planning and is left out.} other {# accounts changed since planning and are left out.}}",
+      "noFeeSol": "This wallet has no SOL to pay the network fee",
+      "noFeeSolBody": "Closing accounts costs a small network fee, paid in SOL by this wallet. The deposits come back only after that. Add a little SOL to this wallet, then simulate again. Nothing was sent."
     },
     "sign": {
       "button": "Sign batch {n} of {total}",
+      "noFeeSol": "Nothing to sign yet. Add a little SOL to this wallet, then simulate again.",
       "signing": "Approve batch {n} in your wallet…",
       "confirming": "Confirming…",
       "closed": "Closed {count, plural, one {# account} other {# accounts}}",

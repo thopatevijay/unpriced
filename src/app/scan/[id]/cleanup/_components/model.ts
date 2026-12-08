@@ -17,7 +17,7 @@ export type SimState =
   | { status: "idle" }
   | { status: "running" }
   | { status: "error" }
-  | { status: "done"; rows: BatchRow[]; changed: ChangedAccount[]; failed: string[] };
+  | { status: "done"; rows: BatchRow[]; changed: ChangedAccount[]; failed: string[]; noFeeSol: boolean };
 
 export interface CleanupModel {
   load: LoadState;
@@ -68,7 +68,7 @@ export function reduce(m: CleanupModel, a: Action): CleanupModel {
       return { ...m, sim: { status: "error" } };
     case "simDone": {
       const rows = a.result.batches.map((batch): BatchRow => ({ batch, state: "waiting", signature: null }));
-      return { ...m, sim: { status: "done", rows, changed: a.result.changed, failed: a.result.failed.map((f) => f.account.address) } };
+      return { ...m, sim: { status: "done", rows, changed: a.result.changed, failed: a.result.failed.map((f) => f.account.address), noFeeSol: a.result.noFeeSol } };
     }
     case "signStart":
       return withRow(m, a.index, { state: "signing" });
@@ -102,11 +102,13 @@ export interface WalletView {
   canSend: boolean;
 }
 
-export type SignBlock = "connect" | "mismatch" | "cannotSend" | "simulate" | "offline" | "busy" | "stopped" | "done";
+export type SignBlock = "noFeeSol" | "connect" | "mismatch" | "cannotSend" | "simulate" | "offline" | "busy" | "stopped" | "done";
 
 /** Why the Sign button is disabled, or null when the next batch may be signed. Wallet checks come first (ADR 0008). */
 export function signBlock(m: CleanupModel, wallet: WalletView, online: boolean): SignBlock | null {
   const owner = m.load.status === "ready" ? m.load.data.plan.owner : null;
+  // Nothing is signable until the wallet can pay the fee: say that, not a wallet step that would unlock nothing.
+  if (m.sim.status === "done" && m.sim.noFeeSol && m.sim.rows.length === 0) return "noFeeSol";
   if (wallet.status !== "connected" || !wallet.address) return "connect";
   if (wallet.address !== owner) return "mismatch";
   if (!wallet.canSend) return "cannotSend";
@@ -123,19 +125,23 @@ export type AccountStatus =
   | { kind: "ready"; simulated: string }
   | { kind: "changed" }
   | { kind: "closed"; signature: string }
-  | { kind: "notClosed" };
+  | { kind: "notClosed"; reason: NotClosedReason };
+
+/** Why a simulated account is not closable: the wallet has no SOL for the fee, or the simulation failed. */
+export type NotClosedReason = "noFeeSol" | "simFailed";
 
 export function accountStatus(m: CleanupModel, address: string): AccountStatus {
   const signature = m.closed[address];
   if (signature) return { kind: "closed", signature };
   if (m.sim.status !== "done") return { kind: "planned" };
   if (m.sim.changed.some((c) => c.address === address)) return { kind: "changed" };
-  if (m.sim.failed.includes(address)) return { kind: "notClosed" };
+  const notClosed: AccountStatus = { kind: "notClosed", reason: m.sim.noFeeSol ? "noFeeSol" : "simFailed" };
+  if (m.sim.failed.includes(address)) return notClosed;
   for (const r of m.sim.rows) {
     const simulated = r.batch.simulated[address];
     if (simulated !== undefined) return { kind: "ready", simulated };
   }
-  return { kind: "notClosed" };
+  return notClosed;
 }
 
 export interface Progress {

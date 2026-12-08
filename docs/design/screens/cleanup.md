@@ -58,6 +58,7 @@ sticky action panel: wallet gate, total, Simulate / Sign, batch progress.
 | loading | Plan request: headings present, list rows "Loading…", Simulate disabled with "Loading your empty accounts…". |
 | empty | No empty accounts: "This wallet has no empty token accounts. Nothing to close." The excluded list still shows, if any, so the user sees why other accounts are not listed. |
 | error | Plan or simulate fails: error banner "Couldn't simulate the closes. Nothing was sent. Try again." Wallet rejected the request: "You declined batch {n} in your wallet. Nothing was sent for it; batches already closed stay closed." with "Sign batch {n} again". Send failed: "Batch {n} wasn't confirmed. Check it on Solscan before trying again." Wallet mismatch: the gate's error line, signing disabled. |
+| no fee SOL | The simulation fails because the wallet cannot pay the network fee (`InvalidAccountForFee`, `AccountNotFound`, `InsufficientFundsForFee`; no close ran). Warning banner "This wallet has no SOL to pay the network fee" with "Closing accounts costs a small network fee, paid in SOL by this wallet. The deposits come back only after that. Add a little SOL to this wallet, then simulate again. Nothing was sent." The "Simulation confirms…" line is hidden when no account is ready, and each account reads "Not closed: this wallet has no SOL for the network fee". Step 2 shows no Sign button, only "Nothing to sign yet. Add a little SOL to this wallet, then simulate again." (this reason replaces the wallet reasons, since no wallet step would unlock anything). |
 | partial | Some batches closed, then stopped: "{closed} of {count} accounts closed. {sol} SOL back so far." Closed accounts are never retried; the next run starts from fresh state. Accounts that changed since planning are listed with "Changed since planning" and skipped. |
 | success | All batches confirmed: "{count} accounts closed. {sol} SOL is back in your wallet." with each batch's Solscan link. Total uses the double rule. |
 | offline | Simulate and Sign disabled with "You're offline. Nothing will be sent until you reconnect." A batch in flight shows "Waiting for confirmation…" and checks status on reconnect. |
@@ -95,6 +96,8 @@ Simulate → Sign batch {n} → Solscan links → footer.
 | `cleanup.status.changed` | Changed since planning |
 | `cleanup.status.closed` | Closed |
 | `cleanup.status.notClosed` | Not closed: {reason} |
+| `cleanup.status.simFailed` | the simulation failed |
+| `cleanup.status.noFeeSol` | this wallet has no SOL for the network fee |
 | `cleanup.excluded.toggle` | {count, plural, one {# account left alone} other {# accounts left alone}} |
 | `cleanup.excluded.balance` | Holds a balance |
 | `cleanup.excluded.wsol` | Wrapped SOL (unwrap it in your wallet instead) |
@@ -106,7 +109,10 @@ Simulate → Sign batch {n} → Solscan links → footer.
 | `cleanup.simulate.button` | Simulate |
 | `cleanup.simulate.first` | Simulate first |
 | `cleanup.simulate.result` | Simulation confirms {sol} SOL back from {count} accounts. |
+| `cleanup.simulate.noFeeSol` | This wallet has no SOL to pay the network fee |
+| `cleanup.simulate.noFeeSolBody` | Closing accounts costs a small network fee, paid in SOL by this wallet. The deposits come back only after that. Add a little SOL to this wallet, then simulate again. Nothing was sent. |
 | `cleanup.sign.button` | Sign batch {n} of {total} |
+| `cleanup.sign.noFeeSol` | Nothing to sign yet. Add a little SOL to this wallet, then simulate again. |
 | `cleanup.sign.confirming` | Confirming… |
 | `cleanup.sign.closed` | Closed {count} accounts |
 | `cleanup.loading` | Loading your empty accounts… |

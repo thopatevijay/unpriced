@@ -6,7 +6,7 @@ import { getBase64Encoder, getCompiledTransactionMessageDecoder, getTransactionD
 import { describe, expect, it } from "vitest";
 import { parseTokenAccounts } from "@/adapters/helius/token-accounts";
 import { planClose } from "@/core/cleanup";
-import { prepareCleanup } from "./cleanup-run";
+import { isFeePayerError, prepareCleanup } from "./cleanup-run";
 import type { SimulateCleanup } from "./cleanup-tx";
 
 const fx = JSON.parse(readFileSync("tests/fixtures/helius/rpc-proxy/cleanup-dead-token.json", "utf8")) as { request: { params: [string] }; body: { result: unknown } };
@@ -54,5 +54,12 @@ describe("prepareCleanup splits a failed batch", () => {
     expect(calls).toHaveLength(1);
     expect(out.batches).toEqual([]);
     expect(out.failed).toHaveLength(plan.accounts.length);
+  });
+});
+
+describe("isFeePayerError", () => {
+  it("is true for the transaction-level errors of a wallet that cannot pay the fee, and only for those", () => {
+    for (const err of ["InvalidAccountForFee", "AccountNotFound", "InsufficientFundsForFee"]) expect(isFeePayerError(err)).toBe(true);
+    for (const err of [null, "BlockhashNotFound", { InstructionError: [2, { Custom: 11 }] }, { InsufficientFundsForRent: { account_index: 0 } }]) expect(isFeePayerError(err)).toBe(false);
   });
 });

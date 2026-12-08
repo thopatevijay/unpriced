@@ -21,6 +21,8 @@ export interface ActionPanelProps {
 
 function blockText(block: SignBlock | null, owner: string): string | null {
   switch (block) {
+    case "noFeeSol":
+      return t("cleanup.sign.noFeeSol");
     case "connect":
       return t("cleanup.wallet.notConnected");
     case "mismatch":
@@ -59,7 +61,12 @@ function SimulateResult({ model }: { model: CleanupModel }) {
   const lamports = model.sim.rows.reduce((total, r) => total + BigInt(r.batch.simulatedLamports), 0n).toString();
   return (
     <div className="grid gap-1" data-testid="cleanup-sim-result">
-      <p>{t("cleanup.simulate.result", { sol: exactAmount(lamports, 9), count: accounts })}</p>
+      {accounts > 0 || !model.sim.noFeeSol ? <p>{t("cleanup.simulate.result", { sol: exactAmount(lamports, 9), count: accounts })}</p> : null}
+      {model.sim.noFeeSol ? (
+        <Banner tone="warning" title={t("cleanup.simulate.noFeeSol")} headingLevel={3} testId="cleanup-no-fee-sol">
+          <p>{t("cleanup.simulate.noFeeSolBody")}</p>
+        </Banner>
+      ) : null}
       {model.sim.changed.length > 0 ? <Banner tone="warning" title={t("cleanup.simulate.changed", { count: model.sim.changed.length })} headingLevel={3} testId="cleanup-changed" /> : null}
     </div>
   );
@@ -75,7 +82,7 @@ function SignStep({ model, wallet, online, onSign, signRef }: Omit<ActionPanelPr
   return (
     <li className="grid gap-2">
       <h3 className="font-semibold">2. {t("cleanup.step.sign")}</h3>
-      {block !== "done" ? (
+      {block !== "done" && block !== "noFeeSol" ? (
         <button ref={signRef} type="button" className={`${PRIMARY} justify-self-start`} disabled={block !== null} aria-describedby={reason ? "cleanup-sign-reason" : undefined} onClick={onSign} data-testid="cleanup-sign">
           {label}
         </button>
