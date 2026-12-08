@@ -8,9 +8,15 @@ import { startDeferredSentry, type SentryBrowser } from "./app/lib/deferred-sent
 // object parsers; under the CSP that probe is a reported violation. Jitless mode skips the probe and the eval.
 zodConfig({ jitless: true });
 
-// Vercel BotID (ADR 0009): attaches the challenge to the one route the server checks. Kept eager: it is
+// Vercel BotID (ADR 0009): attaches the challenge to the routes the server checks. Kept eager: it is
 // ~6 KB and only patches fetch; the challenge itself is fetched when a protected request is made.
-initBotId({ protect: [{ path: "/api/scans", method: "POST" }] });
+initBotId({
+  protect: [
+    { path: "/api/scans", method: "POST" },
+    // The cleanup plan costs 2 Helius credits per call (M4-03, BL-01 7507024777).
+    { path: "/api/scans/*/cleanup-plan", method: "POST" },
+  ],
+});
 
 // Sentry for the browser (~110 KB gzip) loads after the page has loaded, in its own chunk. Errors
 // thrown before then are buffered and reported once it is up. No DSN at build (Preview) → disabled.

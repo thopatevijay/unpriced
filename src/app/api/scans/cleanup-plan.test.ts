@@ -49,6 +49,7 @@ function harness(overrides: Partial<CleanupPlanDeps> & { status?: number } = {})
     findScanWallet: async () => DEMO,
     tokenAccounts: () => reader,
     takeIp: async () => ({ allowed: true, remaining: 1, at: new Date() }),
+    checkBot: async () => "human",
     logger: createLogger({ level: "info", destination: sink }),
     now: () => new Date("2026-12-08T10:00:00Z"),
     ...overrides,
@@ -127,6 +128,16 @@ describe("POST /api/scans/:id/cleanup-plan (M4-02)", () => {
     const h = harness({ findScanWallet: async () => null });
     const res = await h.post(newScanId(), request());
     expect(res.status).toBe(404);
+    expect(h.sent).toEqual([]);
+  });
+
+  it("403 for a bot (BotID), before the bucket or any Solana read (BL-01 7507024777)", async () => {
+    let took = 0;
+    const h = harness({ checkBot: async () => "bot", takeIp: async () => ((took += 1), { allowed: true, remaining: 1, at: new Date() }) });
+    const res = await h.post(newScanId(), request());
+    expect(res.status).toBe(403);
+    expect(((await res.json()) as { code: string }).code).toBe("bot");
+    expect(took).toBe(0);
     expect(h.sent).toEqual([]);
   });
 

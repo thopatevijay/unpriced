@@ -658,11 +658,11 @@
     "needed_by": [
       "M4-03"
     ],
-    "who": "claude",
-    "how": "`solana-keygen new --no-bip39-passphrase -o ~/.config/solana/unpriced-devnet.json` then `solana airdrop 2 --keypair ~/.config/solana/unpriced-devnet.json --url devnet` (standing approval: devnet only). Never in the repo; never mainnet",
+    "who": "owner",
+    "how": "The keypair exists (created by M4-03 at ~/.config/solana/unpriced-devnet.json, outside the repo; public key 6fSh31APsnjAHMaPS9TorWP5Fm1Mkkjn9peQoVMfd7EF). Fund it with >= 0.1 devnet SOL: the devnet RPC faucet is closed (`requestAirdrop` answers 410 \"The RPC faucet is closed on this cluster\", measured 2026-12-08), so either request SOL at https://faucet.solana.com (GitHub sign-in) for that address, or send it from your own devnet wallet: `solana transfer 6fSh31APsnjAHMaPS9TorWP5Fm1Mkkjn9peQoVMfd7EF 0.5 --allow-unfunded-recipient --url devnet`. Devnet only; never mainnet",
     "lands_in": "~/.config/solana/unpriced-devnet.json (outside the repo); SOLANA_DEVNET_RPC_URL optional (defaults to https://api.devnet.solana.com)",
-    "verify": "test -f \"$HOME/.config/solana/unpriced-devnet.json\"",
-    "required": false
+    "verify": "test -f \"$HOME/.config/solana/unpriced-devnet.json\" && test \"$(solana balance \"$(solana-keygen pubkey \"$HOME/.config/solana/unpriced-devnet.json\")\" --url devnet --lamports | awk '{print $1}')\" -ge 60000000",
+    "required": true
   },
   {
     "id": "P-26",

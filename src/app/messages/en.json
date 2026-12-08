@@ -684,7 +684,7 @@
     "accepted": "{rows, plural, one {# row read} other {# rows read}}. The file stays on your device.",
     "partial": "Read {rows} rows. {skipped} rows were skipped: {reason}.",
     "remove": "Remove Koinly file",
-  "replace": "Your Koinly file: replace or remove it",
+    "replace": "Your Koinly file: replace or remove it",
     "skip": {
       "no_tx_hash": "no transaction ID",
       "bad_tx_hash": "not a Solana transaction ID",
@@ -706,7 +706,7 @@
       "fixed": "{fixed} of your {total} Koinly errors now have a price; fixed by {uploads, plural, one {# Custom Prices upload} other {# Custom Prices uploads}}.",
       "none": "None of your {total} Koinly errors has a price from this scan yet.",
       "link": "Open the Koinly steps",
-    "events": "{rows, plural, one {# row} other {# rows}} of your file match {events, plural, one {# event} other {# events}} in this scan (one transaction can have several rows). \"Only my Koinly errors\" shows those events.",
+      "events": "{rows, plural, one {# row} other {# rows}} of your file match {events, plural, one {# event} other {# events}} in this scan (one transaction can have several rows). \"Only my Koinly errors\" shows those events.",
       "matching": "Matching your Koinly rows to this scan…",
       "error": "Your Koinly rows couldn't be matched because this scan's events didn't load.",
       "retry": "Try again",
@@ -730,7 +730,7 @@
     },
     "filter": "Only my Koinly errors",
     "mark": "In your Koinly file",
-  "markReference": "In your Koinly file: SOL, USDC or USDT side",
+    "markReference": "In your Koinly file: SOL, USDC or USDT side",
     "beforeAfter": "Your Koinly file listed {koinlyRows} missing prices. {fixed} of them now have a price."
   },
   "deadTokens": {
@@ -870,5 +870,98 @@
       "retry": "Try again",
       "notFound": "This scan has no record for this token."
     }
+  },
+  "cleanup": {
+    "title": "Get back SOL from empty accounts",
+    "promise": "Only empty accounts. Nothing is sold or burned.",
+    "explain": "Every token account holds a small SOL deposit. When the account is empty, closing it returns that deposit to your wallet.",
+    "source": "Accounts and SOL amounts are read from Solana.",
+    "back": "Back to the scan",
+    "wallet": {
+      "heading": "Your wallet",
+      "connectWith": "Connect {name}",
+      "connecting": "Connecting…",
+      "disconnect": "Disconnect",
+      "none": "No Solana wallet was found in this browser.",
+      "mobile": "Open this page in your wallet app's browser to connect.",
+      "connected": "Connected: {short}",
+      "match": "This is the scanned wallet.",
+      "mismatch": "This is not the scanned wallet. Signing is off. Connect {short} to continue.",
+      "notConnected": "Connect the scanned wallet to sign.",
+      "cannotSend": "This wallet can't send transactions from this page. Signing is off.",
+      "error": "Couldn't connect to the wallet. Try again."
+    },
+    "summary": {
+      "count": "{count, plural, one {# empty account} other {# empty accounts}}",
+      "total": "{sol} SOL to get back"
+    },
+    "col": {
+      "token": "Token",
+      "account": "Account",
+      "deposit": "SOL deposit (lamports)",
+      "status": "Status"
+    },
+    "copy": "Copy account address",
+    "status": {
+      "planned": "Not simulated yet",
+      "ready": "Ready",
+      "changed": "Changed since planning",
+      "closed": "Closed",
+      "notClosed": "Not closed: {reason}",
+      "simFailed": "the simulation failed"
+    },
+    "excluded": {
+      "toggle": "{count, plural, one {# account left alone} other {# accounts left alone}}",
+      "not_owner": "Belongs to a different wallet",
+      "non_zero_balance": "Holds a balance",
+      "native_wsol": "Wrapped SOL (unwrap it in your wallet instead)",
+      "frozen": "Frozen by the token's issuer",
+      "foreign_close_authority": "Another program controls closing it",
+      "confidential_transfer": "Uses confidential transfers"
+    },
+    "step": {
+      "heading": "Steps",
+      "simulate": "Simulate",
+      "sign": "Sign batches"
+    },
+    "simulate": {
+      "button": "Simulate",
+      "again": "Simulate again",
+      "running": "Simulating…",
+      "first": "Simulate first",
+      "result": "Simulation confirms {sol} SOL back from {count, plural, one {# account} other {# accounts}}.",
+      "changed": "{count, plural, one {# account changed since planning and is left out.} other {# accounts changed since planning and are left out.}}"
+    },
+    "sign": {
+      "button": "Sign batch {n} of {total}",
+      "signing": "Approve batch {n} in your wallet…",
+      "confirming": "Confirming…",
+      "closed": "Closed {count, plural, one {# account} other {# accounts}}",
+      "batch": "Batch {n} of {total}",
+      "waiting": "Waiting",
+      "explorer": "View batch {n} on Solscan",
+      "heading": "Batches",
+      "declined": "Declined in your wallet. Nothing was sent.",
+      "notConfirmed": "Not confirmed yet. Check it on Solscan.",
+      "notSent": "Not sent. Nothing in it was closed."
+    },
+    "loading": "Loading your empty accounts…",
+    "empty": "This wallet has no empty token accounts. Nothing to close.",
+    "error": {
+      "load": "Couldn't load your token accounts. Nothing was sent.",
+      "retry": "Try again",
+      "simulate": "Couldn't simulate the closes. Nothing was sent. Try again.",
+      "rejected": "You declined batch {n} in your wallet. Nothing was sent for it; batches already closed stay closed.",
+      "rejectedRetry": "Sign batch {n} again",
+      "unconfirmed": "Batch {n} wasn't confirmed. Check it on Solscan before trying again.",
+      "notSent": "Batch {n} wasn't sent. Nothing in it was closed. Simulate again to start from fresh state."
+    },
+    "partial": "{closed} of {count} accounts closed. {sol} SOL back so far.",
+    "success": "{count, plural, one {# account closed} other {# accounts closed}}. {sol} SOL is back in your wallet.",
+    "offline": "You're offline. Nothing will be sent until you reconnect.",
+    "leave": {
+      "confirm": "Batches not yet signed will not be sent."
+    },
+    "sol": "{sol} SOL"
   }
 }

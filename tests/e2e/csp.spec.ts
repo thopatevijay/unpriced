@@ -4,7 +4,7 @@
 // docker Postgres (`make db-up`). Keyless: a completed scan with dead-token records is seeded from recorded CoinGecko responses (tests/helpers/seed-dead-records.ts), no network.
 // Each page: every `securitypolicyviolation` event and every CSP console message is collected; React must
 // hydrate (blocked scripts would stop it); dynamic pages must carry a nonce on their scripts.
-// The cleanup page is M4-03: until it lands, its path renders the not-found page under the dynamic policy.
+// The cleanup page (M4-03) renders under the dynamic policy; its wallet discovery (Wallet Standard) adds no script.
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -136,6 +136,10 @@ test("scan sub-pages (dead tokens, record, export): 0 violations", async ({ page
   await visit(page, `/scan/${scanId}/export/koinly`, true);
 });
 
-test("cleanup path (M4-03 builds the page; nonce CSP today): 0 violations", async ({ page }) => {
+test("cleanup page (M4-03, nonce CSP): 0 violations", async ({ page }) => {
+  // The seeded scan's wallet is a placeholder: its plan would be a live Solana read. This spec checks the policy, not
+  // the plan, so the plan request is answered at once with the endpoint's own not-configured error (keyless).
+  await page.route("**/cleanup-plan", (route) => route.fulfill({ status: 503, json: { code: "not_configured", message: "The Solana connection is not available right now." } }));
   await visit(page, `/scan/${scanId}/cleanup`, true);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Get back SOL from empty accounts");
 });

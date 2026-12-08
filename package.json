@@ -23,6 +23,7 @@
     "test:chain": "vitest run --project chain",
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
     "eval:accuracy": "tsx tests/eval/accuracy.ts",
+    "proof:devnet-close": "tsx scripts/devnet-close-proof.ts",
     "i18n:check": "tsx scripts/i18n-check.ts",
     "test:e2e": "playwright test",
     "test:load": "tsx tests/load/scan-load.ts",

@@ -9,10 +9,11 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { pickCurrency } from "../helpers/currency-picker";
 import { WALLET_SCRIPTS } from "../helpers/helius-replay";
-import { hydrated, json, seedDeadRecords, waitForRates, waitForTerminal } from "./harness";
+import { hydrated, json, seedCleanupScan, seedDeadRecords, waitForRates, waitForTerminal } from "./harness";
 import { hasCoingeckoRecordings, hasDeadRecordFixtures, RECORD_HINT } from "./replay-set";
 
 const HERO = WALLET_SCRIPTS["pumpfun-trader"]!.address;
+const CLEANUP_WALLET = "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY"; // tests/fixtures/wallets.json dead_token_wallet
 const KOINLY = readFileSync("tests/fixtures/koinly/missing-rates-sample.csv", "utf8");
 const ATTRIBUTION = "Data by CoinGecko API";
 
@@ -181,9 +182,26 @@ test("8. Koinly Custom Prices download (content checked) and the generic JSON ex
   expect(exported.events.flatMap((e) => e.legs.map((l) => l.tier))).toContain("own_fill");
 });
 
-test("9. the cleanup page shows the plan and simulates (replayed simulateTransaction); no signing", () => {
-  // The cleanup page (`/scan/[id]/cleanup`) is M4-03's deliverable, not on main yet (M4-03 is blocked by M4-02).
-  // This step is written when that page lands; the replay server already serves the recorded RPC bodies of
-  // tests/fixtures/helius/rpc-proxy (simulateTransaction included) by method + params.
-  test.fixme(true, "needs M4-03's cleanup page (BL-01: M4-06 step 9)");
+test("9. the cleanup page shows the plan and simulates (replayed simulateTransaction); no signing", async ({ page }) => {
+  test.setTimeout(120_000);
+  // The hero has no empty token account today (recorded 2026-12-08): its page is the real empty state, with the
+  // accounts it leaves alone and why.
+  await page.goto(`/scan/${scanId}/cleanup`);
+  await expect(page.getByTestId("cleanup-empty")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("cleanup-excluded")).toBeVisible();
+  // Plan + Simulate on a real public wallet that has empty accounts (tests/fixtures/wallets.json dead_token_wallet):
+  // the plan endpoint's getTokenAccountsByOwner, then the browser's getMultipleAccounts, getLatestBlockhash and
+  // simulateTransaction through /api/rpc, all replayed. No wallet is connected, so nothing can be signed.
+  await page.goto(`/scan/${seedCleanupScan(CLEANUP_WALLET)}/cleanup`);
+  const rows = page.locator("[data-testid=cleanup-row]:visible, [data-testid=cleanup-account]:visible");
+  await expect(rows).toHaveCount(10, { timeout: 30_000 });
+  await expect(page.getByTestId("cleanup-promise")).toHaveText("Only empty accounts. Nothing is sold or burned.");
+  await expect(page.getByTestId("cleanup-total")).toHaveText("0.0203928 SOL to get back");
+  await hydrated(page);
+  await page.getByTestId("cleanup-simulate").click();
+  await expect(page.getByTestId("cleanup-sim-result")).toContainText("Simulation confirms 0.0203928 SOL back from 10 accounts.", { timeout: 30_000 });
+  await expect(page.locator("[data-testid=cleanup-status][data-status=ready]:visible")).toHaveCount(10);
+  const sign = page.getByTestId("cleanup-sign");
+  await expect(sign).toBeDisabled();
+  await expect(page.getByTestId("cleanup-sign-reason")).toHaveAttribute("data-block", "connect");
 });

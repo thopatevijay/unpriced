@@ -1,0 +1,61 @@
+{
+  "url": "https://mainnet.helius-rpc.com/",
+  "recordedAt": "2026-12-08T06:20:45.579Z",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "getTokenAccountsByOwner",
+    "params": [
+      "3v1tQuLu9wPLqUg7NpwggLfmkgnCdx6nacZhPoQPvBNj",
+      {
+        "programId": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+      },
+      {
+        "encoding": "jsonParsed",
+        "commitment": "confirmed"
+      }
+    ]
+  },
+  "httpStatus": 200,
+  "body": {
+    "jsonrpc": "2.0",
+    "result": {
+      "context": {
+        "slot": 478888465,
+        "apiVersion": "4.5.0-rc.1"
+      },
+      "value": [
+        {
+          "pubkey": "7Jcp9Sms15xmBXe9ngbYJgD7AicbomBd6HVBxkrtDNsg",
+          "account": {
+            "lamports": 1488440,
+            "data": {
+              "program": "spl-token",
+              "parsed": {
+                "info": {
+                  "isNative": false,
+                  "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+                  "owner": "3v1tQuLu9wPLqUg7NpwggLfmkgnCdx6nacZhPoQPvBNj",
+                  "state": "initialized",
+                  "tokenAmount": {
+                    "amount": "737",
+                    "decimals": 6,
+                    "uiAmount": 0.000737,
+                    "uiAmountString": "0.000737"
+                  }
+                },
+                "type": "account"
+              },
+              "space": 165
+            },
+            "owner": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+            "executable": false,
+            "rentEpoch": 18446744073709552000,
+            "space": 165
+          }
+        }
+      ]
+    },
+    "id": 1
+  }
+}

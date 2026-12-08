@@ -8,6 +8,7 @@ import {
   appendTransactionMessageInstructions,
   blockhash as toBlockhash,
   compileTransaction,
+  getCompiledTransactionMessageDecoder,
   createNoopSigner,
   createTransactionMessage,
   getBase64EncodedWireTransaction,
@@ -49,6 +50,9 @@ export interface CleanupSimulation {
   err: unknown;
   unitsConsumed: bigint | null;
   logs: readonly string[] | null;
+  /** Lamports per static account key of the transaction before and after; null when the node does not return them. */
+  preBalances?: readonly bigint[] | null;
+  postBalances?: readonly bigint[] | null;
 }
 
 /** Simulates a base64 wire transaction. In the browser: `simulateWithRpc(createBrowserRpc())`. */
@@ -171,6 +175,29 @@ export function simulateWithRpc(rpc: Rpc<SimulateTransactionApi>): SimulateClean
     const { value } = await rpc
       .simulateTransaction(wire, { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" })
       .send();
-    return { err: value.err ?? null, unitsConsumed: value.unitsConsumed ?? null, logs: value.logs ?? null };
+    return {
+      err: value.err ?? null,
+      unitsConsumed: value.unitsConsumed ?? null,
+      logs: value.logs ?? null,
+      preBalances: value.preBalances ?? null,
+      postBalances: value.postBalances ?? null,
+    };
   };
+}
+
+/**
+ * Lamports each closed account gives back in `simulation` of `transaction` (pre − post balance of its account key),
+ * keyed by account address; null when the simulation carries no balances. M4-03 shows these per account.
+ */
+export function simulatedLamportsPerAccount(transaction: Transaction, accounts: readonly CloseCandidate[], simulation: CleanupSimulation): Map<string, string> | null {
+  const { preBalances: pre, postBalances: post } = simulation;
+  if (!pre || !post) return null;
+  const keys = getCompiledTransactionMessageDecoder().decode(transaction.messageBytes).staticAccounts;
+  const out = new Map<string, string>();
+  for (const candidate of accounts) {
+    const i = keys.indexOf(address(candidate.address));
+    if (i < 0 || pre[i] === undefined || post[i] === undefined) return null;
+    out.set(candidate.address, (BigInt(pre[i]) - BigInt(post[i])).toString());
+  }
+  return out;
 }

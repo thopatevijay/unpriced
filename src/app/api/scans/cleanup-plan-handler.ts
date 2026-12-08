@@ -1,9 +1,10 @@
 // POST /api/scans/:id/cleanup-plan (M4-02, ADR 0008): reads the scanned wallet's current token accounts (SPL Token
 // and Token-2022) through the Helius adapter and the shared bucket, and returns the close plan and the exclusions.
 // Never builds or signs a transaction: the browser builds them (src/adapters/solana/cleanup-tx.ts) and the user's
-// wallet signs. Order: scan id → body → per-IP bucket → scan lookup → account read → plan. Errors are {code,message}.
+// wallet signs. Order: scan id → body → bot check → per-IP bucket → scan lookup → account read → plan. Errors are {code,message}.
 import type { Logger } from "pino";
 import { getScan, takeTokens, type BucketConfig, type TakeResult } from "@/adapters/db";
+import { checkBot, type BotVerdict } from "@/adapters/botid/check";
 import { heliusBucket, resolveHeliusRps } from "@/adapters/helius/bucket";
 import { createHeliusTokenAccountReader, HeliusError, heliusRpcUrl } from "@/adapters/helius/client";
 import { readTokenAccounts, type TokenAccountCaller } from "@/adapters/helius/token-accounts";
@@ -25,6 +26,8 @@ export interface CleanupPlanDeps {
   /** Created on first use: it reads the server-only RPC URL. */
   tokenAccounts: () => TokenAccountCaller;
   takeIp: (key: string, config: BucketConfig) => Promise<TakeResult>;
+  /** Vercel BotID (ADR 0009); the page sends the challenge (src/instrumentation-client.ts). */
+  checkBot: () => Promise<BotVerdict>;
   logger: Logger;
   now: () => Date;
 }
@@ -41,6 +44,7 @@ export function defaultCleanupPlanDeps(): CleanupPlanDeps {
         maxAttempts: READ_MAX_ATTEMPTS,
       })),
     takeIp: (key, config) => takeTokens(getDb(), key, config),
+    checkBot: () => checkBot(),
     logger: rootLogger,
     now: () => new Date(),
   };
@@ -80,6 +84,10 @@ export function createCleanupPlanHandler(deps: CleanupPlanDeps = defaultCleanupP
     if (!scanIdSchema.safeParse(rawId).success) return apiError(404, "not_found", "No scan with that id.");
     const badBody = await checkBody(request);
     if (badBody) return badBody;
+    if ((await deps.checkBot()) === "bot") {
+      log.warn("cleanup plan refused: bot");
+      return apiError(403, "bot", "This request looks automated. Open the page in a browser to see your empty accounts.");
+    }
     const perIp = await deps.takeIp(cleanupPlanIpBucketKey(ipHash(request)), CLEANUP_PLAN_IP_BUCKET);
     if (!perIp.allowed) {
       const retryAfter = String(perIp.retryAfterSeconds ?? 60);

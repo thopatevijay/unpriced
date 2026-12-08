@@ -54,6 +54,12 @@ export function seedDeadRecords(): { scanId: string; deadMint: string | null; mi
   return JSON.parse(out.trim().split("\n").pop()!) as ReturnType<typeof seedDeadRecords>;
 }
 
+/** A complete scan row for `wallet` (tests/helpers/seed-cleanup-scan.ts), for the cleanup page (M4-03). */
+export function seedCleanupScan(wallet: string): string {
+  const out = execFileSync("pnpm", ["exec", "tsx", "tests/helpers/seed-cleanup-scan.ts", wallet], { encoding: "utf8", env: { ...process.env, DATABASE_URL: e2eDbUrl() } });
+  return (JSON.parse(out.trim().split("\n").pop()!) as { scanId: string }).scanId;
+}
+
 /**
  * Waits for React to hydrate main, h1 and every input. Before that the browser may have touched server-rendered
  * inputs, and React reports the difference as a hydration mismatch (BL-01 7505079694).

@@ -4,6 +4,7 @@
 // Token metadata is never read: accounts are identified by address and mint only.
 import { z } from "zod";
 import { PROGRAM_ADDRESS_OF, type TokenAccountState, type TokenProgramKind } from "@/core/cleanup";
+import { ownedBy, parsedTokenAccountSchema, toTokenAccountState } from "@/adapters/solana/token-account-state";
 import { HeliusError } from "./client";
 
 export const TOKEN_PROGRAMS: readonly TokenProgramKind[] = ["token", "token-2022"];
@@ -16,73 +17,24 @@ export function tokenAccountsRequest(owner: string, program: TokenProgramKind): 
   };
 }
 
-const u64String = z.string().regex(/^\d{1,20}$/);
-// JSON numbers from the node; only compared with zero or carried as integers, never used as floats.
 const u64Number = z.number().int().nonnegative();
 const base58 = z.string().min(32).max(44);
 
-const extensionSchema = z.object({ extension: z.string().max(64), state: z.unknown().optional() });
-
-const parsedAccountSchema = z.object({
-  pubkey: base58,
-  account: z.object({
-    lamports: u64Number,
-    owner: base58,
-    data: z.object({
-      program: z.enum(["spl-token", "spl-token-2022"]),
-      parsed: z.object({
-        type: z.literal("account"),
-        info: z.object({
-          mint: base58,
-          owner: base58,
-          state: z.enum(["initialized", "frozen"]),
-          isNative: z.boolean().optional(),
-          tokenAmount: z.object({ amount: u64String }),
-          closeAuthority: base58.optional(),
-          extensions: z.array(extensionSchema).max(64).optional(),
-        }),
-      }),
-    }),
-  }),
-});
+const byOwnerItemSchema = z.object({ pubkey: base58, account: parsedTokenAccountSchema });
 
 export const tokenAccountsResultSchema = z.object({
   context: z.object({ slot: u64Number }),
-  value: z.array(parsedAccountSchema).max(10_000),
+  value: z.array(byOwnerItemSchema).max(10_000),
 });
-
-function withheldOf(extensions: z.infer<typeof extensionSchema>[]): string {
-  const fee = extensions.find((e) => e.extension === "transferFeeAmount");
-  const parsed = z.object({ withheldAmount: u64Number }).safeParse(fee?.state);
-  return parsed.success ? BigInt(parsed.data.withheldAmount).toString() : "0";
-}
-
-function toState(item: z.infer<typeof parsedAccountSchema>, program: TokenProgramKind): TokenAccountState {
-  const { info } = item.account.data.parsed;
-  const extensions = info.extensions ?? [];
-  return {
-    address: item.pubkey,
-    program,
-    mint: info.mint,
-    amount: info.tokenAmount.amount,
-    owner: info.owner,
-    closeAuthority: info.closeAuthority ?? null,
-    state: info.state,
-    extensions: extensions.map((e) => e.extension),
-    withheldAmount: withheldOf(extensions),
-    lamports: BigInt(item.account.lamports).toString(),
-  };
-}
 
 /** Validates one `getTokenAccountsByOwner` result and maps it; an account under another program is refused. */
 export function parseTokenAccounts(result: unknown, program: TokenProgramKind): { slot: number; accounts: TokenAccountState[] } {
   const parsed = tokenAccountsResultSchema.safeParse(result);
   if (!parsed.success) throw new HeliusError("invalid_response", "Helius tokenAccounts result failed validation");
-  const expected = PROGRAM_ADDRESS_OF[program];
-  if (parsed.data.value.some((item) => item.account.owner !== expected)) {
+  if (parsed.data.value.some((item) => !ownedBy(item.account, program))) {
     throw new HeliusError("invalid_response", "Helius tokenAccounts result holds an account of another program");
   }
-  return { slot: parsed.data.context.slot, accounts: parsed.data.value.map((item) => toState(item, program)) };
+  return { slot: parsed.data.context.slot, accounts: parsed.data.value.map((item) => toTokenAccountState(item.pubkey, item.account, program)) };
 }
 
 export interface TokenAccountCaller {
