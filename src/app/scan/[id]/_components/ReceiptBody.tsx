@@ -4,9 +4,9 @@
 // table of the spec. Every value is from the API: the user's own amounts, the stored price and its receipt.
 import type { ReactNode } from "react";
 import { Address } from "@/app/_components/Address";
-import { exactAmount, formatMoney, formatUnitPrice, receiptTime, shortenMiddle, significant } from "@/app/lib/format";
+import { exactAmount, formatMoney, formatUnitPrice, receiptTime, significant } from "@/app/lib/format";
 import { t } from "@/app/lib/messages";
-import { displaySymbol } from "@/core/ledger/symbol";
+import { tokenLabel as mintLabel } from "@/core/ledger/symbol";
 import type { Fiat } from "@/core/pricing/currencies";
 import { NO_MARKET_LABEL } from "@/core/pricing/inactive-source";
 import { div, parseDecimal, rational, toDecimal } from "@/core/pricing/rational";
@@ -58,7 +58,7 @@ function timeframeWord(tf: string): string {
   return ["second", "minute", "hour", "day"].includes(unit) ? t(`receipt.timeframe.${unit}`) : tf;
 }
 
-const nameOf = (mint: string): string => displaySymbol(mint) ?? shortenMiddle(mint);
+const nameOf = (mint: string): string => mintLabel(mint);
 
 /**
  * implied_fill (spec: "which token was priced first and how, as a nested line; the exact swap ratio"): the side
@@ -98,7 +98,7 @@ function ImpliedRows({ d, implied, leg }: { d: PriceReceiptResponse; implied: No
 
 /** Tier-specific rows of the reference section (spec table "Reference section shows"). */
 function TierRows({ d, leg }: { d: PriceReceiptResponse; leg: LegResponse }) {
-  const sourceSymbol = displaySymbol(d.sourceMint) ?? shortenMiddle(d.sourceMint);
+  const sourceSymbol = mintLabel(d.sourceMint);
   const rate = d.ratio ? fractionToDecimal(d.ratio) : null;
   const rows: ReactNode[] = [];
   if (d.tier === "implied_fill" && d.implied) {

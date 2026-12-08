@@ -56,7 +56,7 @@ works, and adds the retention job the architecture promises. Scores on **Executi
 ## Acceptance Criteria
 
 - [ ] `docs/security.md` has a STRIDE table in which every row links to an existing test file or evidence; the link check below passes
-- [ ] Limit tests pass: 6th scan from one IP → 429; over-cap scan → its remaining legs are `needs_review` "budget"; oversized matched-rows payload → 413 (`pnpm vitest run tests/security`)
+- [ ] Limit tests pass: 6th scan from one IP → 429; over-cap scan → its remaining legs are `needs_review` "budget"; oversized Koinly input is refused by the browser caps (file > 30 MiB before it is read, > 100,000 rows, a matched-rows payload over the row cap or off the row schema); Koinly rows are never uploaded, so no server endpoint and no 413 exist (owner decision 2026-12-08, BL-01 7506135154) (`pnpm vitest run tests/security`)
 - [ ] Retention: a test inserts a scan with `expires_at` in the past and one in the future; the cron deletes only the first and all its children; a wrong or missing bearer gives 401
 - [ ] `vercel.json` declares the daily retention cron
 - [ ] Sanitiser tests pass for every malicious fixture, and the sanitised symbol appears in the UI and exports (one shared function: `grep -rn "function sanitize" src | wc -l` = 1)

@@ -2,7 +2,7 @@
 // the held amount, the series points and the per-fact sources. Facts only: everything here restates a stored fact.
 import type { StoredReceipt } from "@/adapters/db";
 import { formatRawAmount } from "@/core/amount";
-import { displaySymbol } from "@/core/ledger/symbol";
+import { displaySymbol, tokenLabel as coreTokenLabel } from "@/core/ledger/symbol";
 import type { LastTradeValue } from "@/core/records/price";
 import type { RecordFact } from "@/core/records/types";
 import type { DeadRecordRow } from "@/db/schema";
@@ -32,7 +32,7 @@ export const hasSymbol = (mint: string): boolean => displaySymbol(mint) !== null
 
 /** The sanitised symbol when one is known by mint, else the shortened token address (the mint is the identity). */
 export function tokenLabel(mint: string): string {
-  return displaySymbol(mint) ?? shortenMiddle(mint);
+  return coreTokenLabel(mint);
 }
 
 export type RuleMet = { kind: "noTrades"; days: number } | { kind: "lowReserve" };

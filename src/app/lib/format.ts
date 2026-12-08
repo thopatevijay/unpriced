@@ -38,10 +38,8 @@ function dateFormat(locale: string, options: Intl.DateTimeFormatOptions): Intl.D
   return f;
 }
 
-/** First 6 and last 6 characters around an ellipsis: `5EAsWQ…3Lpump`. */
-export function shortenMiddle(value: string, keep = 6): string {
-  return value.length <= keep * 2 + 1 ? value : `${value.slice(0, keep)}…${value.slice(-keep)}`;
-}
+/** First 6 and last 6 characters around an ellipsis: `5EAsWQ…3Lpump` (one implementation, in the ledger core). */
+export { shortenMiddle } from "@/core/ledger/symbol";
 
 function decimalSeparator(locale: string): string {
   return numberFormat(locale, {}).formatToParts(1.5).find((p) => p.type === "decimal")?.value ?? ".";

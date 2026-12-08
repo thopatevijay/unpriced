@@ -2,9 +2,9 @@
 // which token movements it is about, and the tier and reason vocabulary (README §5). Amounts are formatted here
 // from raw + decimals only; values come from the API's exact decimal strings.
 import type { IconName } from "@/app/_components/Icon";
-import { compactAmount, exactAmount, shortenMiddle } from "@/app/lib/format";
+import { compactAmount, exactAmount } from "@/app/lib/format";
 import { hasMessage, t } from "@/app/lib/messages";
-import { sanitiseSymbol } from "@/core/ledger/symbol";
+import { sanitiseSymbol, tokenLabel as coreTokenLabel } from "@/core/ledger/symbol";
 import { isReferenceMint } from "@/core/pricing/reference-assets";
 import { rational, toDecimal } from "@/core/pricing/rational";
 import type { PriceTier } from "@/core/pricing/types";
@@ -127,7 +127,7 @@ export function receiptHeadline(e: EventResponse, leg: LegResponse): string {
 export const exactWithSymbol = (l: LegResponse): string => t("receipt.row.amount", { amount: exactAmount(l.rawAmount, l.decimals), symbol: symbolOf(l) });
 
 /** A token's label in the list: its symbol, else the shortened token address. */
-export const tokenLabel = (l: LegResponse): string => sanitiseSymbol(l.symbol) ?? shortenMiddle(l.mint);
+export const tokenLabel = (l: LegResponse): string => coreTokenLabel(l.mint, l.symbol);
 
 /** An exact fraction "n/d" as a decimal string with `significant` digits (no float on the way). */
 export function fractionToDecimal(fraction: string, significant = 30): string | null {

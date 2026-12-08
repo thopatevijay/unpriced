@@ -101,3 +101,17 @@ jobs:
         run: $RUNNER_TEMP/gitleaks detect --no-banner --redact --exit-code 1 --log-opts="$BASE_SHA..$HEAD_SHA"
       - if: github.event_name != 'pull_request'
         run: $RUNNER_TEMP/gitleaks detect --no-banner --redact --exit-code 1 --log-opts=HEAD
+
+  # M4-04: production dependencies with a known high or critical advisory fail the build. Reads the lockfile and
+  # the npm advisory database; installs nothing. An unfixable finding gets a pnpm override or is listed on the issue.
+  audit:
+    name: dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm audit --prod --audit-level=high
