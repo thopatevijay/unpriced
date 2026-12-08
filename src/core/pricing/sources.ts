@@ -57,18 +57,14 @@ function fromTrades(event: WalletEvent, mint: string, evidence: PricingEvidence)
 }
 
 /**
- * A `trade_price_cache` row holds a single-hop trade signed by the wallet, without token addresses:
- * CoinGecko's `from` token is the one the wallet sold, i.e. its outgoing trade leg. Used only when the
- * event has exactly one outgoing and one incoming trade leg.
+ * A `trade_price_cache` row holds a single-hop, non-anomalous trade of this transaction and the mints it prices.
+ * It is matched by mint exactly as `fromTrades` matches a live trade, so a cached row and the live trade give the
+ * same price: never by direction (a routed swap's CoinGecko hop can start from a token the wallet never sold).
  */
-function fromCache(event: WalletEvent, legs: readonly Leg[], mint: string, evidence: PricingEvidence): SourcedUsd | null {
-  const trades = tradeLegs(legs);
-  const out = trades.filter((l) => l.direction === "out");
-  const into = trades.filter((l) => l.direction === "in");
-  if (out.length !== 1 || into.length !== 1) return null;
+function fromCache(event: WalletEvent, mint: string, evidence: PricingEvidence): SourcedUsd | null {
   const row = (evidence.cachedTrades ?? []).find((c) => c.txSignature === event.signature && c.receiptId !== null);
   if (!row || row.receiptId === null) return null;
-  const text = out[0]?.mint === mint ? row.fromTokenUsd : into[0]?.mint === mint ? row.toTokenUsd : null;
+  const text = row.fromToken === mint ? row.fromTokenUsd : row.toToken === mint ? row.toTokenUsd : null;
   const usd = positiveDecimal(text);
   if (!usd || !text) return null;
   return {
@@ -83,8 +79,8 @@ function fromCache(event: WalletEvent, legs: readonly Leg[], mint: string, evide
 }
 
 /** The sourced USD of `mint` from this transaction's own CoinGecko trade (live, then cached). */
-export function tradeUsd(event: WalletEvent, legs: readonly Leg[], mint: string, evidence: PricingEvidence): SourcedUsd | null {
-  return fromTrades(event, mint, evidence) ?? fromCache(event, legs, mint, evidence);
+export function tradeUsd(event: WalletEvent, mint: string, evidence: PricingEvidence): SourcedUsd | null {
+  return fromTrades(event, mint, evidence) ?? fromCache(event, mint, evidence);
 }
 
 /** Start of the candle of `seconds` that contains `at`, in ms (integer arithmetic on the timestamp). */

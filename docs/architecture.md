@@ -122,7 +122,7 @@ Trust boundaries:
 | `receipts` | `id` | Request path/params, response hash, pool/DEX/block/candle |
 | `fx_hourly` | `(fiat, hour)` | USD→fiat ratio and its source |
 | `ohlc_cache` | `(pool, timeframe, ts)` | Normalised candles; immutable once older than 3 days |
-| `trade_price_cache` | `tx_signature` | USD prices of matched CoinGecko trades |
+| `trade_price_cache` | `tx_signature` | USD prices of matched CoinGecko trades, with the mints they price (matched to legs by mint, as a live trade is) |
 | `dead_records` | `(scan_id, mint)` | Facts-only dead-market record |
 | `rate_buckets` | `key` | Token buckets for CoinGecko, Helius and per-IP limits |
 

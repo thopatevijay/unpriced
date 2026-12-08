@@ -1,7 +1,7 @@
 // Normalised market cache (ADR 0006, architecture §7). Only parsed values are stored (candles, trade
 // prices), never a raw body, and each keeps the receipt of the response it came from. A cached value is
 // used only when it was immutable at fetch time: its data is older than 3 days at `fetched_at`.
-import { and, between, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, between, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { upsertCandles, upsertTradePrices, type AnyDb } from "@/adapters/db";
 import { ohlcCache, ohlcCacheWindows, tradePriceCache } from "@/db/schema";
 import type { CachedTradePrice, SourcedCandle, WalletTrade } from "@/core/market/types";
@@ -98,18 +98,21 @@ export async function writeOhlcWindow(
 }
 
 /**
- * Caches the USD prices of single-hop trades that were older than 3 days at fetch. A multi-hop route has
+ * Caches the USD prices of single-hop, non-anomalous trades that were older than 3 days at fetch, with the
+ * mints they price, so a cached row answers exactly as the live trade would (sources.ts). A multi-hop route has
  * one row per hop under one signature; the cache is keyed by signature, so those are not cached.
  */
 export async function writeTradePrices(db: AnyDb, trades: readonly WalletTrade[], fetchedAt: Date): Promise<number> {
   const bySig = new Map<string, WalletTrade[]>();
   for (const t of trades) bySig.set(t.txSignature, [...(bySig.get(t.txSignature) ?? []), t]);
   const rows = [...bySig.values()]
-    .filter((hops) => hops.length === 1 && isImmutable(hops[0]!.blockTime, fetchedAt))
+    .filter((hops) => hops.length === 1 && !hops[0]!.anomalous && isImmutable(hops[0]!.blockTime, fetchedAt))
     .map(([t]) => ({
       txSignature: t!.txSignature,
       pool: t!.pool,
       block: t!.block,
+      fromToken: t!.fromToken,
+      toToken: t!.toToken,
       fromTokenUsd: t!.fromPriceUsd,
       toTokenUsd: t!.toPriceUsd,
       receiptId: t!.receiptId,
@@ -118,15 +121,23 @@ export async function writeTradePrices(db: AnyDb, trades: readonly WalletTrade[]
   return rows.length;
 }
 
+/** Rows written before migration 0008 carry no mints: they cannot be matched to a leg, so they are not read. */
 export async function readTradePrices(db: AnyDb, signatures: readonly string[]): Promise<Map<string, CachedTradePrice>> {
   const out = new Map<string, CachedTradePrice>();
   if (signatures.length === 0) return out;
-  const rows = await db.select().from(tradePriceCache).where(inArray(tradePriceCache.txSignature, [...signatures]));
+  const t = tradePriceCache;
+  const rows = await db
+    .select()
+    .from(t)
+    .where(and(inArray(t.txSignature, [...signatures]), isNotNull(t.fromToken), isNotNull(t.toToken)));
   for (const r of rows) {
+    if (r.fromToken === null || r.toToken === null) continue;
     out.set(r.txSignature, {
       txSignature: r.txSignature,
       pool: r.pool,
       block: r.block,
+      fromToken: r.fromToken,
+      toToken: r.toToken,
       fromTokenUsd: r.fromTokenUsd,
       toTokenUsd: r.toTokenUsd,
       receiptId: r.receiptId,

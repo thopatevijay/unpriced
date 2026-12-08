@@ -66,7 +66,7 @@ export function impliedFill(event: WalletEvent, legs: readonly Leg[], evidence: 
   const pair = swapPair(event, legs);
   if (!pair) return [];
   for (const c of candidates(pair[0], pair[1], evidence)) {
-    const src = tradeUsd(event, legs, c.leg.mint, evidence)
+    const src = tradeUsd(event, c.leg.mint, evidence)
       ?? candleUsd(evidence.tokenCandles?.[c.leg.mint], event.blockTime, c.leg.mint, null);
     if (!src) continue;
     // The side priced first keeps the tier that priced it: this transaction's trade (own_fill) or its pool's candle.

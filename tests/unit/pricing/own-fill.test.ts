@@ -81,11 +81,23 @@ describe("own_fill (AC1)", () => {
 
   it("uses a trade_price_cache row by signature when no live trade is passed", () => {
     const priced = assignPrice(e, e.legs, {
-      cachedTrades: [{ txSignature: e.signature, pool: cg.pool, block: cg.block, fromTokenUsd: cg.fromPriceUsd, toTokenUsd: cg.toPriceUsd, receiptId: cg.receiptId }],
+      cachedTrades: [{ txSignature: e.signature, pool: cg.pool, block: cg.block, fromToken: cg.fromToken, toToken: cg.toToken, fromTokenUsd: cg.fromPriceUsd, toTokenUsd: cg.toPriceUsd, receiptId: cg.receiptId }],
     });
     const t = priced.find((p) => p.n === token.n)!;
     expect(t.assignment).toEqual(token.assignment);
     expect(t.receipt!.source).toBe("cached_trade");
+  });
+
+  it("a cached row matches legs by mint, as the live trade does: a routed hop's from-token the wallet never sold prices nothing (BL-01 7504151506)", () => {
+    // Real case (price-scan-3v1tqulu, 6768KH1L…): the wallet sold SOL, CoinGecko's single hop is USDC → token.
+    const usdc = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    const routed = { ...cg, fromToken: usdc, fromPriceUsd: "1.0021086141235449724204866947601186290837803249900448434207411" };
+    const live = assignPrice(e, e.legs, { trades: [routed] });
+    const cached = assignPrice(e, e.legs, {
+      cachedTrades: [{ txSignature: e.signature, pool: cg.pool, block: cg.block, fromToken: usdc, toToken: cg.toToken, fromTokenUsd: routed.fromPriceUsd, toTokenUsd: cg.toPriceUsd, receiptId: cg.receiptId }],
+    });
+    expect(cached.map((p) => p.assignment)).toEqual(live.map((p) => p.assignment));
+    expect(cached.find((p) => p.n === sol.n)!.assignment.usdUnitPrice).not.toBe(toDecimal(parseDecimal(routed.fromPriceUsd), 30));
   });
 });
 

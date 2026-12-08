@@ -92,7 +92,7 @@ export function priceOwnFill(event: WalletEvent, shape: OwnFillShape, src: Sourc
 export function ownFill(event: WalletEvent, legs: readonly Leg[], evidence: PricingEvidence): LegPrice[] {
   const shape = ownFillShape(event, legs);
   if (!shape) return [];
-  const src = tradeUsd(event, legs, shape.reference.mint, evidence);
+  const src = tradeUsd(event, shape.reference.mint, evidence);
   return src ? priceOwnFill(event, shape, src, "own_fill") : [];
 }
 

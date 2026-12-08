@@ -31,6 +31,12 @@ const SENTINEL_KEY = `m206-sentinel-${randomBytes(8).toString("hex")}`;
 const M1_WALLET = { label: "token2022-holder", fixtures: "price-scan-2gvbc7up" } as const;
 const RICH_WALLET = { label: "pumpfun-trader", fixtures: "price-scan-3v1tqulu" } as const;
 const log = createLogger({ level: "silent" });
+/**
+ * The replayed client's clock (BL-01 7504151506). Its trades are of 2026-12-04/05; pinned 3+ days later, every
+ * single-hop trade is immutable at fetch and goes to trade_price_cache, so the resume test always exercises the
+ * cached-trade path (it did only from 2026-12-08 on when the clock was today's).
+ */
+const REPLAY_NOW = new Date("2026-12-10T00:00:00Z");
 
 let probe: Pool;
 const db = (): AnyDb => getDb();
@@ -115,7 +121,7 @@ function deps(market: MarketData, extra: Partial<PriceDeps> = {}): PriceDeps {
 
 function replayMarket(scanId: string, fixtures: string, opts: Partial<Parameters<typeof createCoingeckoMarket>[0]> = {}, inject?: (n: number) => number | undefined) {
   const replay = scanReplayFetch(fixtures, inject);
-  const market = createCoingeckoMarket({ apiKey: SENTINEL_KEY, db: db(), scanId, fetch: replay.fetch, logger: log, sleep: async () => {}, ...opts });
+  const market = createCoingeckoMarket({ apiKey: SENTINEL_KEY, db: db(), scanId, fetch: replay.fetch, logger: log, sleep: async () => {}, now: () => REPLAY_NOW, ...opts });
   return { market, replay };
 }
 
@@ -200,6 +206,8 @@ describe.skipIf(!isLocal)("price step (M2-06)", () => {
     expect((await runPriceChunk(deps(second.market, { concurrency: 1 }), id, false)).done).toBe(true);
 
     expect(second.made.filter((call) => first.made.includes(call))).toEqual([]);
+    // The resumed step read trade prices the killed one cached: a cached row must price as the live trade does.
+    expect((await probe.query<{ n: number }>("SELECT count(*)::int AS n FROM trade_price_cache")).rows[0]!.n).toBeGreaterThan(0);
     // A re-plan needs at most what the clean run asked for (evidence already in can make later needs smaller).
     expect(second.made.every((call) => a.made.includes(call))).toBe(true);
     expect(await assignmentCount(id)).toBe(await assignmentCount(clean));

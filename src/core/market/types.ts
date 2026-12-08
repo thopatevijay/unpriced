@@ -205,6 +205,8 @@ export interface CachedTradePrice {
   txSignature: string;
   pool: string;
   block: number;
+  fromToken: string;
+  toToken: string;
   fromTokenUsd: string | null;
   toTokenUsd: string | null;
   receiptId: number | null;

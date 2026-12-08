@@ -252,6 +252,10 @@ export const tradePriceCache = pgTable("trade_price_cache", {
   block: bigint("block", { mode: "number" }).notNull(),
   fromTokenUsd: decimal("from_token_usd"),
   toTokenUsd: decimal("to_token_usd"),
+  // The mints the two prices belong to: a row is matched to a leg by mint, never by direction (a routed
+  // trade's hop need not start with the token the wallet sold). Null on rows written before 0008: unused.
+  fromToken: text("from_token"),
+  toToken: text("to_token"),
   fetchedAt: tz("fetched_at").notNull().defaultNow(),
   // The receipt of the response the prices came from (M2-02): a cached price still carries its proof.
   receiptId: bigint("receipt_id", { mode: "number" }).references(() => receipts.id, { onDelete: "restrict" }),
