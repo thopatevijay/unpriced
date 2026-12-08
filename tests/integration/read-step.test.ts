@@ -1,6 +1,6 @@
 // M1-03 history read against docker Postgres, replaying the recorded M0-03 Helius responses through the
 // product's HTTP client. Runs when TEST_DATABASE_URL or DATABASE_URL_UNPOOLED points at a LOCAL Postgres
-// (CI sets TEST_DATABASE_URL); skips otherwise. Own database `unpriced_read_step_test`, recreated per run.
+// (CI sets TEST_DATABASE_URL); skips otherwise. Own database `unpriced_read_step_test_<time>_<hex>`, one per run (stale ones pruned).
 // In the `workflow` vitest project, so one test drives the real Workflow (Local World) end to end.
 import { randomBytes } from "node:crypto";
 import { Writable } from "node:stream";
@@ -28,7 +28,7 @@ import {
   WALLET_SCRIPTS,
 } from "../helpers/helius-replay";
 import { legTotals, ownerTruth } from "../helpers/ledger-truth";
-import { resolveLocalDb } from "../helpers/local-db";
+import { createScratch, resolveLocalDb } from "../helpers/local-db";
 
 const { url: baseUrl, isLocal } = resolveLocalDb();
 const TEST_DB = "unpriced_read_step_test";
@@ -103,11 +103,9 @@ describe.skipIf(!isLocal)("read step (M1-03)", () => {
   let admin: Pool;
 
   beforeAll(async () => {
-    admin = new Pool({ connectionString: baseUrl, max: 1 });
-    await admin.query(`DROP DATABASE IF EXISTS ${TEST_DB} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${TEST_DB}`);
-    const url = new URL(baseUrl);
-    url.pathname = `/${TEST_DB}`;
+    const scratch = await createScratch(baseUrl, TEST_DB);
+    admin = scratch.admin;
+    const url = new URL(scratch.url);
     process.env.DATABASE_URL = url.toString();
     probe = new Pool({ connectionString: url.toString(), max: 2 });
     await migrate(drizzle({ client: probe, schema }), { migrationsFolder: "drizzle" });

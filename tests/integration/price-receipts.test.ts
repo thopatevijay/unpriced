@@ -26,7 +26,7 @@ import { runPriceChunk } from "@/workflows/price";
 import { runReadChunk } from "@/workflows/read-history";
 import { scanReplayFetch } from "../helpers/coingecko-scan-replay";
 import { replayFetch, WALLET_SCRIPTS } from "../helpers/helius-replay";
-import { resolveLocalDb } from "../helpers/local-db";
+import { createScratch, resolveLocalDb } from "../helpers/local-db";
 
 const { url: baseUrl, isLocal } = resolveLocalDb();
 const TEST_DB = "unpriced_price_receipts_test";
@@ -80,11 +80,9 @@ describe.skipIf(!isLocal)("receipts on recorded scans (M2-07)", () => {
   }
 
   beforeAll(async () => {
-    admin = new Pool({ connectionString: baseUrl, max: 1 });
-    await admin.query(`DROP DATABASE IF EXISTS ${TEST_DB} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${TEST_DB}`);
-    const url = new URL(baseUrl);
-    url.pathname = `/${TEST_DB}`;
+    const scratch = await createScratch(baseUrl, TEST_DB);
+    admin = scratch.admin;
+    const url = new URL(scratch.url);
     process.env.DATABASE_URL = url.toString();
     probe = new Pool({ connectionString: url.toString(), max: 2 });
     await migrate(drizzle({ client: probe, schema }), { migrationsFolder: "drizzle" });

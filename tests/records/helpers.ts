@@ -12,6 +12,7 @@ import type { MarketData } from "@/core/market/port";
 import { newScanId } from "@/core/scans/ids";
 import type { ScanStatus } from "@/core/scans/types";
 import * as schema from "@/db/schema";
+import { createScratch } from "../helpers/local-db";
 
 export const FIXTURES = "records";
 export const MINTS = {
@@ -30,14 +31,11 @@ export const RECORDED_AT = new Date(
   (JSON.parse(readFileSync(`tests/fixtures/coingecko/${FIXTURES}/manifest.json`, "utf8")) as { recordedAt: string }[])[0]!.recordedAt,
 );
 
-export async function scratchDb(name: string, baseUrl: string): Promise<{ admin: Pool; probe: Pool }> {
-  const admin = new Pool({ connectionString: baseUrl, max: 1 });
-  await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
-  await admin.query(`CREATE DATABASE ${name}`);
-  const url = new URL(baseUrl);
-  url.pathname = `/${name}`;
-  process.env.DATABASE_URL = url.toString();
-  const probe = new Pool({ connectionString: url.toString(), max: 2 });
+/** A fresh, migrated per-run database `<base>_<time>_<hex>` (BL-01 7477073734). */
+export async function scratchDb(base: string, baseUrl: string): Promise<{ admin: Pool; probe: Pool }> {
+  const { url, admin } = await createScratch(baseUrl, base);
+  process.env.DATABASE_URL = url;
+  const probe = new Pool({ connectionString: url, max: 2 });
   await migrate(drizzle({ client: probe, schema }), { migrationsFolder: "drizzle" });
   return { admin, probe };
 }

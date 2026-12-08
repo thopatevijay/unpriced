@@ -12,7 +12,9 @@ import { koinlyCsvHref } from "./koinly-api";
 
 type Token = KoinlyIndexResponse["tokens"][number];
 
-export const tokenLabel = (token: Token): string => token.symbol ?? t("export.koinly.step.unknownSymbol", { short: shortenMiddle(token.mint, 4) });
+/** The symbol, or "Token 5EAsWQ…3Lpump" (README §9: addresses shorten to first 6 … last 6; BL-01 7480212884 item 3). */
+export const tokenLabel = (token: Pick<Token, "mint" | "symbol">): string =>
+  token.symbol ?? t("export.koinly.step.unknownSymbol", { short: shortenMiddle(token.mint) });
 
 function DownloadButton({ href, fileName, id }: { href: string; fileName: string; id: string }) {
   const [downloaded, setDownloaded] = useState(false);

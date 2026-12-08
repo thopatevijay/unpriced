@@ -18,7 +18,7 @@ import {
 } from "@/adapters/db";
 import * as schema from "@/db/schema";
 import type { Leg, WalletEvent } from "@/core/ledger/types";
-import { resolveLocalDb } from "../helpers/local-db";
+import { createScratch, resolveLocalDb } from "../helpers/local-db";
 
 const { url, isLocal } = resolveLocalDb();
 
@@ -62,13 +62,16 @@ const leg = (n: number, rawAmount = "1000000"): Leg => ({
 
 describe.skipIf(!isLocal)("db schema (M1-01)", () => {
   let pool: Pool;
+  let admin: Pool | undefined;
   let db: NodePgDatabase<typeof schema>;
   let scanId: string;
   let legIds: number[];
   let receiptId: number;
 
   beforeAll(async () => {
-    pool = new Pool({ connectionString: url, max: 2 });
+    const scratch = await createScratch(url, "unpriced_db_schema_test");
+    admin = scratch.admin;
+    pool = new Pool({ connectionString: scratch.url, max: 2 });
     db = drizzle({ client: pool, schema });
     await migrate(db, { migrationsFolder: "drizzle" });
     scanId = await newScan();
@@ -91,6 +94,7 @@ describe.skipIf(!isLocal)("db schema (M1-01)", () => {
 
   afterAll(async () => {
     await pool?.end();
+    await admin?.end();
   });
 
   async function newScan(): Promise<string> {

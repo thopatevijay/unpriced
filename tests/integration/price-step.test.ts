@@ -23,7 +23,7 @@ import { runPriceChunk, type PriceDeps } from "@/workflows/price";
 import { runReadChunk } from "@/workflows/read-history";
 import { scanReplayFetch, startScanReplayServer } from "../helpers/coingecko-scan-replay";
 import { replayFetch, startReplayServer, WALLET_SCRIPTS } from "../helpers/helius-replay";
-import { resolveLocalDb } from "../helpers/local-db";
+import { createScratch, resolveLocalDb } from "../helpers/local-db";
 
 const { url: baseUrl, isLocal } = resolveLocalDb();
 const TEST_DB = "unpriced_price_step_test";
@@ -129,11 +129,9 @@ describe.skipIf(!isLocal)("price step (M2-06)", () => {
   let admin: Pool;
 
   beforeAll(async () => {
-    admin = new Pool({ connectionString: baseUrl, max: 1 });
-    await admin.query(`DROP DATABASE IF EXISTS ${TEST_DB} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${TEST_DB}`);
-    const url = new URL(baseUrl);
-    url.pathname = `/${TEST_DB}`;
+    const scratch = await createScratch(baseUrl, TEST_DB);
+    admin = scratch.admin;
+    const url = new URL(scratch.url);
     process.env.DATABASE_URL = url.toString();
     probe = new Pool({ connectionString: url.toString(), max: 2 });
     await migrate(drizzle({ client: probe, schema }), { migrationsFolder: "drizzle" });

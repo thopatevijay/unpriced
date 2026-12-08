@@ -17,10 +17,14 @@ export function Address({ value, copyLabel, display }: { value: string; copyLabe
       setCopied(false);
     }
   }
+  const text = display ?? shortenMiddle(value);
+  // A shortened form ("J1toso…7kGCPn", "sha256 612d09…3a0fe7") never breaks, so it reads as one value; a full address
+  // shown in place may still break anywhere to fit (BL-01 7472005503 items 4 and 10).
+  const wrap = text === value ? "break-all" : "whitespace-nowrap";
   return (
     <span className="inline-flex max-w-full items-center gap-1 align-middle">
-      <span className="font-mono text-sm break-all" title={value}>
-        {display ?? shortenMiddle(value)}
+      <span className={`font-mono text-sm ${wrap}`} title={value}>
+        {text}
       </span>
       <button
         type="button"

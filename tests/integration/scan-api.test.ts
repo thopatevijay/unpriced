@@ -1,7 +1,7 @@
 // M1-02 scan API end to end: route handlers → Postgres (docker) → Vercel Workflow (Local World, in-process
 // through @workflow/vitest) → the scan reaches `complete`. Runs when TEST_DATABASE_URL or
 // DATABASE_URL_UNPOOLED points at a LOCAL Postgres (CI sets TEST_DATABASE_URL); skips otherwise.
-// It works in its own database (`unpriced_scan_api_test`, recreated per run) so its rate buckets and
+// It works in its own database (`unpriced_scan_api_test_<time>_<hex>`, one per run (stale ones pruned)) so its rate buckets and
 // daily counters never mix with other tests, and it refuses any non-local host.
 import { randomBytes } from "node:crypto";
 import { Writable } from "node:stream";
@@ -19,7 +19,7 @@ import { MAX_STEPS_PER_SCAN } from "@/core/scans/limits";
 import { getDb } from "@/db/client";
 import * as schema from "@/db/schema";
 import { startReplayServer } from "../helpers/helius-replay";
-import { resolveLocalDb } from "../helpers/local-db";
+import { createScratch, resolveLocalDb } from "../helpers/local-db";
 
 const { url: baseUrl, isLocal } = resolveLocalDb();
 const TEST_DB = "unpriced_scan_api_test";
@@ -95,11 +95,9 @@ describe.skipIf(!isLocal)("scan API + workflow (M1-02)", () => {
     // answered with a recorded empty terminal page.
     helius = await startReplayServer({ signatures: [], full: [], terminal: "pumpfun-trader/signatures-last.json" });
     process.env.SOLANA_RPC_URL = helius.url;
-    admin = new Pool({ connectionString: baseUrl, max: 1 });
-    await admin.query(`DROP DATABASE IF EXISTS ${TEST_DB} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${TEST_DB}`);
-    const url = new URL(baseUrl);
-    url.pathname = `/${TEST_DB}`;
+    const scratch = await createScratch(baseUrl, TEST_DB);
+    admin = scratch.admin;
+    const url = new URL(scratch.url);
     // The route handlers and the Workflow steps both reach Postgres through getDb(), which reads this.
     process.env.DATABASE_URL = url.toString();
     probe = new Pool({ connectionString: url.toString(), max: 2 });

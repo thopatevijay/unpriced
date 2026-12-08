@@ -12,7 +12,7 @@ import { SOL_MINT } from "@/core/pricing/reference-assets";
 import { koinlyIndexResponseSchema } from "@/core/scans/api-schemas";
 import { newScanId } from "@/core/scans/ids";
 import * as schema from "@/db/schema";
-import { resolveLocalDb } from "../helpers/local-db";
+import { createScratch, resolveLocalDb } from "../helpers/local-db";
 
 const { url, isLocal } = resolveLocalDb();
 const MINT = "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4";
@@ -27,13 +27,16 @@ const leg = (n: number, mint: string, rawAmount: string, decimals: number, direc
 
 describe.skipIf(!isLocal)("Koinly Custom Prices API (M3-03)", () => {
   let pool: Pool;
+  let admin: Pool | undefined;
   let db: NodePgDatabase<typeof schema>;
   let scanId: string;
   let handler: ReturnType<typeof createKoinlyExportHandler>;
   const get = (id: string, query = "") => handler(id, new URL(`${ORIGIN}/api/scans/${id}/exports/koinly-custom-prices${query}`));
 
   beforeAll(async () => {
-    pool = new Pool({ connectionString: url, max: 2 });
+    const scratch = await createScratch(url, "unpriced_koinly_export_api_test");
+    admin = scratch.admin;
+    pool = new Pool({ connectionString: scratch.url, max: 2 });
     db = drizzle({ client: pool, schema });
     await migrate(db, { migrationsFolder: "drizzle" });
     scanId = newScanId();
@@ -58,6 +61,7 @@ describe.skipIf(!isLocal)("Koinly Custom Prices API (M3-03)", () => {
 
   afterAll(async () => {
     await pool?.end();
+    await admin?.end();
   });
 
   it("the index answers 200 on a partial scan, SOL left out, value at stake exact", async () => {

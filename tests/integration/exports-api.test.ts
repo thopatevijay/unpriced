@@ -13,7 +13,7 @@ import type { Leg } from "@/core/ledger/types";
 import { SOL_MINT } from "@/core/pricing/reference-assets";
 import { newScanId } from "@/core/scans/ids";
 import * as schema from "@/db/schema";
-import { resolveLocalDb } from "../helpers/local-db";
+import { createScratch, resolveLocalDb } from "../helpers/local-db";
 
 const { url, isLocal } = resolveLocalDb();
 const TOKEN = "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4";
@@ -25,13 +25,16 @@ const leg = (n: number, mint: string, rawAmount: string, decimals: number, direc
 
 describe.skipIf(!isLocal)("exports API (M3-04)", () => {
   let pool: Pool;
+  let admin: Pool | undefined;
   let db: NodePgDatabase<typeof schema>;
   let scanId: string;
   let handler: ReturnType<typeof createExportHandler>;
   const get = (format: string, query = "") => handler(scanId, format, new URL(`${ORIGIN}/api/scans/${scanId}/exports/${format}${query}`));
 
   beforeAll(async () => {
-    pool = new Pool({ connectionString: url, max: 2 });
+    const scratch = await createScratch(url, "unpriced_exports_api_test");
+    admin = scratch.admin;
+    pool = new Pool({ connectionString: scratch.url, max: 2 });
     db = drizzle({ client: pool, schema });
     await migrate(db, { migrationsFolder: "drizzle" });
     scanId = newScanId();
@@ -66,6 +69,7 @@ describe.skipIf(!isLocal)("exports API (M3-04)", () => {
 
   afterAll(async () => {
     await pool?.end();
+    await admin?.end();
   });
 
   it.each(EXPORT_FORMATS)("%s returns 200 on a `partial` scan (M3-01: treated like complete), with an attachment carrying the attribution", async (format) => {

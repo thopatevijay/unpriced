@@ -1,7 +1,7 @@
 // M2-03 FX loader and the read-time fiat API against a real Postgres (docker), fed by RECORDED CoinGecko
 // `market_chart/range` responses (tests/fixtures/coingecko/market-chart-range/market_chart_*.json, solana
 // hourly 2026-11-01..03 in usd/inr/brl) through the real SDK, transport and adapter (no network, no key).
-// Own database (`unpriced_fx_test`, recreated per run); fails (never skips) under VITEST_REQUIRE_DB=1.
+// Own database (`unpriced_fx_test_<time>_<hex>`, one per run (stale ones pruned)); fails (never skips) under VITEST_REQUIRE_DB=1.
 import { readFileSync } from "node:fs";
 import { Writable } from "node:stream";
 import { and, asc, eq } from "drizzle-orm";
@@ -20,7 +20,7 @@ import type { Fiat } from "@/core/pricing/currencies";
 import { eventsResponseSchema } from "@/core/scans/api-schemas";
 import { newScanId } from "@/core/scans/ids";
 import * as schema from "@/db/schema";
-import { resolveLocalDb } from "../helpers/local-db";
+import { createScratch, resolveLocalDb } from "../helpers/local-db";
 
 const { url: baseUrl, isLocal } = resolveLocalDb();
 const TEST_DB = "unpriced_fx_test";
@@ -60,11 +60,9 @@ describe.skipIf(!isLocal)("FX hourly loader and read-time fiat (M2-03)", () => {
   const cg = chartReplay();
 
   beforeAll(async () => {
-    admin = new Pool({ connectionString: baseUrl, max: 1 });
-    await admin.query(`DROP DATABASE IF EXISTS ${TEST_DB} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${TEST_DB}`);
-    const url = new URL(baseUrl);
-    url.pathname = `/${TEST_DB}`;
+    const scratch = await createScratch(baseUrl, TEST_DB);
+    admin = scratch.admin;
+    const url = new URL(scratch.url);
     pool = new Pool({ connectionString: url.toString(), max: 10 });
     db = drizzle({ client: pool, schema });
     await migrate(db, { migrationsFolder: "drizzle" });

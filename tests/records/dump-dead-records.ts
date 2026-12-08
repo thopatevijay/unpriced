@@ -29,7 +29,7 @@ try {
   writeFileSync(OUT, `${JSON.stringify({ recordedAt: RECORDED_AT, source: `tests/fixtures/coingecko/${FIXTURES}`, rows: stable, receipts }, null, 2)}\n`);
   console.log(`${OUT}: ${rows.length} rows, ${receipts.length} receipts`);
 } finally {
-  // The scratch database stays until the next run drops it (scratchDb); the app pool still holds a connection to it.
+  // The scratch database stays until a later run prunes it (createScratch); the app pool still holds a connection to it.
   await probe.end();
   await admin.end();
   process.exit(0);

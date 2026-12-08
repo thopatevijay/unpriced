@@ -1,6 +1,6 @@
 // M2-02 market adapter against a real Postgres (docker): the real SDK, transport, bucket, scan cap,
 // receipts and cache, fed by RECORDED CoinGecko responses through an injected fetch (no network, no
-// key). Works in its own database (`unpriced_cg_adapter_test`, recreated per run) so its `coingecko`
+// key). Works in its own database (`unpriced_cg_adapter_test_<time>_<hex>`, one per run (stale ones pruned)) so its `coingecko`
 // bucket never meets another test's; refuses any non-local host; fails (never skips) under
 // VITEST_REQUIRE_DB=1.
 import { randomBytes } from "node:crypto";
@@ -19,7 +19,7 @@ import { createLogger } from "@/adapters/logging/logger";
 import { BudgetExceeded, SchemaMismatch, type MarketData } from "@/core/market/port";
 import * as schema from "@/db/schema";
 import { fixture, replay, type Replay } from "../helpers/coingecko-replay";
-import { resolveLocalDb } from "../helpers/local-db";
+import { createScratch, resolveLocalDb } from "../helpers/local-db";
 
 const { url: baseUrl, isLocal } = resolveLocalDb();
 const TEST_DB = "unpriced_cg_adapter_test";
@@ -46,11 +46,9 @@ describe.skipIf(!isLocal)("CoinGecko market adapter (M2-02)", () => {
   let db: NodePgDatabase<typeof schema>;
 
   beforeAll(async () => {
-    admin = new Pool({ connectionString: baseUrl, max: 1 });
-    await admin.query(`DROP DATABASE IF EXISTS ${TEST_DB} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${TEST_DB}`);
-    const url = new URL(baseUrl);
-    url.pathname = `/${TEST_DB}`;
+    const scratch = await createScratch(baseUrl, TEST_DB);
+    admin = scratch.admin;
+    const url = new URL(scratch.url);
     pool = new Pool({ connectionString: url.toString(), max: 25 });
     db = drizzle({ client: pool, schema });
     await migrate(db, { migrationsFolder: "drizzle" });

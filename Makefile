@@ -6,6 +6,13 @@ APP_PORT := $(shell echo $$((3000 + $(PORT_OFFSET))))
 PG_PORT := $(shell echo $$((5432 + $(PORT_OFFSET))))
 export PG_PORT
 
+# Offset 0 is the ONE shared Postgres on :5432. Compose names a project after the directory, so `make db-up`
+# in a worktree used to start a second container on :5432 (BL-01 7482702072). Every checkout at offset 0 now
+# joins the main checkout's project, `unpriced`; other offsets keep their own per-worktree project.
+ifeq ($(PORT_OFFSET),0)
+export COMPOSE_PROJECT_NAME := unpriced
+endif
+
 DEV_PID := .next-dev.pid
 
 .PHONY: up down check db-up
