@@ -7,28 +7,69 @@ import { t } from "@/app/lib/messages";
 import type { SeriesPoint } from "./view-model";
 
 // Drawn at about its rendered size (max 28 rem wide), so the labels stay readable at every width.
-const W = 340;
+const BASE_W = 340;
 const H = 190;
 const FONT = 13;
-const PAD = { top: 16, right: 70, bottom: 30, left: 66 };
+/** Space between a label and the axis line or the point it names. */
+const GAP = 6;
+/** The plot keeps at least this width: very long labels widen the viewBox instead of squeezing the line away. */
+const MIN_PLOT = 160;
 
 const dayMs = (day: string) => Date.parse(`${day}T00:00:00Z`);
 const usd = (v: string | number) => formatMoney(String(v), "usd");
 
-function geometry(points: readonly SeriesPoint[]) {
+/**
+ * An upper bound on a label's drawn width, in viewBox units at `font` px. The face is the system UI font (tabular
+ * digits), which the server cannot measure, so the per-glyph widths are generous: wider than system-ui / SF, Segoe
+ * UI, Roboto and Noto Sans. A label sized by this is never clipped (BL-01 7521767641).
+ */
+export function labelWidth(text: string, font = FONT): number {
+  let em = 0;
+  for (const ch of text) {
+    if (/[,.\s  ]/.test(ch)) em += 0.36;
+    else if (/[MW]/.test(ch)) em += 0.95;
+    else if (/[A-Z]/.test(ch) || !/[\x20-\x7e]/.test(ch)) em += 0.8;
+    else em += 0.66;
+  }
+  return Math.ceil(em * font);
+}
+
+export interface ChartLayout {
+  width: number;
+  pad: { top: number; right: number; bottom: number; left: number };
+}
+
+/**
+ * The y-axis labels sit right-aligned in a left gutter as wide as the longest of them; the right gutter holds the
+ * label at the last point. Any currency prefix and any length fits inside the viewBox.
+ */
+export function chartLayout(yLabels: readonly string[], lastLabel: string): ChartLayout {
+  const left = Math.max(...yLabels.map((l) => labelWidth(l))) + GAP + 2;
+  const right = labelWidth(lastLabel) + GAP + 2;
+  const width = left + Math.max(MIN_PLOT, BASE_W - left - right) + right;
+  return { width, pad: { top: 16, right, bottom: 30, left } };
+}
+
+const yMaxOf = (points: readonly SeriesPoint[]) => Math.max(...points.map((p) => Number(p.volume))) || 1;
+
+function geometry(points: readonly SeriesPoint[], { width, pad }: ChartLayout) {
   const xs = points.map((p) => dayMs(p.day));
   const ys = points.map((p) => Number(p.volume));
   const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
-  const yMax = Math.max(...ys) || 1;
-  const x = (v: number) => PAD.left + (x1 === x0 ? (W - PAD.left - PAD.right) / 2 : ((v - x0) / (x1 - x0)) * (W - PAD.left - PAD.right));
-  const y = (v: number) => PAD.top + (1 - v / yMax) * (H - PAD.top - PAD.bottom);
-  return { coords: points.map((_, i) => [x(xs[i]!), y(ys[i]!)] as const), yMax, y };
+  const yMax = yMaxOf(points);
+  const plotW = width - pad.left - pad.right;
+  const x = (v: number) => pad.left + (x1 === x0 ? plotW / 2 : ((v - x0) / (x1 - x0)) * plotW);
+  const y = (v: number) => pad.top + (1 - v / yMax) * (H - pad.top - pad.bottom);
+  return { coords: points.map((_, i) => [x(xs[i]!), y(ys[i]!)] as const), y };
 }
 
 function Svg({ points }: { points: readonly SeriesPoint[] }) {
-  const { coords, yMax, y } = geometry(points);
   const first = points[0]!;
   const last = points.at(-1)!;
+  const yMax = yMaxOf(points);
+  const layout = chartLayout([usd(0), usd(yMax)], usd(last.volume));
+  const { width: W, pad: PAD } = layout;
+  const { coords, y } = geometry(points, layout);
   const [lx, ly] = coords.at(-1)!;
   const label = t("deadTokens.record.chart.label", {
     count: points.length,
@@ -42,8 +83,8 @@ function Svg({ points }: { points: readonly SeriesPoint[] }) {
       <g className="text-ink-muted" fill="currentColor" fontSize={FONT}>
         <line x1={PAD.left} x2={W - PAD.right} y1={y(0)} y2={y(0)} stroke="currentColor" strokeWidth="1" />
         <line x1={PAD.left} x2={W - PAD.right} y1={y(yMax)} y2={y(yMax)} stroke="currentColor" strokeWidth="0.5" strokeDasharray="2 3" />
-        <text x={PAD.left - 6} y={y(0) + 4} textAnchor="end">{usd(0)}</text>
-        <text x={PAD.left - 6} y={y(yMax) + 4} textAnchor="end">{usd(yMax)}</text>
+        <text x={PAD.left - GAP} y={y(0) + 4} textAnchor="end">{usd(0)}</text>
+        <text x={PAD.left - GAP} y={y(yMax) + 4} textAnchor="end">{usd(yMax)}</text>
         <text x={PAD.left} y={H - 8}>{formatDateUtc(`${first.day}T00:00:00Z`)}</text>
         <text x={W - PAD.right} y={H - 8} textAnchor="end">{formatDateUtc(`${last.day}T00:00:00Z`)}</text>
       </g>
@@ -51,7 +92,7 @@ function Svg({ points }: { points: readonly SeriesPoint[] }) {
       {coords.map(([px, py], i) => (
         <circle key={points[i]!.day} cx={px} cy={py} r="2.5" fill="currentColor" />
       ))}
-      <text x={lx + 6} y={Math.max(ly, PAD.top + 8) + 4} fontSize={FONT} fill="currentColor">{usd(last.volume)}</text>
+      <text x={lx + GAP} y={Math.max(ly, PAD.top + 8) + 4} fontSize={FONT} fill="currentColor">{usd(last.volume)}</text>
     </svg>
   );
 }

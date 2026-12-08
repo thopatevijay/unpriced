@@ -155,6 +155,15 @@ test("7. a dead token's record page", async ({ page }) => {
   await expect(page.getByTestId("dead-record")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("dead-mint").first()).toContainText(seeded.deadMint!.slice(0, 6));
   await expect(page.getByTestId("dead-attribution").first()).toContainText(ATTRIBUTION);
+  // BL-01 7521767641: every chart label, measured in the browser's own font, lies inside the viewBox (never clipped).
+  const outside = await page.getByTestId("dead-chart").evaluate((svg: SVGSVGElement) => {
+    const vb = svg.viewBox.baseVal;
+    return [...svg.querySelectorAll("text")]
+      .map((t) => ({ text: t.textContent, box: t.getBBox() }))
+      .filter(({ box }) => box.x < vb.x || box.x + box.width > vb.x + vb.width)
+      .map(({ text, box }) => `${text} [${box.x.toFixed(1)}, ${(box.x + box.width).toFixed(1)}] of ${vb.width}`);
+  });
+  expect(outside).toEqual([]);
 });
 
 test("8. Koinly Custom Prices download (content checked) and the generic JSON export", async ({ page }) => {
