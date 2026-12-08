@@ -52,8 +52,9 @@ here.
 
 | Run | Scans (eligible) | Within 3 min | SLO | Source |
 |---|---|---|---|---|
-| M4-07 load test, recorded fixtures, local `next dev`, 2026-12-08 (20 concurrent scans of the 208 tx pump.fun trader per scenario) | 62: steady 20, throttled 20, outage 20, caps 2 | 31: steady 20, throttled 7, outage 2, caps 2 | **50.0%** overall. Steady **100%** (p95 167.9 s); throttled 35% (p95 198.2 s); outage 10% (p95 338.6 s, a 60 s CoinGecko outage by design) | `docs/evidence/load-test.md` (the SQL above, run verbatim per scenario) |
+| M4-GATE re-run of the M4-07 load test, commit `69a449a`, recorded fixtures, local `next dev`, 2026-12-08 (20 concurrent scans of the 208 tx pump.fun trader per scenario) | 62: steady 20, throttled 20, outage 20, caps 2 | 56: steady 20, throttled 20, outage 14, caps 2 | **90.3%** overall. Steady **100%** (p95 134.4 s); throttled **100%** (p95 145.8 s); outage 70% (p95 233.0 s, a 60 s CoinGecko outage by design; 0 failed) | `docs/evidence/load-test.md` (the SQL above, run verbatim per scenario). **Current value** |
+| Earlier M4-07 gate run (superseded by the row above; before the sliding-window limits, #129), recorded fixtures, local `next dev`, 2026-12-08 (20 concurrent scans of the 208 tx pump.fun trader per scenario) | 62: steady 20, throttled 20, outage 20, caps 2 | 31: steady 20, throttled 7, outage 2, caps 2 | **50.0%** overall. Steady **100%** (p95 167.9 s); throttled 35% (p95 198.2 s); outage 10% (p95 338.6 s, a 60 s CoinGecko outage by design) | `docs/evidence/load-test.md` (the SQL above, run verbatim per scenario) |
 
-Under 20 concurrent scans the duration is set by the shared CoinGecko budget (450 RPM; 1,042 CoinGecko requests for the
-20 steady scans), not by the per-scan work: the warm-up scan alone took 15.5 s. The load run's CoinGecko count is inflated by
+Under 20 concurrent scans the duration is set by the shared CoinGecko budget (450 RPM; 1,033 CoinGecko requests for the
+20 steady scans in the current run), not by the per-scan work: the warm-up scan alone took 10.3 s. The load run's CoinGecko count is inflated by
 recording gaps (see the load-test report), so these durations are pessimistic for that mix.
