@@ -12,7 +12,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { pickCurrency } from "../helpers/currency-picker";
 import { WALLET_SCRIPTS } from "../helpers/helius-replay";
 import { hydrated, injectOutage, json, seedDeadRecords, startScan, waitForRates, waitForTerminal } from "./harness";
@@ -34,6 +34,17 @@ const axeRuns: Array<{ screen: string; width: number; theme: string; violations:
 const scans: { pump?: string; pre2022?: string; dead?: string } = {};
 let receiptLeg: number | undefined;
 let deadMint: string | undefined;
+
+// CI runs this project as parallel jobs (.github/workflows/ci.yml): E2E_A11Y_PART="k/n" keeps the two setup tests
+// (they create the scans and records every other test reads) and, round robin, every n-th of the tests after them.
+// Unset, it runs everything.
+const [PART, PARTS] = (process.env.E2E_A11Y_PART || "1/1").split("/").map(Number) as [number, number];
+if (!(PARTS >= 1 && PART >= 1 && PART <= PARTS)) throw new Error(`E2E_A11Y_PART must be k/n, got "${process.env.E2E_A11Y_PART}"`);
+let declared = 0;
+/** Declares the test only in its part (the setup tests use `test`: every part needs them). */
+function partTest(title: string, body: (fixtures: { page: Page }, info: TestInfo) => Promise<void> | void): void {
+  if (declared++ % PARTS === PART - 1) test(title, body);
+}
 
 test.describe.configure({ mode: "serial" });
 // en-IN in Asia/Kolkata: the zone reads "IST" and INR groups in lakhs, the locale the storyboard's INR switch shows.
@@ -83,7 +94,7 @@ test("dead-market records: M3-01's recording step replayed into this database (k
   expect(deadMint).toBeDefined();
 });
 
-test("AC1: USD → INR → BRL on a completed scan: values change, no new scan, no CoinGecko call", async ({ page }) => {
+partTest("AC1: USD → INR → BRL on a completed scan: values change, no new scan, no CoinGecko call", async ({ page }) => {
   test.skip(!RECORDED, RECORD_HINT);
   test.setTimeout(150_000);
   const id = scans.pump!;
@@ -118,7 +129,7 @@ test("AC1: USD → INR → BRL on a completed scan: values change, no new scan, 
   await expect(value).toHaveText(/^R\$/);
 });
 
-test("keyboard: the currency combobox (open, search, move, pick, Escape)", async ({ page }) => {
+partTest("keyboard: the currency combobox (open, search, move, pick, Escape)", async ({ page }) => {
   test.skip(!RECORDED, RECORD_HINT);
   await page.goto(`/scan/${scans.pump}`);
   const box = page.getByRole("combobox", { name: "Currency" });
@@ -147,7 +158,7 @@ test("keyboard: the currency combobox (open, search, move, pick, Escape)", async
   await expect(box).toHaveValue(/^INR/);
 });
 
-test("keyboard: skip link, then the receipt drawer traps focus, Escape closes and returns focus", async ({ page }) => {
+partTest("keyboard: skip link, then the receipt drawer traps focus, Escape closes and returns focus", async ({ page }) => {
   test.skip(!RECORDED, RECORD_HINT);
   await page.goto(`/scan/${scans.pump}`);
   await expect(page.locator("[data-testid=fix-row]:visible").first()).toBeVisible();
@@ -189,7 +200,7 @@ async function assertVisibleFocus(page: Page, url: string, ready: (p: Page) => P
   return seen;
 }
 
-test("visible focus on every tab stop: start, fix list, export, Koinly flow, dead list and record", async ({ page }) => {
+partTest("visible focus on every tab stop: start, fix list, export, Koinly flow, dead list and record", async ({ page }) => {
   test.skip(!RECORDED, RECORD_HINT);
   test.setTimeout(120_000);
   const h1 = (p: Page) => expect(p.getByRole("heading", { level: 1 })).toBeVisible();
@@ -201,7 +212,7 @@ test("visible focus on every tab stop: start, fix list, export, Koinly flow, dea
   expect(await assertVisibleFocus(page, `/scan/${scans.dead}/dead/${deadMint}`, h1)).toBeGreaterThan(2);
 });
 
-test("reduced motion: the drawer does not slide when the system asks for less motion", async ({ page }) => {
+partTest("reduced motion: the drawer does not slide when the system asks for less motion", async ({ page }) => {
   test.skip(!RECORDED, RECORD_HINT);
   const url = `/scan/${scans.pump}?receipt=${receiptLeg}`;
   const duration = () => page.locator(".drawer-in").evaluate((el) => parseFloat(getComputedStyle(el).animationDuration));
@@ -310,7 +321,7 @@ const SCREENS: Screen[] = [
   { name: "dead-record", url: () => `/scan/${scans.dead}/dead/${deadMint}`, ready: (p) => expect(p.getByTestId("dead-record")).toBeVisible({ timeout: 30_000 }) },
 ];
 
-test("hydration: the dead pages (records, none, one record) hydrate with no mismatch, with no screenshot taken", async ({ page }) => {
+partTest("hydration: the dead pages (records, none, one record) hydrate with no mismatch, with no screenshot taken", async ({ page }) => {
   test.skip(!RECORDED, RECORD_HINT);
   test.setTimeout(120_000);
   const errors: string[] = [];
@@ -329,7 +340,7 @@ test("hydration: the dead pages (records, none, one record) hydrate with no mism
 });
 
 for (const screen of SCREENS) {
-  test(`axe: ${screen.name} at 375/768/1440, light and dark: 0 serious/critical, no hydration error`, async ({ page }) => {
+  partTest(`axe: ${screen.name} at 375/768/1440, light and dark: 0 serious/critical, no hydration error`, async ({ page }) => {
     test.skip(!RECORDED && !screen.name.startsWith("landing"), RECORD_HINT);
     test.setTimeout(240_000);
     const errors: string[] = [];
