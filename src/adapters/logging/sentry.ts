@@ -1,4 +1,4 @@
-import { scrubValue } from "./redact";
+import { isSensitiveKey, REDACTED, scrubValue } from "./redact";
 
 // Sentry options shared by the server (sentry.server.config.ts) and browser (instrumentation-client.ts)
 // SDKs. Imports no SDK so both runtimes can use it. Without a DSN (Vercel Preview, CI, a fresh clone)
@@ -6,6 +6,9 @@ import { scrubValue } from "./redact";
 //
 // Privacy: sendDefaultPii is off, no Session Replay, and beforeSend runs the same redaction as the
 // logger (redact.ts) over the whole event, then drops request bodies and cookies outright.
+// Spans: SDK 11 streams spans by default (`traceLifecycle: 'stream'`) and then ignores
+// beforeSendTransaction, so beforeSendSpan runs the same redaction on every span (BL-01 7507923680).
+// includeServerName is off: the Node SDK would otherwise tag every event with the hostname.
 
 /** Traces: every transaction locally, 10% in production and preview (Developer plan quota). */
 export function tracesSampleRate(environment: string): number {
@@ -25,6 +28,21 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   return scrubbed;
 }
 
+interface ScrubbableSpan {
+  attributes?: Record<string, unknown>;
+}
+
+/** Span attributes use dotted keys (`http.request.body`): one whose last segment is sensitive is dropped. */
+export function scrubSpan<S extends ScrubbableSpan>(span: S): S {
+  const scrubbed = scrubValue(span);
+  const attributes = scrubbed.attributes;
+  if (!attributes) return scrubbed;
+  for (const key of Object.keys(attributes)) {
+    if (isSensitiveKey(key.split(".").pop() ?? key)) attributes[key] = REDACTED;
+  }
+  return scrubbed;
+}
+
 export function sentryOptions(dsn: string | undefined, environment: string) {
   return {
     dsn,
@@ -34,6 +52,8 @@ export function sentryOptions(dsn: string | undefined, environment: string) {
     tracesSampleRate: tracesSampleRate(environment),
     beforeSend: scrubEvent,
     beforeSendTransaction: scrubEvent,
+    beforeSendSpan: scrubSpan,
+    includeServerName: false,
     beforeBreadcrumb: <B>(breadcrumb: B): B => scrubValue(breadcrumb),
   };
 }

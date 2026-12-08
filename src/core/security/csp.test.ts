@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCsp, newNonce, sentryOrigin } from "./csp";
+import { buildCsp, newNonce, SECURITY_HEADERS, sentryOrigin } from "./csp";
 import { THEME_SCRIPT, THEME_SCRIPT_HASH } from "./inline-scripts";
 
 const directive = (csp: string, name: string) => csp.split("; ").find((d) => d.startsWith(`${name} `));
@@ -38,5 +38,11 @@ describe("CSP (M4-01)", () => {
     const b = newNonce((b) => crypto.getRandomValues(b));
     expect(a).toMatch(/^[A-Za-z0-9+/]{22}==$/);
     expect(a).not.toBe(b);
+  });
+
+  it("Permissions-Policy denies the sensitive features and names no feature Chromium rejects (BL-01 7507155162)", () => {
+    const policy = SECURITY_HEADERS.find((h) => h.key === "Permissions-Policy")?.value ?? "";
+    expect(policy.split(", ")).toEqual(["camera=()", "microphone=()", "geolocation=()", "payment=()", "usb=()"]);
+    expect(policy).not.toContain("browsing-topics");
   });
 });

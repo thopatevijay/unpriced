@@ -29,7 +29,7 @@ export function scrubString(value: string): string {
   return value.replace(KEY_QUERY, `$1${REDACTED}`);
 }
 
-function isSensitiveKey(key: string): boolean {
+export function isSensitiveKey(key: string): boolean {
   return SENSITIVE_KEYS.has(key.toLowerCase().replace(/[-_]/g, ""));
 }
 

@@ -67,11 +67,14 @@ export function newNonce(random: (bytes: Uint8Array) => Uint8Array): string {
   return btoa(String.fromCharCode(...random(new Uint8Array(16))));
 }
 
-/** Headers every response carries (static and dynamic routes alike). */
+/**
+ * Headers every response carries (static and dynamic routes alike). Permissions-Policy names only features
+ * Chromium recognises: an unknown one (e.g. `browsing-topics`) logs a console warning on every page (BL-01 7507155162).
+ */
 export const SECURITY_HEADERS: { key: string; value: string }[] = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
 ];
 
 /** Routes rendered per request: they get the nonce policy from src/proxy.ts instead of the static one. */
