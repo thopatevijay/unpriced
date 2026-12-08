@@ -31,6 +31,7 @@ jobs:
           --health-cmd "pg_isready -U postgres -d unpriced" --health-interval 2s --health-timeout 3s --health-retries 30
     env:
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/unpriced
+      LANDING_SKIP_E2E: "1" # the keyless e2e has its own job on main (M4-06)
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6 # version from package.json "packageManager"
@@ -74,6 +75,36 @@ jobs:
         run: pnpm install --frozen-lockfile
       - if: steps.scope.outputs.run == 'true'
         run: pnpm tsx tests/eval/validate-manifest.ts && pnpm eval:accuracy
+
+  # M4-06: the keyless e2e (ADR 0011 path 3): the real app against the replay server, no keys, no network to vendors.
+  # Pushes to main only, off the PR fast path. Budget: under 5 minutes.
+  e2e:
+    name: e2e (keyless replay)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: unpriced
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d unpriced" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/unpriced
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
 
   gitleaks:
     name: gitleaks

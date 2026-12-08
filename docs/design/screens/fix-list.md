@@ -80,7 +80,7 @@ sentence sit side by side above it (8/12 + 4/12). The receipt drawer opens over 
 |---|---|
 | loading | Header, banner and summary placeholders with their labels; the table shows 5 rows of "Loading…" text in the token column. Switching currency keeps the rows and shows "Updating values to {fiat}…" next to the select until values arrive. |
 | empty | Every event already had a reliable price: "Nothing to fix. Every event in this wallet already has a reliable price." with links to Export and Dead tokens (until M3-02 and M3-03 build those screens, both are shown disabled with "(not available yet)" beside them, never as links to a missing page). A filter with no rows: "No events with this evidence. Clear filter." |
-| error | Events fail to load: `error` banner with "Couldn't load the prices. Try again." and a retry button; the coverage banner stays if known. A currency whose FX is missing for some hours: those values show "—" and the line "No {fiat} rate for {count} events; shown in USD." |
+| error | Events fail to load: `error` banner with "Couldn't load the prices. Try again." and a retry button; the coverage banner stays if known. A currency whose FX is missing for some hours: those values show the USD value labelled "USD" (never "—"), with the line "No {fiat} rate for {count} events; shown in USD." (owner decision 2026-12-08, BL-01 7472005503 item 3) |
 | partial | `pricing_coverage` has needs-review counts; history coverage is not `complete`; or a scan stopped at `budget`. All shown in the banner and summary with sizes; rows stay usable. |
 | success | All rows priced or explained; the summary reads "{priced} of {total} token movements have a price." |
 
@@ -106,11 +106,11 @@ tab stop) → "Show 50 more" → spam row "Show" → Export link → footer.
 | `fixList.showing` | Showing {shown} of {total} events |
 | `fixList.beforeAfter.sentence` | Before: {before} events moved a token other than SOL, USDC or USDT. After Unpriced: {after} of them still need review. |
 | `fixList.beforeAfter.howBody` | "Before" counts the events in this scan that moved at least one token other than SOL, USDC or USDT, the tokens a price list of major coins covers. "After" counts those of them whose main token movement is still marked Needs review; they are listed under the Needs review filter. Spam is not counted in either. |
-| `fixList.beforeAfter.koinly` | Your Koinly file listed {koinlyRows} missing prices. {fixed} of them now have a price. |
+| `koinlyFile.beforeAfter` | Your Koinly file listed {koinlyRows} missing prices. {fixed} of them now have a price. |
 | `fixList.beforeAfter.how` | How this is counted |
 | `fixList.filter.label` | Show evidence |
 | `fixList.filter.all` | All |
-| `fixList.filter.koinlyOnly` | Only my Koinly errors |
+| `koinlyFile.filter` | Only my Koinly errors |
 | `fixList.filter.count` | {count, plural, one {# event shown} other {# events shown}} |
 | `fixList.col.token` | Token |
 | `fixList.col.what` | What happened |

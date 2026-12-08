@@ -29,11 +29,13 @@ policy; `DATA_MODE=fixtures` was rejected). It also guards the hero flow against
   - `COINGECKO_BASE_URL` and `SOLANA_RPC_URL` point at the replay server
   - `COINGECKO_API_KEY` and `HELIUS_API_KEY` stay **unset**
   - the database is the local docker Postgres (the M0-02 compose service), migrated fresh by the webServer command
-- Fixture completeness: record any missing responses for the demo wallet's full scan through the
+- Hero wallet: the pump.fun trader `3v1tQuLu9wPLqUg7NpwggLfmkgnCdx6nacZhPoQPvBNj` (a real public wallet; its
+  Koinly fixture is its own import), not the demo wallet (owner decision 2026-12-08, BL-01 7507301085).
+- Fixture completeness: record any missing responses for the hero wallet's full scan through the
   adapters (live key, once), and commit them under the fixture dirs. Responses only, never keys;
   `check-no-secrets.sh` runs over them.
 - `tests/e2e/hero.spec.ts`, the storyboard path:
-  1. paste the demo wallet → progress → complete
+  1. paste the hero wallet → progress → complete
   2. fix list with tiers
   3. open a receipt (tier `own_fill` with the CoinGecko trade link)
   4. switch to INR, then BRL

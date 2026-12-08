@@ -1,44 +1,35 @@
-// M3-06 a11y pass, end to end in a real browser against local `next dev` with real completed scans (same harness as
-// fix-list.spec.ts and koinly-export.spec.ts, no keys and no network):
-//   - a fresh `unpriced_e2e_a11y` database on the local docker Postgres (`make db-up`), migrated;
-//   - recorded M0-03 Helius pages and M2-06 price-scan / M2-07 FX CoinGecko responses replayed;
-//   - two real public wallets scanned through POST /api/scans and the Workflow (Local World).
+// M3-06 a11y pass, folded into the keyless e2e (M4-06): it runs against the app and replay server that
+// playwright.config.ts's webServer starts (recorded real responses only, no key, an unrecorded request fails the run).
+//   - two real public wallets scanned through POST /api/scans and the Workflow (Local World); the pre-2022 wallet's
+//     recording step meets a declared 404 on its `tokens/multi` request (its dead-token responses are not recorded:
+//     BL-01 7477347701), so its records list their facts in coverage and the scan ends `partial`;
+//   - dead-market records from M3-01's recorded records (tests/helpers/seed-dead-records.ts).
 // Covers: axe (WCAG 2.2 AA tags) with 0 serious/critical violations on every screen; keyboard paths (skip link, the
 // currency combobox, the receipt drawer's focus trap); a visible focus ring on every tab stop; reduced motion; and
 // AC1, USD → INR → BRL on a completed scan with no new scan and no CoinGecko call. Writes the design-review evidence:
 // .review/M3-06/<screen>-<width>-<theme>.png, axe.json and currency-switch.json.
-import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+// In the public snapshot (no CoinGecko recordings, ADR 0016) only the screens that need no scan run.
+import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { drizzle } from "drizzle-orm/node-postgres";
-import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { Pool } from "pg";
-import { startScanReplayServer } from "../helpers/coingecko-scan-replay";
 import { pickCurrency } from "../helpers/currency-picker";
-import { startMultiWalletReplayServer, WALLET_SCRIPTS } from "../helpers/helius-replay";
+import { WALLET_SCRIPTS } from "../helpers/helius-replay";
+import { hydrated, injectOutage, json, seedDeadRecords, startScan, waitForRates, waitForTerminal } from "./harness";
+import { REPLAY_URL } from "./ports";
+import type { ReplaySummary } from "./replay-server";
+import { hasCoingeckoRecordings, hasDeadRecordFixtures, RECORD_HINT } from "./replay-set";
 
-const OFFSET = Number(process.env.PORT_OFFSET ?? 0);
-const APP_PORT = Number(process.env.E2E_PORT ?? 3000 + OFFSET);
-const BASE_URL = `http://localhost:${APP_PORT}`;
-const BASE_DB = process.env.TEST_DATABASE_URL ?? `postgres://postgres:postgres@localhost:${5432 + OFFSET}/unpriced`;
-const E2E_DB = "unpriced_e2e_a11y";
 const OUT = resolve(".review/M3-06");
 const WIDTHS = [375, 768, 1440] as const;
 const THEMES = ["light", "dark"] as const;
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
-const SENTINEL = `m306-sentinel-${randomBytes(12).toString("hex")}`;
-const CG_DIRS = ["price-scan-2gvbc7up", "price-scan-3v1tqulu", "fx-scan-3v1tqulu", "price-scan-7ls3xt1t", "price-scan-3tamjqzh", "price-scan-3mt4sd5t"];
 const PUMP = WALLET_SCRIPTS["pumpfun-trader"]!;
 const PRE2022 = WALLET_SCRIPTS["pre-dec-2022"]!;
 const STATUS_PATH = /\/api\/scans\/[0-9a-hjkmnp-tv-z]{32}$/;
+// The public snapshot after `pnpm fixtures:record` has the scans' recordings but not M3-01's dead-record ones.
+const RECORDED = hasCoingeckoRecordings() && hasDeadRecordFixtures();
 
-let server: ChildProcess | undefined;
-let helius: Awaited<ReturnType<typeof startMultiWalletReplayServer>> | undefined;
-let cg: Awaited<ReturnType<typeof startScanReplayServer>> | undefined;
-const serverLog: string[] = [];
 const axeRuns: Array<{ screen: string; width: number; theme: string; violations: unknown[]; passes: number }> = [];
 const scans: { pump?: string; pre2022?: string; dead?: string } = {};
 let receiptLeg: number | undefined;
@@ -46,123 +37,31 @@ let deadMint: string | undefined;
 
 test.describe.configure({ mode: "serial" });
 // en-IN in Asia/Kolkata: the zone reads "IST" and INR groups in lakhs, the locale the storyboard's INR switch shows.
-test.use({ baseURL: BASE_URL, locale: "en-IN", timezoneId: "Asia/Kolkata" });
+test.use({ locale: "en-IN", timezoneId: "Asia/Kolkata" });
 
-function dbUrl(name: string): string {
-  const url = new URL(BASE_DB);
-  url.pathname = `/${name}`;
-  return url.toString();
-}
-
-async function resetDatabase(): Promise<void> {
-  const admin = new Pool({ connectionString: BASE_DB, max: 1 });
-  try {
-    await admin.query("SELECT 1");
-  } catch (err) {
-    throw new Error(`a11y e2e needs the local docker Postgres (make db-up): ${String(err)}`);
-  }
-  await admin.query(`DROP DATABASE IF EXISTS ${E2E_DB} WITH (FORCE)`);
-  await admin.query(`CREATE DATABASE ${E2E_DB}`);
-  await admin.end();
-  const pool = new Pool({ connectionString: dbUrl(E2E_DB), max: 1 });
-  await migrate(drizzle({ client: pool }), { migrationsFolder: "drizzle" });
-  await pool.end();
-}
-
-async function waitForHealth(deadlineMs: number): Promise<void> {
-  for (const until = Date.now() + deadlineMs; Date.now() < until; ) {
-    if (server?.exitCode !== null && server?.exitCode !== undefined) throw new Error(`next dev exited:\n${serverLog.join("")}`);
-    try {
-      if ((await fetch(`${BASE_URL}/api/health`)).ok) return;
-    } catch {
-      // not listening yet
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error(`next dev did not answer /api/health:\n${serverLog.slice(-40).join("")}`);
-}
-
-test.beforeAll(async () => {
-  test.setTimeout(300_000);
-  rmSync(OUT, { recursive: true, force: true });
+test.beforeAll(() => {
   mkdirSync(OUT, { recursive: true });
-  await resetDatabase();
-  helius = await startMultiWalletReplayServer(0);
-  cg = await startScanReplayServer(CG_DIRS);
-  rmSync(".next/workflow-data", { recursive: true, force: true });
-  const url = dbUrl(E2E_DB);
-  server = spawn("pnpm", ["exec", "next", "dev", "--port", String(APP_PORT)], {
-    detached: true,
-    stdio: ["ignore", "pipe", "pipe"],
-    env: {
-      ...process.env,
-      NODE_ENV: "development",
-      DATABASE_URL: url,
-      DATABASE_URL_UNPOOLED: url,
-      SOLANA_RPC_URL: helius.url,
-      HELIUS_API_KEY: "",
-      COINGECKO_API_KEY: SENTINEL,
-      COINGECKO_BASE_URL: cg.url,
-      SENTRY_DSN: "",
-      SENTRY_AUTH_TOKEN: "",
-      CRON_SECRET: "",
-      BOTID_DEV_BYPASS: "HUMAN",
-      LOG_LEVEL: "warn",
-    },
-  });
-  server.stdout?.on("data", (c: Buffer) => serverLog.push(c.toString()));
-  server.stderr?.on("data", (c: Buffer) => serverLog.push(c.toString()));
-  await waitForHealth(120_000);
 });
 
-test.afterAll(async () => {
+test.afterAll(() => {
   writeFileSync(resolve(OUT, "axe.json"), JSON.stringify(axeRuns, null, 2));
-  if (server?.pid) {
-    try {
-      process.kill(-server.pid, "SIGTERM");
-    } catch {
-      // already gone
-    }
-  }
-  await helius?.close();
-  await cg?.close();
 });
 
-async function json<T>(page: Page, path: string): Promise<T> {
-  const res = await page.request.get(path);
-  expect(res.ok(), path).toBe(true);
-  return (await res.json()) as T;
-}
-
-async function waitForTerminal(page: Page, id: string, timeoutMs = 150_000): Promise<void> {
-  for (const until = Date.now() + timeoutMs; Date.now() < until; ) {
-    const { status } = await json<{ status: string }>(page, `/api/scans/${id}`);
-    // The recordings hold no recording-step (`/tokens/multi/`) responses, so a wallet with tokens ends `partial`.
-    if (status === "complete" || status === "partial") return;
-    if (status === "failed") throw new Error(`scan ${id} failed`);
-    await new Promise((r) => setTimeout(r, 1000));
-  }
-  throw new Error(`scan ${id} did not finish:\n${serverLog.slice(-30).join("")}`);
-}
-
-/** Polls the events endpoint until this scan's rates for `fiat` are in fx_hourly (the background load is done). */
-async function waitForRates(page: Page, id: string, fiat: string): Promise<void> {
-  for (const until = Date.now() + 120_000; Date.now() < until; ) {
-    const body = await json<{ fxStatus: string }>(page, `/api/scans/${id}/events?view=fix&fiat=${fiat}`);
-    if (body.fxStatus === "ready") return;
-    await new Promise((r) => setTimeout(r, 2000));
-  }
-  throw new Error(`${fiat} rates did not load`);
-}
+/** CoinGecko requests the replay server has answered so far (the "no CoinGecko call" check of AC1). */
+const replayedCoingecko = async (): Promise<number> =>
+  ((await (await fetch(`${REPLAY_URL}/__replay/summary`)).json()) as ReplaySummary).vendors.coingecko.requests;
 
 test("real scans: two recorded public wallets, INR and BRL rates loaded", async ({ page }) => {
+  test.skip(!RECORDED, RECORD_HINT);
   test.setTimeout(400_000);
-  for (const [key, w] of [["pump", PUMP], ["pre2022", PRE2022]] as const) {
-    const res = await page.request.post("/api/scans", { data: { wallet: w.address } });
-    expect(res.status()).toBe(202);
-    scans[key] = ((await res.json()) as { id: string }).id;
-    await waitForTerminal(page, scans[key]!);
-  }
+  // Declared before the scans: the pre-2022 wallet's dead-token responses are not recorded (BL-01 7477347701), and EUR
+  // has no recorded FX responses (the fx-missing screen). A 404, like a CoinGecko miss: no retry, breaker untouched.
+  await injectOutage({ vendor: "coingecko", contains: "/tokens/multi/27G8MtK7", status: 404 });
+  await injectOutage({ vendor: "coingecko", contains: "vs_currency=eur", status: 404 });
+  scans.pump = await startScan(page, PUMP.address);
+  expect(await waitForTerminal(page, scans.pump)).toBe("complete");
+  scans.pre2022 = await startScan(page, PRE2022.address);
+  expect(await waitForTerminal(page, scans.pre2022)).toBe("partial");
   // In production the hourly FX table is filled by earlier loads; here the first read of each currency starts the load
   // (from the recorded FX responses), and AC1 runs after it.
   await waitForRates(page, scans.pump!, "inr");
@@ -175,10 +74,9 @@ test("real scans: two recorded public wallets, INR and BRL rates loaded", async 
 });
 
 test("dead-market records: M3-01's recording step replayed into this database (keyless)", () => {
+  test.skip(!RECORDED, RECORD_HINT);
   test.setTimeout(180_000);
-  // A scan whose legs move M3-01's recorded mints; the real recording step answers from tests/fixtures/coingecko/records.
-  const out = execFileSync("pnpm", ["exec", "tsx", "tests/helpers/seed-dead-records.ts"], { encoding: "utf8", env: { ...process.env, DATABASE_URL: dbUrl(E2E_DB) } });
-  const seeded = JSON.parse(out.trim().split("\n").pop()!) as { scanId: string; deadMint: string | null; mints: number; dead: number; misses: number };
+  const seeded = seedDeadRecords();
   expect(seeded).toMatchObject({ mints: 5, dead: 4, misses: 0 });
   scans.dead = seeded.scanId;
   deadMint = seeded.deadMint ?? undefined;
@@ -186,13 +84,14 @@ test("dead-market records: M3-01's recording step replayed into this database (k
 });
 
 test("AC1: USD → INR → BRL on a completed scan: values change, no new scan, no CoinGecko call", async ({ page }) => {
+  test.skip(!RECORDED, RECORD_HINT);
   test.setTimeout(150_000);
   const id = scans.pump!;
   let posts = 0;
   page.on("request", (r) => {
     if (r.method() === "POST" && new URL(r.url()).pathname === "/api/scans") posts += 1;
   });
-  const before = { cgCalls: (await json<{ counters: { cgCalls: number } }>(page, `/api/scans/${id}`)).counters.cgCalls, upstream: cg!.calls.length };
+  const before = { cgCalls: (await json<{ counters: { cgCalls: number } }>(page, `/api/scans/${id}`)).counters.cgCalls, upstream: await replayedCoingecko() };
   await page.goto(`/scan/${id}`);
   const value = page.locator("[data-testid=fix-row]:visible").first().locator("td").nth(2);
   await expect(value).toHaveText(/^\$/);
@@ -206,7 +105,7 @@ test("AC1: USD → INR → BRL on a completed scan: values change, no new scan, 
   await expect(page).toHaveURL(/[?&]fiat=brl/);
   await expect(value).toHaveText(/^R\$/);
   const brl = await value.textContent();
-  const after = { cgCalls: (await json<{ counters: { cgCalls: number } }>(page, `/api/scans/${id}`)).counters.cgCalls, upstream: cg!.calls.length };
+  const after = { cgCalls: (await json<{ counters: { cgCalls: number } }>(page, `/api/scans/${id}`)).counters.cgCalls, upstream: await replayedCoingecko() };
   const evidence = { scan: id, firstRow: { usd, inr, brl }, postApiScans: posts, before, after };
   writeFileSync(resolve(OUT, "currency-switch.json"), JSON.stringify(evidence, null, 2));
   expect(new Set([usd, inr, brl]).size).toBe(3);
@@ -220,6 +119,7 @@ test("AC1: USD → INR → BRL on a completed scan: values change, no new scan, 
 });
 
 test("keyboard: the currency combobox (open, search, move, pick, Escape)", async ({ page }) => {
+  test.skip(!RECORDED, RECORD_HINT);
   await page.goto(`/scan/${scans.pump}`);
   const box = page.getByRole("combobox", { name: "Currency" });
   await expect(box).toHaveAttribute("aria-expanded", "false");
@@ -248,6 +148,7 @@ test("keyboard: the currency combobox (open, search, move, pick, Escape)", async
 });
 
 test("keyboard: skip link, then the receipt drawer traps focus, Escape closes and returns focus", async ({ page }) => {
+  test.skip(!RECORDED, RECORD_HINT);
   await page.goto(`/scan/${scans.pump}`);
   await expect(page.locator("[data-testid=fix-row]:visible").first()).toBeVisible();
   await page.keyboard.press("Tab");
@@ -289,6 +190,7 @@ async function assertVisibleFocus(page: Page, url: string, ready: (p: Page) => P
 }
 
 test("visible focus on every tab stop: start, fix list, export, Koinly flow, dead list and record", async ({ page }) => {
+  test.skip(!RECORDED, RECORD_HINT);
   test.setTimeout(120_000);
   const h1 = (p: Page) => expect(p.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await assertVisibleFocus(page, "/", h1)).toBeGreaterThan(3);
@@ -300,6 +202,7 @@ test("visible focus on every tab stop: start, fix list, export, Koinly flow, dea
 });
 
 test("reduced motion: the drawer does not slide when the system asks for less motion", async ({ page }) => {
+  test.skip(!RECORDED, RECORD_HINT);
   const url = `/scan/${scans.pump}?receipt=${receiptLeg}`;
   const duration = () => page.locator(".drawer-in").evaluate((el) => parseFloat(getComputedStyle(el).animationDuration));
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -323,25 +226,6 @@ interface Screen {
 
 const h1Visible = (p: Page) => expect(p.getByRole("heading", { level: 1 })).toBeVisible();
 
-/**
- * React has hydrated the page's main, every h1 and every input: it attaches its fiber to a server-rendered node in the
- * same step that compares the node's attributes with the client's props. A ready-wait met by the server HTML alone (an
- * h1, the dead pages' test ids) can pass before hydration; Playwright's screenshot then hides the caret by writing an
- * inline `caret-color` on every input, and React reports that as a hydration mismatch (BL-01 7505079694). Every screen
- * waits for this before its shot, as the screens whose ready-wait needs client-rendered rows already did implicitly.
- */
-async function hydrated(p: Page): Promise<void> {
-  await expect
-    .poll(
-      () =>
-        p.evaluate(() => {
-          const nodes = [...document.querySelectorAll("main, h1, input")];
-          return nodes.length > 0 && nodes.every((n) => Object.keys(n).some((k) => k.startsWith("__reactFiber$")));
-        }),
-      { message: "React hydrated main, h1 and every input", timeout: 30_000 },
-    )
-    .toBe(true);
-}
 const rowsShown = (p: Page) => expect(p.locator("[data-testid=fix-row]:visible").first()).toBeVisible();
 const drawerLoaded = (p: Page) => expect(p.locator("[data-testid=receipt-total], [data-testid=receipt-needs-review]").first()).toBeVisible({ timeout: 30_000 });
 
@@ -427,6 +311,7 @@ const SCREENS: Screen[] = [
 ];
 
 test("hydration: the dead pages (records, none, one record) hydrate with no mismatch, with no screenshot taken", async ({ page }) => {
+  test.skip(!RECORDED, RECORD_HINT);
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on("console", (m) => (m.type() === "error" ? errors.push(m.text()) : undefined));
@@ -445,6 +330,7 @@ test("hydration: the dead pages (records, none, one record) hydrate with no mism
 
 for (const screen of SCREENS) {
   test(`axe: ${screen.name} at 375/768/1440, light and dark: 0 serious/critical, no hydration error`, async ({ page }) => {
+    test.skip(!RECORDED && !screen.name.startsWith("landing"), RECORD_HINT);
     test.setTimeout(240_000);
     const errors: string[] = [];
     page.on("console", (m) => (m.type() === "error" ? errors.push(m.text()) : undefined));

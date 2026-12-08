@@ -91,6 +91,7 @@ if [ "$FAST" = 0 ]; then
   if [ -f package.json ] && grep -q '"test:chain"' package.json; then pnpm run test:chain; fi
   # Accuracy eval against the ground-truth set (M2-08)
   if [ -f package.json ] && grep -q '"eval:accuracy"' package.json; then pnpm run eval:accuracy; fi
-  # Playwright e2e replaying recorded responses, no keys (M4-06)
-  if [ -f package.json ] && grep -q '"test:e2e"' package.json; then pnpm run test:e2e; fi
+  # Playwright e2e replaying recorded responses, no keys (M4-06). CI runs it in its own job on main (LANDING_SKIP_E2E=1
+  # in the PR fast path).
+  if [ "${LANDING_SKIP_E2E:-0}" != 1 ] && [ -f package.json ] && grep -q '"test:e2e"' package.json; then pnpm run test:e2e; fi
 fi

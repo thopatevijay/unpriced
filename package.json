@@ -23,7 +23,9 @@
     "test:chain": "vitest run --project chain",
     "check": "pnpm run lint && pnpm run typecheck && pnpm run test",
     "eval:accuracy": "tsx tests/eval/accuracy.ts",
-    "i18n:check": "tsx scripts/i18n-check.ts"
+    "i18n:check": "tsx scripts/i18n-check.ts",
+    "test:e2e": "playwright test",
+    "fixtures:record": "E2E_RECORD=1 playwright test"
   },
   "dependencies": {
     "@coingecko/coingecko-typescript": "9.1.0",

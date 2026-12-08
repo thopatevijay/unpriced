@@ -90,12 +90,12 @@ Koinly disclosure (Enter or Space opens) → file input → footer link.
 | `start.reads.history` | This wallet's public transactions on Solana. |
 | `start.reads.market` | CoinGecko market data for the tokens those transactions touched. |
 | `start.reads.nothingElse` | Nothing else: no sign-in, no private key, no personal data. Scans are deleted after 30 days. |
-| `start.koinly.toggle` | Optional: add Koinly's Missing rates export |
-| `start.koinly.help` | The file stays on your device. It is read in this browser and never uploaded. Koinly offers this export on paid plans. |
-| `start.koinly.accepted` | {rows, plural, one {# row read} other {# rows read}}. The file stays on your device. |
-| `start.koinly.partial` | Read {rows} rows. {skipped} rows were skipped: {reason}. |
-| `start.koinly.error.notKoinly` | This isn't a Koinly bulk-edit export. Export it from Koinly's Missing prices list with "Bulk edit in Excel". |
-| `start.koinly.error.tooLarge` | This file is larger than 30 MB or 100,000 rows. Export one tax year at a time. |
+| `koinlyFile.toggle` | Optional: add Koinly's Missing prices export |
+| `koinlyFile.help` | The file stays on your device. It is read in this browser and never uploaded. Koinly offers this export on paid plans. |
+| `koinlyFile.accepted` | {rows, plural, one {# row read} other {# rows read}}. The file stays on your device. |
+| `koinlyFile.partial` | Read {rows} rows. {skipped} rows were skipped: {reason}. |
+| `koinlyFile.error.notKoinly` | This isn't a Koinly bulk-edit export. Export it from Koinly's Missing prices list with "Bulk edit in Excel". |
+| `koinlyFile.error.tooLarge` | This file is larger than 30 MB or 100,000 rows. Export one tax year at a time. |
 | `start.error.invalidAddress` | This isn't a Solana address. Check for a missing or extra character. |
 | `start.error.invalidCharacter` | This isn't a Solana address. It contains "{char}", which Solana addresses never use. |
 | `start.error.cluster` | This wallet is connected to {cluster}. Scans read Solana mainnet. |
