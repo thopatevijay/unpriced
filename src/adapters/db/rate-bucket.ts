@@ -15,6 +15,16 @@ export interface BucketConfig {
   refillPerSecond: number;
 }
 
+/**
+ * A vendor rate limit as a bucket that never admits more than `limit` takes in any window of `windowSeconds`
+ * (M4-07, BL-01). A token bucket admits up to `capacity + refillPerSecond × window` in a window, so the capacity is
+ * one token and the rest of the limit refills evenly over the window: 9 RPS → 1 + 8/s; 450 RPM → 1 + 449/60 s.
+ */
+export function windowBucket(limit: number, windowSeconds: number): BucketConfig {
+  if (!(limit >= 1) || !(windowSeconds > 0)) throw new RangeError(`windowBucket: limit ${limit} per ${windowSeconds} s`);
+  return { capacity: 1, refillPerSecond: (limit > 1 ? limit - 1 : 0.5) / windowSeconds };
+}
+
 export type TakeResult =
   | { allowed: true; remaining: number; /** Database time of the grant (the take's `now()`). */ at: Date }
   | { allowed: false; /** Seconds until `cost` tokens are back; null when the bucket never refills. */ retryAfterSeconds: number | null };

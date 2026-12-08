@@ -25,6 +25,7 @@
     "eval:accuracy": "tsx tests/eval/accuracy.ts",
     "i18n:check": "tsx scripts/i18n-check.ts",
     "test:e2e": "playwright test",
+    "test:load": "tsx tests/load/scan-load.ts",
     "fixtures:record": "E2E_RECORD=1 playwright test"
   },
   "dependencies": {

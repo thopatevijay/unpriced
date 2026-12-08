@@ -49,3 +49,11 @@ FROM scans ORDER BY created_at DESC;
 M4-08 local run exists to prove the metric writes and the failure path; its failure was forced, so it is not a
 performance number. **M4-07** (load test, 20 concurrent scans) re-runs the SQL above over its run and adds the row
 here.
+
+| Run | Scans (eligible) | Within 3 min | SLO | Source |
+|---|---|---|---|---|
+| M4-07 load test, recorded fixtures, local `next dev`, 2026-12-08 (20 concurrent scans of the 208 tx pump.fun trader per scenario) | 62: steady 20, throttled 20, outage 20, caps 2 | 31: steady 20, throttled 7, outage 2, caps 2 | **50.0%** overall. Steady **100%** (p95 167.9 s); throttled 35% (p95 198.2 s); outage 10% (p95 338.6 s, a 60 s CoinGecko outage by design) | `docs/evidence/load-test.md` (the SQL above, run verbatim per scenario) |
+
+Under 20 concurrent scans the duration is set by the shared CoinGecko budget (450 RPM; 1,042 CoinGecko requests for the
+20 steady scans), not by the per-scan work: the warm-up scan alone took 15.5 s. The load run's CoinGecko count is inflated by
+recording gaps (see the load-test report), so these durations are pessimistic for that mix.

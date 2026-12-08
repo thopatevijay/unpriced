@@ -1,6 +1,6 @@
 // CoinGecko limits (ADR 0006, ADR 0009, docs/budget.md): the shared Postgres token bucket every
 // function instance and scan draws from, and the per-scan call cap.
-import { takeTokens, type AnyDb } from "@/adapters/db";
+import { takeTokens, windowBucket, type AnyDb } from "@/adapters/db";
 import { sleepReal } from "@/adapters/http/retry";
 import { parsePositiveInt } from "@/core/scans/limits";
 
@@ -19,9 +19,9 @@ export function resolveScanMaxCgCalls(raw: string | undefined): number {
 }
 
 /**
- * Waits until the `coingecko` bucket grants one call and returns the grant's database time. The bucket
- * holds at most one second of calls (`rpm / 60`, never below 1), so no 1-second window ever sees more
- * than `max(1, rpm/60)` calls, across every instance.
+ * Waits until the `coingecko` bucket grants one call and returns the grant's database time. The bucket holds one
+ * token and refills the rest of the minute's budget evenly, so no 60-second window ever sees more than `rpm`
+ * calls, across every instance (M4-07 measured 457 in 60 s at 450 RPM with the old 1-second burst).
  */
 export function coingeckoBucket(
   db: AnyDb,
@@ -29,8 +29,7 @@ export function coingeckoBucket(
   sleep: (ms: number) => Promise<void> = sleepReal,
   random: () => number = Math.random,
 ): () => Promise<Date> {
-  const perSecond = rpm / 60;
-  const config = { capacity: Math.max(1, perSecond), refillPerSecond: perSecond };
+  const config = windowBucket(rpm, 60);
   return async () => {
     for (;;) {
       const take = await takeTokens(db, COINGECKO_BUCKET_KEY, config);

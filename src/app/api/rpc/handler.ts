@@ -1,6 +1,6 @@
 import type { Logger } from "pino";
 import { takeTokens, type AnyDb, type BucketConfig, type TakeResult } from "@/adapters/db";
-import { HELIUS_BUCKET_KEY, resolveHeliusRps } from "@/adapters/helius/bucket";
+import { HELIUS_BUCKET_KEY, heliusBucketConfig, resolveHeliusRps } from "@/adapters/helius/bucket";
 import { heliusRpcUrl } from "@/adapters/helius/client";
 import { ipHash } from "@/adapters/http/client-ip";
 import { logger as rootLogger } from "@/adapters/logging/logger";
@@ -22,7 +22,7 @@ export interface RpcProxyDeps {
 
 /** One token from the shared Helius bucket; when empty, waits once (≤ 1 s) before giving up. */
 export function heliusAcquire(db: () => AnyDb, rps: number, sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Acquire {
-  const config = { capacity: rps, refillPerSecond: rps };
+  const config = heliusBucketConfig(rps);
   return async () => {
     for (let tries = 0; ; tries++) {
       const take = await takeTokens(db(), HELIUS_BUCKET_KEY, config);

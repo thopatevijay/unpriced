@@ -11,6 +11,14 @@
 //   - Per-vendor counters: requests, misses, first/last time and the peak per second and per minute (M4-07 reuses them).
 //   - A spec may declare an outage (`POST /__replay/inject {vendor, contains, status}`): matching requests get that
 //     status with a plain-text body (never a vendor-shaped one), counted as injected, never as recorded.
+//   - M4-07 load knobs (`POST /__replay/load`, or `setLoad()` in-process): a seeded response latency per vendor, a
+//     share of CoinGecko answers turned into 429 + `Retry-After` (each one tracked until the same request comes back,
+//     so the summary says whether it came back early), and a timed outage of one vendor. `POST /__replay/reset`
+//     zeroes the counters between load scenarios. Injected answers are plain text, never vendor-shaped.
+//   - `historyMemo` (M4-07): the first time an exact gTFA request (address, mode, filters, token) is seen it gets the
+//     next page in recorded order, as above; every later identical request gets that same page. One scan alone
+//     (the load test's warm-up) fixes the request → page map, so concurrent scans of one wallet each read its whole
+//     recorded history. Off by default: the e2e keeps M4-06's recorded call order.
 // `pnpm fixtures:record` (ADR 0016) starts it with E2E_RECORD=1: an unrecorded CoinGecko request is then forwarded to
 // the live API with the recorder's own key, under a call cap, logged at call time, and saved to the record folder.
 // Run standalone: `tsx tests/e2e/replay-server.ts` (port E2E_REPLAY_PORT). GET /__replay/summary returns the counters.
@@ -19,7 +27,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createReplay, WALLET_SCRIPTS } from "../helpers/helius-replay";
+import { createReplay, loadFixture, WALLET_SCRIPTS } from "../helpers/helius-replay";
 import { CG_RECORD_DIR, CG_ROOT, REPLAY_SET } from "./replay-set";
 
 export type Vendor = "coingecko" | "solana";
@@ -43,14 +51,45 @@ export interface VendorStats {
   peakPerMinute: number;
 }
 
+/** M4-07 load knobs. Latency is lognormal from a median and p95 (ms), drawn from a seeded generator. */
+export interface LoadKnobs {
+  latency?: Partial<Record<Vendor, { medianMs: number; p95Ms: number }>>;
+  /** This share of CoinGecko requests is answered 429 with `Retry-After: retryAfterS`. */
+  throttle?: { ratio: number; retryAfterS: number };
+  /** Every request of `vendor` gets `status` for `durationMs` from the moment the knob is set. */
+  outage?: { vendor: Vendor; status: number; durationMs: number };
+  seed?: number;
+}
+
+/** What the load knobs did, for the M4-07 report. */
+export interface LoadStats {
+  throttled: number;
+  /** A throttled request that came back at or after its Retry-After; `minWaitMs` is the shortest such wait. */
+  retriesHonoured: number;
+  /** A request for a throttled key that arrived before that 429's Retry-After had passed. */
+  retriesEarly: number;
+  earlyExamples: string[];
+  minWaitMs: number | null;
+  /** 429s whose request never came back (the scan got the value elsewhere or stopped). */
+  pendingAtEnd: number;
+  outageAnswered: number;
+  outageFrom: string | null;
+  outageUntil: string | null;
+  /** CoinGecko requests by endpoint kind (pool-trades, ohlcv, ...; other paths by path). */
+  cgByKind: Record<string, number>;
+}
+
 export interface ReplaySummary {
   vendors: Record<Vendor, VendorStats>;
+  load: LoadStats;
   /** Every distinct request with no recording, `<vendor> <key>`. */
   unrecorded: string[];
   /** Replay-set folders absent from this checkout (the public snapshot has no CoinGecko responses, ADR 0016). */
   missingDirs: string[];
   /** Outages a spec declared (`POST /__replay/inject`) and the requests they answered, `<status> <vendor> <key>`. */
   injected: string[];
+  /** M4-07 `historyMemo`: distinct gTFA requests seen, and how many requests were answered from that map. */
+  history: { requests: number; memoHits: number };
 }
 
 /** A declared outage: requests of `vendor` whose key contains `contains` get `status` with a plain-text body. */
@@ -65,6 +104,10 @@ export interface ReplayServer {
   coingeckoUrl: string;
   solanaUrl: string;
   summary: () => ReplaySummary;
+  /** M4-07: replaces the load knobs (an outage starts now). */
+  setLoad: (knobs: LoadKnobs) => void;
+  /** M4-07: zeroes counters, misses, injections and load stats; keeps the recordings and the knobs. */
+  reset: () => void;
   close: () => Promise<void>;
 }
 
@@ -73,6 +116,13 @@ export interface ReplayOptions {
   cgDirs?: readonly string[];
   /** Forward unrecorded CoinGecko requests to the live API (fixtures:record only). */
   record?: { apiKey: string; maxCalls: number; spendLog: string; tag: string };
+  /** M4-07: answer a repeated gTFA request with the page its first occurrence got (see the header). */
+  historyMemo?: boolean;
+  /**
+   * M4-07: the status for an unrecorded CoinGecko request (default 599). The load test uses 404, which the app does
+   * not retry and which does not trip the breaker, so a recording gap is counted, not measured as vendor load.
+   */
+  cgUnrecordedStatus?: number;
 }
 
 const sortedQuery = (query: Iterable<[string, string]>): string =>
@@ -137,19 +187,124 @@ function newStats(): VendorStats {
 function counter() {
   const times: Record<Vendor, number[]> = { coingecko: [], solana: [] };
   const stats: Record<Vendor, VendorStats> = { coingecko: newStats(), solana: newStats() };
+  const reset = (): void => {
+    for (const v of ["coingecko", "solana"] as const) {
+      times[v] = [];
+      stats[v] = newStats();
+    }
+  };
   const hit = (vendor: Vendor): void => {
     const now = Date.now();
     const s = stats[vendor];
     const t = times[vendor];
+    // Only the last minute matters for the peaks.
+    while (t.length > 0 && t[0]! <= now - 60_000) t.shift();
     t.push(now);
     s.requests += 1;
     s.firstAt ??= new Date(now).toISOString();
     s.lastAt = new Date(now).toISOString();
     s.peakPerSecond = Math.max(s.peakPerSecond, t.filter((x) => x > now - 1_000).length);
-    s.peakPerMinute = Math.max(s.peakPerMinute, t.filter((x) => x > now - 60_000).length);
+    s.peakPerMinute = Math.max(s.peakPerMinute, t.length);
   };
-  return { stats, hit };
+  return { stats, hit, reset };
 }
+
+/** mulberry32: a small seeded generator, so a load run's latencies and 429s are reproducible. */
+function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** A lognormal draw with this median and p95 (Box-Muller on the seeded generator). */
+function lognormalMs(random: () => number, medianMs: number, p95Ms: number): number {
+  const sigma = Math.log(p95Ms / medianMs) / 1.645;
+  const z = Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+  return Math.round(medianMs * Math.exp(sigma * z));
+}
+
+function newLoadStats(): LoadStats {
+  return { throttled: 0, retriesHonoured: 0, retriesEarly: 0, earlyExamples: [], minWaitMs: null, pendingAtEnd: 0, outageAnswered: 0, outageFrom: null, outageUntil: null, cgByKind: {} };
+}
+
+/**
+ * The M4-07 knobs and their bookkeeping. Each 429 leaves a deadline on its request key; the next request for that
+ * key either arrives after the deadline (honoured) or before it (early).
+ */
+function loadController() {
+  let knobs: LoadKnobs = {};
+  let random = seeded(1);
+  let outageUntil = 0;
+  let stats = newLoadStats();
+  const pending = new Map<string, Array<{ issuedAt: number; deadline: number }>>();
+
+  /** The next request for a throttled key: honoured when its 429's Retry-After has passed, else early. */
+  const settle = (key: string, now: number): void => {
+    const waiting = pending.get(key);
+    if (!waiting || waiting.length === 0) return;
+    const due = waiting.findIndex((w) => w.deadline <= now);
+    if (due >= 0) {
+      const [w] = waiting.splice(due, 1);
+      stats.retriesHonoured += 1;
+      stats.minWaitMs = Math.min(stats.minWaitMs ?? Infinity, now - w!.issuedAt);
+    } else {
+      stats.retriesEarly += 1;
+      if (stats.earlyExamples.length < 10) stats.earlyExamples.push(`${key} ${Math.min(...waiting.map((w) => w.deadline)) - now} ms early`);
+    }
+    if (waiting.length === 0) pending.delete(key);
+  };
+
+  return {
+    set(next: LoadKnobs): void {
+      knobs = next;
+      random = seeded(next.seed ?? 1);
+      if (!next.outage) {
+        outageUntil = 0;
+        return;
+      }
+      const now = Date.now();
+      outageUntil = now + next.outage.durationMs;
+      stats.outageFrom = new Date(now).toISOString();
+      stats.outageUntil = new Date(outageUntil).toISOString();
+    },
+    reset(): void {
+      stats = newLoadStats();
+      pending.clear();
+    },
+    count(kind: string): void {
+      stats.cgByKind[kind] = (stats.cgByKind[kind] ?? 0) + 1;
+    },
+    stats(): LoadStats {
+      return { ...stats, cgByKind: { ...stats.cgByKind }, earlyExamples: [...stats.earlyExamples], pendingAtEnd: [...pending.values()].reduce((n, l) => n + l.length, 0) };
+    },
+    delayMs(vendor: Vendor): number {
+      const l = knobs.latency?.[vendor];
+      return l ? Math.max(0, lognormalMs(random, l.medianMs, l.p95Ms)) : 0;
+    },
+    /** A status to answer instead of the recording (outage, then throttle), or null. Tracks Retry-After. */
+    decide(vendor: Vendor, key: string): { status: number; headers: Record<string, string> } | null {
+      const now = Date.now();
+      if (vendor === "coingecko") settle(key, now);
+      if (knobs.outage?.vendor === vendor && now < outageUntil) {
+        stats.outageAnswered += 1;
+        return { status: knobs.outage.status, headers: {} };
+      }
+      const t = knobs.throttle;
+      if (vendor !== "coingecko" || !t || random() >= t.ratio) return null;
+      stats.throttled += 1;
+      const list = pending.get(key) ?? [];
+      list.push({ issuedAt: now, deadline: now + t.retryAfterS * 1000 });
+      pending.set(key, list);
+      return { status: 429, headers: { "retry-after": String(t.retryAfterS) } };
+    },
+  };
+}
+
 
 const readBody = (req: IncomingMessage): Promise<string> =>
   new Promise((done) => {
@@ -173,6 +328,7 @@ const kindOf = (path: string): string =>
   : path.endsWith("/info") ? "token-info"
   : path.includes("/pools/") ? "pool"
   : path.includes("/market_chart/") ? "coin-chart"
+  : path.includes("/token_price/") ? "token-price"
   : "other";
 
 function cgRecorder(opts: NonNullable<ReplayOptions["record"]>) {
@@ -211,7 +367,10 @@ export async function startReplayServer(opts: ReplayOptions = {}): Promise<Repla
   const rpc = loadRpc();
   const byAddress = new Map(Object.values(WALLET_SCRIPTS).map((w) => [w.address, w.script]));
   const histories = new Map<string, ReturnType<typeof createReplay>>();
-  const { stats, hit } = counter();
+  const historyMemo = new Map<string, string>();
+  const history = { requests: 0, memoHits: 0 };
+  const { stats, hit, reset: resetCounters } = counter();
+  const load = loadController();
   const unrecorded = new Set<string>();
   const recorder = opts.record ? cgRecorder(opts.record) : null;
   const injections: Injection[] = [];
@@ -229,15 +388,29 @@ export async function startReplayServer(opts: ReplayOptions = {}): Promise<Repla
 
   const miss = (res: ServerResponse, vendor: Vendor, key: string): void => {
     stats[vendor].unrecorded += 1;
-    if (!unrecorded.has(`${vendor} ${key}`)) console.error(`[replay] ${UNRECORDED_STATUS} unrecorded ${vendor} request: ${key}`);
+    const status = vendor === "coingecko" ? (opts.cgUnrecordedStatus ?? UNRECORDED_STATUS) : UNRECORDED_STATUS;
+    if (!unrecorded.has(`${vendor} ${key}`)) console.error(`[replay] ${status} unrecorded ${vendor} request: ${key}`);
     unrecorded.add(`${vendor} ${key}`);
-    send(res, UNRECORDED_STATUS, JSON.stringify({ error: "unrecorded", vendor, request: key }));
+    send(res, status, JSON.stringify({ error: "unrecorded", vendor, request: key }));
   };
+
+  /** M4-07: waits the drawn latency, then answers a load-knob status (plain text) if one applies. */
+  async function loadAnswer(res: ServerResponse, vendor: Vendor, key: string): Promise<boolean> {
+    const decided = load.decide(vendor, key);
+    const delay = load.delayMs(vendor);
+    if (delay > 0) await new Promise((r) => setTimeout(r, delay));
+    if (!decided) return false;
+    res.writeHead(decided.status, { "content-type": "text/plain", ...decided.headers });
+    res.end(`replay: load ${decided.status}`);
+    return true;
+  }
 
   async function coingecko(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
     hit("coingecko");
     const path = url.pathname.replace(/^\/coingecko\/api\/v3/, "");
     const key = cgKey(req.method ?? "GET", path, url.searchParams.entries());
+    load.count(kindOf(path) === "other" ? path : kindOf(path));
+    if (await loadAnswer(res, "coingecko", key)) return;
     if (inject(res, "coingecko", key)) return;
     const found = recorded.get(key);
     if (found) return send(res, found.status, readFileSync(found.file, "utf8"));
@@ -259,15 +432,22 @@ export async function startReplayServer(opts: ReplayOptions = {}): Promise<Repla
       return miss(res, "solana", `unparsable body ${raw.slice(0, 80)}`);
     }
     const method = body.method ?? "?";
+    if (await loadAnswer(res, "solana", rpcKey(method, body.params))) return;
     if (inject(res, "solana", rpcKey(method, body.params))) return;
     if (method === "getTransactionsForAddress") {
       const address = String(body.params?.[0] ?? "");
       const script = byAddress.get(address);
-      const mode = (body.params?.[1] as { transactionDetails?: string } | undefined)?.transactionDetails === "full" ? "full" : "signatures";
+      const p1 = body.params?.[1] as { transactionDetails?: string; paginationToken?: unknown } | undefined;
+      const mode = p1?.transactionDetails === "full" ? "full" : "signatures";
       if (!script) return miss(res, "solana", `${method} ${address} ${mode}`);
+      const exact = rpcKey(method, body.params);
+      const memoised = opts.historyMemo ? historyMemo.get(exact) : undefined;
       const replay = histories.get(address) ?? createReplay(script);
       histories.set(address, replay);
-      const fx = replay.respond(raw);
+      history.requests += 1;
+      if (memoised) history.memoHits += 1;
+      const fx = memoised ? { ...loadFixture(memoised), file: memoised } : replay.respond(raw);
+      if (opts.historyMemo && !memoised) historyMemo.set(exact, fx.file);
       const response = fx.response as { id?: unknown } | null;
       return send(res, fx.httpStatus, JSON.stringify(response && typeof response === "object" ? { ...response, id: body.id ?? response.id } : response));
     }
@@ -276,7 +456,21 @@ export async function startReplayServer(opts: ReplayOptions = {}): Promise<Repla
     send(res, found.status, JSON.stringify({ ...found.body, id: body.id ?? found.body.id }));
   }
 
-  const summary = (): ReplaySummary => ({ vendors: structuredClone(stats), unrecorded: [...unrecorded], missingDirs, injected: [...injected] });
+  const summary = (): ReplaySummary => ({ vendors: structuredClone(stats), load: load.stats(), unrecorded: [...unrecorded], missingDirs, injected: [...injected], history: { ...history } });
+  const reset = (): void => {
+    resetCounters();
+    history.requests = 0;
+    history.memoHits = 0;
+    load.reset();
+    unrecorded.clear();
+    injected.length = 0;
+    injections.length = 0;
+  };
+
+  async function setLoadRoute(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    load.set(JSON.parse(await readBody(req)) as LoadKnobs);
+    send(res, 200, JSON.stringify({ ok: true }));
+  }
 
   async function addInjection(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const rule = JSON.parse(await readBody(req)) as Partial<Injection>;
@@ -297,6 +491,10 @@ export async function startReplayServer(opts: ReplayOptions = {}): Promise<Repla
           ? Promise.resolve(send(res, 200, JSON.stringify(summary())))
           : url.pathname === "/__replay/inject" && req.method === "POST"
             ? addInjection(req, res)
+            : url.pathname === "/__replay/load" && req.method === "POST"
+              ? setLoadRoute(req, res)
+              : url.pathname === "/__replay/reset" && req.method === "POST"
+                ? Promise.resolve(reset()).then(() => send(res, 200, JSON.stringify({ ok: true })))
             : Promise.resolve(send(res, 404, "not a replay route", "text/plain"));
     route.catch((err: unknown) => send(res, 500, JSON.stringify({ error: String(err) })));
   });
@@ -308,6 +506,8 @@ export async function startReplayServer(opts: ReplayOptions = {}): Promise<Repla
     coingeckoUrl: `${url}/coingecko/api/v3`,
     solanaUrl: `${url}/solana`,
     summary,
+    setLoad: (knobs) => load.set(knobs),
+    reset,
     close: () => new Promise<void>((done) => server.close(() => done())),
   };
 }

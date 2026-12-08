@@ -52,7 +52,8 @@ const child = spawn("pnpm", ["exec", "next", "dev", "--port", String(APP_PORT)],
     SENTRY_AUTH_TOKEN: "",
     CRON_SECRET: "",
     BOTID_DEV_BYPASS: "HUMAN",
-    LOG_LEVEL: "warn",
+    // M4-07: the load test reads per-call CoinGecko attempts (info) back from the app log.
+    LOG_LEVEL: process.env.E2E_LOG_LEVEL ?? "warn",
   },
 });
 const stop = (): void => {
