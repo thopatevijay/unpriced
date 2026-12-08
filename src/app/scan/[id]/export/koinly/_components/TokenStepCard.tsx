@@ -1,20 +1,31 @@
 "use client";
 // `TokenStepCard` (export.md): one token's upload step. Number, symbol and contract address (copy), rows and value
-// at stake, the download, the exact Koinly path, and a "Done" tick kept in local storage. A ticked card collapses to
-// one line.
+// at stake, the download, the exact Koinly path, what to search for in Koinly and the address to match, and a "Done"
+// tick kept in local storage. A ticked card collapses to one line.
 import { useEffect, useRef, useState } from "react";
 import { Address } from "@/app/_components/Address";
 import { Icon } from "@/app/_components/Icon";
 import { formatMoney, shortenMiddle } from "@/app/lib/format";
 import { t } from "@/app/lib/messages";
+import { sanitiseSymbol } from "@/core/ledger/symbol";
 import type { KoinlyIndexResponse } from "@/core/scans/api-schemas";
 import { koinlyCsvHref } from "./koinly-api";
 
 type Token = KoinlyIndexResponse["tokens"][number];
 
-/** The symbol, or "Token 5EAsWQ…3Lpump" (README §9: addresses shorten to first 6 … last 6; BL-01 7480212884 item 3). */
+/** The sanitised symbol, or "Token 5EAsWQ…3Lpump" (README §9: first 6 … last 6; BL-01 7480212884 item 3). */
 export const tokenLabel = (token: Pick<Token, "mint" | "symbol">): string =>
-  token.symbol ?? t("export.koinly.step.unknownSymbol", { short: shortenMiddle(token.mint) });
+  sanitiseSymbol(token.symbol) ?? t("export.koinly.step.unknownSymbol", { short: shortenMiddle(token.mint) });
+
+/**
+ * The address as Koinly's Custom prices Currency search lists it under each result: first 6 … last 6, lower case
+ * (`J32A3d…2Jpump` → `j32a3d…2jpump`; measured in Koinly 2026-12-08, BL-01 7517498793). Koinly's search matches the
+ * symbol or name, never the address, so this is what the user checks by eye.
+ */
+export const koinlyAddress = (mint: string): string => shortenMiddle(mint).toLowerCase();
+
+/** What to type in Koinly's Currency search: the sanitised symbol, or null when the scan has none for this mint. */
+export const koinlySearchTerm = (token: Pick<Token, "symbol">): string | null => sanitiseSymbol(token.symbol);
 
 function DownloadButton({ href, fileName, id }: { href: string; fileName: string; id: string }) {
   const [downloaded, setDownloaded] = useState(false);
@@ -57,6 +68,28 @@ function DoneBox({ token, done, onDone }: { token: Token; done: boolean; onDone:
   );
 }
 
+/** The Koinly steps for one file: where to import, what to search, which result to pick, currency and time zone. */
+function KoinlyInstructions({ token }: { token: Token }) {
+  const term = koinlySearchTerm(token);
+  return (
+    <ol className="grid max-w-measure list-decimal gap-2 pl-5 text-sm">
+      <li>{t("export.koinly.step.path")}</li>
+      <li data-testid="koinly-search">
+        {term === null ? t("export.koinly.step.searchUnknown") : (
+          <>
+            {t("export.koinly.step.search")} <strong className="font-mono">{term}</strong>
+          </>
+        )}
+      </li>
+      <li data-testid="koinly-match">
+        {t("export.koinly.step.match")} <strong className="whitespace-nowrap font-mono">{koinlyAddress(token.mint)}</strong>
+        <span className="block text-ink-muted">{t("export.koinly.step.matchHint")}</span>
+      </li>
+      <li>{t("export.koinly.step.currency")}</li>
+    </ol>
+  );
+}
+
 interface CardProps {
   scanId: string;
   n: number;
@@ -91,11 +124,7 @@ export function TokenStepCard({ scanId, n, token, done, onDone }: CardProps) {
         {token.needsReview > 0 ? ` · ${t("export.koinly.step.review", { count: token.needsReview })}` : ""}
       </p>
       <DownloadButton href={koinlyCsvHref(scanId, token.mint)} fileName={token.fileName} id={`koinly-download-${n}`} />
-      <ul className="grid max-w-measure list-disc gap-1 pl-5 text-sm">
-        <li>{t("export.koinly.step.path")}</li>
-        <li>{t("export.koinly.step.pick")}</li>
-        <li>{t("export.koinly.step.currency")}</li>
-      </ul>
+      <KoinlyInstructions token={token} />
       <DoneBox token={token} done={false} onDone={onDone} />
     </li>
   );

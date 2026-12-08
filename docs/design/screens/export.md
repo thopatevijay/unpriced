@@ -44,8 +44,20 @@ sequence, so numbered). At **768** the same, max width 52 rem. At **1440** a two
     question below).
   - `TokenStepCard` per token: number, symbol and token address (copy button), rows in the file,
     value at stake; "Download CSV" button; the exact Koinly path: Settings → Custom prices → Import;
-    choose the token by **searching its contract address** (Koinly shows it in lower case), price
-    currency USD, dates are UTC; a "Done" checkbox kept in local storage only.
+    choose the token by **searching its symbol or name** in the Currency box, then **picking the
+    result whose address starts and ends like this one**; price currency USD, dates are UTC; a "Done"
+    checkbox kept in local storage only. Koinly's search does not match a contract address (mixed or
+    lower case: "No options"); it lists each result as `<SYMBOL>` over `<Name> - <first 6>…<last 6>`,
+    in lower case (measured 2026-12-08, BL-01 7517498793: `BQPCOIN` / `BQPCoin - j32a3d…2jpump`). The
+    Koinly instructions are a numbered sub-list in the order the user acts (import path, search, pick
+    the result, currency). Each card shows:
+    - the search term in bold monospace: the scan's **sanitised** symbol for the mint (never raw
+      metadata). With no symbol, the line says to search the symbol or name the user's Koinly
+      transactions show for the token, and no term is shown.
+    - the address to match, in bold monospace, the way Koinly shows it: first 6 + "…" + last 6, lower
+      case (`j32a3d…2jpump`), with the hint that Koinly shows it this way and that searching the full
+      address finds nothing. The full address with its Copy button stays at the top of the card; the
+      token is still identified by mint.
   - `FinalStep` after the last token: in Koinly, Settings → Custom prices → "To force-update all
     existing transactions, click here" → Confirm. Koinly applies custom prices to existing rows only
     after this step (evidence §5). The dialog text Koinly shows is quoted so the user recognises it.
@@ -109,7 +121,10 @@ sequence, so numbered). At **768** the same, max width 52 rem. At **1440** a two
 | `export.koinly.step.rows` | {rows, plural, one {# price} other {# prices}} |
 | `export.koinly.step.download` | Download CSV |
 | `export.koinly.step.path` | In Koinly: Settings → Custom prices → Import. |
-| `export.koinly.step.pick` | Choose the token by searching its contract address. Koinly shows it in lower case. |
+| `export.koinly.step.search` | In the Currency box, search for the token's symbol or name: **{symbol}** |
+| `export.koinly.step.searchUnknown` | In the Currency box, search for the token's symbol or name, as your Koinly transactions show it. |
+| `export.koinly.step.match` | Pick the result whose address starts and ends like this: **{first 6 … last 6, lower case}** |
+| `export.koinly.step.matchHint` | Koinly shows the first 6 and last 6 characters of the address, in lower case. Searching the full address finds nothing. |
 | `export.koinly.step.currency` | Set the price currency to USD. Dates in the file are UTC. |
 | `export.koinly.step.done` | Done |
 | `export.koinly.final.title` | Last step: apply the prices |

@@ -206,6 +206,17 @@ test("guided flow: steps by value, done ticks in local storage, final force-upda
   await expect(page.getByTestId("koinly-how")).toContainText("latest custom price at or before each transaction");
   const href = await steps.first().getByTestId("koinly-download").getAttribute("href");
   expect((await page.request.get(href!)).status()).toBe(200);
+  // BL-01 7517498793: Koinly's search matches the symbol or name, not the address, and lists each result with the
+  // address shortened 6…6 in lower case. Every step says to search the symbol or name and shows that form to match.
+  const index = (await (await page.request.get(`/api/scans/${scans.pump}/exports/koinly-custom-prices`)).json()) as { tokens: { mint: string; symbol: string | null }[] };
+  for (const [i, token] of index.tokens.entries()) {
+    const step = steps.nth(i);
+    const koinlyForm = `${token.mint.slice(0, 6)}…${token.mint.slice(-6)}`.toLowerCase();
+    await expect(step.getByTestId("koinly-search")).toContainText(token.symbol === null ? "as your Koinly transactions show it." : `symbol or name: ${token.symbol}`);
+    await expect(step.getByTestId("koinly-match")).toContainText(`Pick the result whose address starts and ends like this: ${koinlyForm}`);
+    await expect(step.getByText(token.mint, { exact: true })).toBeVisible();
+    await expect(step).not.toContainText("searching its contract address");
+  }
   await shoot(page, "steps", url, async (p) => {
     await p.evaluate(() => localStorage.clear());
     await p.reload();
@@ -246,6 +257,29 @@ test("guided flow: steps by value, done ticks in local storage, final force-upda
     await expect(p.getByTestId("koinly-how")).toBeInViewport();
   }, [1440], false);
   await page.evaluate(() => localStorage.clear());
+});
+
+test("symbol: a token with a symbol shows it, sanitised, as the Koinly search term (BL-01 7517498793)", async ({ page }) => {
+  test.setTimeout(300_000);
+  // The recorded scans store no token symbols (BL-01 7470197479), so the upload list is rewritten in the browser: the
+  // first token gets a hostile raw symbol. The page must show only its sanitised form, and still identify it by mint.
+  const RAW = "TESTSYM https://claim.example/drop";
+  await page.route((u) => u.pathname.endsWith("/exports/koinly-custom-prices") && !u.searchParams.has("mint"), async (r) => {
+    const res = await r.fetch();
+    const body = (await res.json()) as { tokens: { symbol: string | null }[] };
+    body.tokens[0]!.symbol = RAW;
+    await r.fulfill({ response: res, json: body });
+  });
+  await shoot(page, "symbol", `/scan/${scans.pump}/export/koinly`, async (p) => {
+    await p.evaluate(() => localStorage.clear());
+    await p.reload();
+    const first = p.getByTestId("koinly-step").first();
+    await expect(first.getByRole("heading")).toHaveText("Step 1: TESTSYM");
+    await expect(first.getByTestId("koinly-search")).toHaveText("In the Currency box, search for the token's symbol or name: TESTSYM");
+    await expect(first).not.toContainText("claim.example");
+    await expect(first.getByTestId("koinly-match")).toContainText(/like this: [0-9a-z]{6}…[0-9a-z]{6}/);
+  }, [375, 1440], false);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("partial: history before Dec 2022 missing and movements that need review", async ({ page }) => {
