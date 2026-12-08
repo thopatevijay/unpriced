@@ -258,10 +258,11 @@ function feeCandidate(view: TxView, s: FeeScope, pool: ReadonlySet<string>, m: M
  *     otherwise a transfer the size of the trade (the pool leg itself, through an account the rule cannot
  *     tie to the pool) stays a trade.
  */
-export function platformFees(view: TxView, s: FeeScope, residual: ReadonlyMap<string, bigint>): Map<string, bigint> {
+export function platformFees(view: TxView, s: FeeScope, residual: ReadonlyMap<string, bigint>): PlatformFees {
   const pool = poolHolders(view, s.owner, s.ownerAccounts);
   const left = new Map(residual);
   const fees = new Map<string, bigint>();
+  const moves = new Set<Movement>();
   for (const m of view.movements) {
     if (!feeCandidate(view, s, pool, m)) continue;
     const asset = assetOf(view, m);
@@ -269,8 +270,16 @@ export function platformFees(view: TxView, s: FeeScope, residual: ReadonlyMap<st
     if (asset === null || r === 0n || !feeFits(left, asset, r, m.amount)) continue;
     left.set(asset, r + m.amount);
     fees.set(asset, (fees.get(asset) ?? 0n) + m.amount);
+    moves.add(m);
   }
-  return fees;
+  return { fees, moves };
+}
+
+export interface PlatformFees {
+  /** Platform fees per asset (wSOL folded into SOL). */
+  fees: Map<string, bigint>;
+  /** The movements taken as platform fees (M4-10: never an onward transfer). */
+  moves: ReadonlySet<Movement>;
 }
 
 function feeFits(left: ReadonlyMap<string, bigint>, asset: string, r: bigint, amount: bigint): boolean {

@@ -1,11 +1,14 @@
 // Ledger normaliser (M2-01, replacing the M1-03 minimal version behind the same signature). Pure:
 // one wallet transaction in, its events out. Amounts are bigint throughout and leave as u64 strings.
 //
-// One event per transaction (ixIndex 0). Its legs, per asset with native SOL and wSOL folded (wsol.ts):
+// The main event of a transaction has ixIndex 0. Its legs, per asset with native SOL and wSOL folded (wsol.ts):
 //   fee, tip, rent and platform_fee legs (roles.ts), then the TRADE legs: whatever is left of the
-//   wallet's balance change per asset. So for every transaction the legs sum exactly to the wallet's
-//   observed balance change, fee and rent included (the netting invariant), and a trade leg never
-//   carries a fee, tip, rent or platform fee.
+//   wallet's balance change per asset, plus what the wallet sent on after a swap (below). So for every
+//   transaction the legs of ALL its events sum exactly to the wallet's observed balance change, fee and
+//   rent included (the netting invariant), and a trade leg never carries a fee, tip, rent or platform fee.
+// Onward transfers (M4-10, onward.ts): in a swap, a later send of an asset the route paid the wallet to
+//   someone else is its own `transfer_out` event, ixIndex = the top-level instruction it runs in, one `out`
+//   trade leg per asset; the swap's trade leg for that asset is then the route's real fill.
 // Kinds:
 //   failed_tx      meta.err set: only the fee leg (none when someone else paid).
 //   swap           trade legs out and in. More than 2 traded assets: notes.multi_asset (M2-05 → needs_review).
@@ -19,6 +22,7 @@
 // Notes: multi_asset, transfer_fee (Token-2022 amount withheld on receipt; the leg holds what arrived),
 // unsolicited (unsigned receipts of mints not held before; M2-05 may turn them into spam on no market).
 import { TOKEN_2022_PROGRAM_ID, txView, type TxView } from "./instructions";
+import { onwardTransfers, type OnwardTransfer } from "./onward";
 import { feePaid, platformFees, rentOf, tipsPaid, type Rent } from "./roles";
 import { isSpamReceipt, isUnsolicited, type InboundReceipt, type NormaliseContext } from "./spam";
 import type { LedgerTransaction } from "./transaction";
@@ -89,14 +93,26 @@ const isSwapShape = (r: ReadonlyMap<string, bigint>): boolean => {
   return v.some((x) => x > 0n) && v.some((x) => x < 0n);
 };
 
-function legDrafts(s: Scope, fee: bigint): { drafts: Draft[]; rent: Rent; tips: bigint } {
+interface Drafted {
+  drafts: Draft[];
+  rent: Rent;
+  tips: bigint;
+  onward: OnwardTransfer[];
+}
+
+function legDrafts(s: Scope, fee: bigint): Drafted {
   const tips = tipsPaid(s.view, s.owner);
   const rent = rentOf(s.view, s.owner, fee);
   const residual = residualOf(s, fee, tips, rent);
   let platform = new Map<string, bigint>();
+  let onward: OnwardTransfer[] = [];
   if (isSwapShape(residual)) {
-    platform = platformFees(s.view, { owner: s.owner, ownerAccounts: s.ownerAccounts, created: rent.created }, residual);
+    const scope = { owner: s.owner, ownerAccounts: s.ownerAccounts, created: rent.created };
+    const fees = platformFees(s.view, scope, residual);
+    platform = fees.fees;
+    onward = onwardTransfers(s.view, scope, fees.moves);
     for (const [mint, v] of platform) residual.set(mint, (residual.get(mint) ?? 0n) + v);
+    for (const t of onward) residual.set(t.mint, (residual.get(t.mint) ?? 0n) + t.amount);
   }
   const drafts = [
     ...draftsOf(residual, "trade"),
@@ -106,7 +122,7 @@ function legDrafts(s: Scope, fee: bigint): { drafts: Draft[]; rent: Rent; tips: 
     ...solDraft(rent.deposit, "out", "rent"),
     ...solDraft(rent.refund, "in", "rent"),
   ];
-  return { drafts, rent, tips };
+  return { drafts, rent, tips, onward };
 }
 
 function toLegs(view: TxView, drafts: readonly Draft[]): Leg[] {
@@ -216,8 +232,21 @@ export function normalise(tx: LedgerTransaction, owner: string, ctx?: NormaliseC
   }
   const signed = view.signers.has(owner) || view.keys[0] === owner;
   const s: Scope = { view, owner, ownerAccounts: ownerTokenAccounts(view, owner), signed, ctx };
-  const { drafts, rent, tips } = legDrafts(s, fee);
+  const { drafts, rent, tips, onward } = legDrafts(s, fee);
   const kind = kindOf(s, drafts, rent, tips, fee);
   const legs = toLegs(view, drafts);
-  return [{ ...base, kind, notes: notesOf(s, kind, legs), legs }];
+  return [{ ...base, kind, notes: notesOf(s, kind, legs), legs }, ...onwardEvents(view, base, onward)];
+}
+
+/** One `transfer_out` event per top-level instruction holding onward transfers: one `out` trade leg per asset. */
+function onwardEvents(view: TxView, base: Omit<WalletEvent, "kind" | "notes" | "legs">, onward: readonly OnwardTransfer[]): WalletEvent[] {
+  const byIx = new Map<number, Map<string, bigint>>();
+  for (const t of onward) {
+    const assets = byIx.get(t.outer) ?? new Map<string, bigint>();
+    assets.set(t.mint, (assets.get(t.mint) ?? 0n) - t.amount);
+    byIx.set(t.outer, assets);
+  }
+  return [...byIx.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([ixIndex, assets]) => ({ ...base, ixIndex, kind: "transfer_out" as const, notes: null, legs: toLegs(view, draftsOf(assets, "trade")) }));
 }

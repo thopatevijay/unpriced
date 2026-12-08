@@ -46,6 +46,9 @@ function hasTipTransfer(tx: GtfaFullItem, owner: string): boolean {
 function checkStructure(s: Sample, events: readonly WalletEvent[]): void {
   const keys = keysOf(s.tx);
   const fee = BigInt(s.tx.meta?.fee ?? 0);
+  const feeLegs = events.flatMap((e) => e.legs.filter((l) => l.role === "fee"));
+  const paid = keys[0] === s.owner && fee > 0n;
+  expect(feeLegs.map((l) => BigInt(l.rawAmount)), `${sig(s)}: one fee leg per transaction iff the wallet paid`).toEqual(paid ? [fee] : []);
   for (const e of events) {
     e.legs.forEach((l, n) => {
       expect(l.n, sig(s)).toBe(n);
@@ -55,9 +58,6 @@ function checkStructure(s: Sample, events: readonly WalletEvent[]): void {
     });
     const tradeMints = e.legs.filter((l) => l.role === "trade").map((l) => l.mint);
     expect(new Set(tradeMints).size, `${sig(s)}: one trade leg per mint`).toBe(tradeMints.length);
-    const feeLegs = e.legs.filter((l) => l.role === "fee");
-    const paid = keys[0] === s.owner && fee > 0n;
-    expect(feeLegs.map((l) => BigInt(l.rawAmount)), `${sig(s)}: fee leg iff the wallet paid`).toEqual(paid ? [fee] : []);
     if (e.kind === "failed_tx") expect(e.legs.every((l) => l.role === "fee"), sig(s)).toBe(true);
     if (e.legs.some((l) => l.role === "tip")) expect(hasTipTransfer(s.tx, s.owner), sig(s)).toBe(true);
     if (e.kind === "swap") expect(new Set(e.legs.filter((l) => l.role === "trade").map((l) => l.direction)).size).toBe(2);
@@ -70,9 +70,22 @@ describe("netting invariant over every recorded transaction (AC3)", () => {
     expect(SAMPLES.filter((s) => s.set.startsWith("case:")).length).toBeGreaterThanOrEqual(15);
   });
 
-  it("legs summed per mint equal the wallet's balance change, fee and rent included", () => {
+  // M4-10: the invariant is per TRANSACTION, over all of its events (a swap plus its onward transfer_out events).
+  it("legs of all of a transaction's events, summed per mint, equal the wallet's balance change, fee and rent included", () => {
     for (const s of SAMPLES) {
       expect(legTotals(normalise(s.tx, s.owner, s.ctx)), sig(s)).toEqual(ownerTruth(s.tx, s.owner));
+    }
+  });
+
+  it("the property covers transactions with more than one event (M4-10), and none of their events alone nets", () => {
+    const multi = SAMPLES.filter((s) => normalise(s.tx, s.owner, s.ctx).length > 1);
+    // 4pcL2Hj8… and 55Dw3xMa… in the pump.fun trader's M0-03 pages, plus the post-swap-transfer case.
+    expect(multi.map((s) => `${s.set} ${s.tx.transaction.signatures[0]!.slice(0, 8)}`).sort()).toEqual([
+      "case:post-swap-transfer 4pcL2Hj8", "pumpfun-trader 4pcL2Hj8", "pumpfun-trader 55Dw3xMa",
+    ]);
+    for (const s of multi) {
+      const [main] = normalise(s.tx, s.owner, s.ctx);
+      expect(legTotals([main!]), sig(s)).not.toEqual(ownerTruth(s.tx, s.owner));
     }
   });
 
@@ -80,10 +93,17 @@ describe("netting invariant over every recorded transaction (AC3)", () => {
     for (const s of SAMPLES) checkStructure(s, normalise(s.tx, s.owner, s.ctx));
   });
 
-  it("one event per transaction, keyed by its signature and ixIndex 0", () => {
+  it("events are keyed by signature:ixIndex without collision: the main event at 0, transfer_out events after it in order", () => {
     for (const s of SAMPLES) {
       const events = normalise(s.tx, s.owner, s.ctx);
-      expect(events.map((e) => [e.signature, e.ixIndex]), sig(s)).toEqual([[s.tx.transaction.signatures[0], 0]]);
+      expect(events.every((e) => e.signature === s.tx.transaction.signatures[0]), sig(s)).toBe(true);
+      const ix = events.map((e) => e.ixIndex);
+      expect(ix[0], sig(s)).toBe(0);
+      expect(ix, sig(s)).toEqual([...new Set(ix)].sort((a, b) => a - b));
+      for (const e of events.slice(1)) {
+        expect(e.kind, sig(s)).toBe("transfer_out");
+        expect(e.legs.every((l) => l.role === "trade" && l.direction === "out"), sig(s)).toBe(true);
+      }
     }
   });
 });

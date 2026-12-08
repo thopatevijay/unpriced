@@ -164,6 +164,8 @@ function coverageSection(r: ReportInput): string[] {
     "",
     "Before ADR 0015 (M3-10), measured on commit `3d4ce2a` with the same set: coverage 94.77% (1704/1798), `no_market` 76, SOL legs needs_review 61 (fee 35, rent 12, trade 13, platform fee 1), none priced from the coin price.",
     "",
+    "Before M4-10 (a post-swap send of the received asset split into its own `transfer_out` event), measured on commit `c3b5351` with the same set: 598 events, coverage 97.94% (1761/1798), `stable_reference` 155; ratio exactness 100.00% (487/487), own_fill reference USD 100.00% (233/233), own_fill 6-sig-fig agreement 44.64% (104/233), own_fill_candle_ref within bound 95.22% (219/230). M4-10 adds 4 `transfer_out` events (4 USDC legs, all `stable_reference`) and corrects the USDC trade leg of the same 4 swaps to the route's fill; the ratio and USD gates are unchanged.",
+    "",
     ...(c.unreadable.length ? [`Transactions the normaliser rejected: ${c.unreadable.length} (${c.unreadable.map((s) => `\`${s}\``).join(", ")}).`, ""] : []),
   ];
 }

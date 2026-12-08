@@ -14,6 +14,7 @@ import { gtfaFullItemSchema } from "@/adapters/helius/gtfa-schema";
 import { createLogger } from "@/adapters/logging/logger";
 import { workflowJobRunner } from "@/adapters/workflow/job-runner";
 import { createScanHandlers } from "@/app/api/scans/handlers";
+import { normalise } from "@/core/ledger/normalise";
 import { eventsResponseSchema, type EventResponse } from "@/core/scans/api-schemas";
 import { newScanId } from "@/core/scans/ids";
 import { MAX_STEPS_PER_SCAN } from "@/core/scans/limits";
@@ -125,15 +126,19 @@ describe.skipIf(!isLocal)("read step (M1-03)", () => {
         const txs = recordedTransactions(script).map((t) => gtfaFullItemSchema.parse(t));
         const counts = await stored(scanId);
         expect(counts.distinct).toBe(txs.length);
-        expect(counts.rows).toBe(counts.distinct);
+        // M4-10: a post-swap send is its own transfer_out event (same signature, its own ixIndex).
+        const expectedRows = txs.reduce((n, tx) => n + normalise(tx, address).length, 0);
+        expect(counts.rows).toBe(expectedRows);
+        expect(counts.rows - counts.distinct).toBe(label === "pumpfun-trader" ? 2 : 0);
 
         const events = await allEvents(scanId, 50);
-        const bySig = new Map(events.map((e) => [e.signature, e]));
+        const bySig = new Map<string, EventResponse[]>();
+        for (const e of events) bySig.set(e.signature, [...(bySig.get(e.signature) ?? []), e]);
         for (const tx of txs) {
           const sig = tx.transaction.signatures[0] ?? "";
-          const e = bySig.get(sig);
-          expect(e, sig).toBeDefined();
-          expect(legTotals(e ? [e] : []), sig).toEqual(ownerTruth(tx, address));
+          const all = bySig.get(sig) ?? [];
+          expect(all.length, sig).toBeGreaterThan(0);
+          expect(legTotals(all), sig).toEqual(ownerTruth(tx, address));
         }
         const scan = await getScan(db(), scanId);
         expect(scan?.counters.txRead).toBe(txs.length);
@@ -190,7 +195,8 @@ describe.skipIf(!isLocal)("read step (M1-03)", () => {
     const d: ReadDeps = { ...deps(createHeliusClient({ rpcUrl: RPC, fetch })), budgetMs: 1_000, now: () => (clock += 600) };
     const scanId = await newScan(address);
     expect(await runReadChunk(d, scanId, false)).toMatchObject({ done: false, pages: 1, stored: 50 });
-    expect(await runReadChunk(d, scanId, true)).toMatchObject({ done: true, pages: 1, stored: 50 });
+    // Page 2 (full-p2) holds the 2 swaps whose post-swap send is its own transfer_out event (M4-10): 50 txs, 52 events.
+    expect(await runReadChunk(d, scanId, true)).toMatchObject({ done: true, pages: 1, stored: 52 });
     const scan = await getScan(db(), scanId);
     // Both recorded pages were read, but the terminal page was not: the read ends at the ceiling.
     expect(scan).toMatchObject({ historyCoverage: "truncated", historyCoverageReason: "step_ceiling" });

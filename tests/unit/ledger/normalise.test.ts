@@ -1,5 +1,5 @@
 // Normaliser over every transaction of the 5 recorded M0-03 wallets (M1-03, kept and extended by M2-01).
-// The netting invariant: an event's legs sum to the wallet's balance changes in that transaction (bigint
+// The netting invariant: a transaction's legs (over all its events, M4-10) sum to the wallet's balance changes (bigint
 // equality, native SOL and wSOL folded), computed independently from the raw pre/post balances.
 // netting.property.test.ts extends it to the case fixtures; normalise.cases.test.ts pins exact legs.
 import { describe, expect, it } from "vitest";
@@ -25,18 +25,24 @@ describe("normalise on the recorded wallets", () => {
       }
     });
 
-    it(`${label}: one event per transaction, legs are non-zero u64 strings numbered from 0`, () => {
+    // M4-10: a post-swap send of a received asset adds a transfer_out event at its instruction index.
+    it(`${label}: a main event at ixIndex 0 (plus transfer_out events after it), legs are non-zero u64 strings numbered from 0`, () => {
       for (const tx of txs) {
         const events = normalise(tx, address);
-        expect(events).toHaveLength(1);
-        const [e] = events;
-        expect(e?.signature).toBe(tx.transaction.signatures[0]);
-        expect(e?.blockTime.getTime()).toBe((tx.blockTime ?? 0) * 1000);
-        e?.legs.forEach((l, i) => {
-          expect(l.n).toBe(i);
-          expect(l.rawAmount).toMatch(/^[1-9]\d*$/);
-          expect(LEG_ROLES).toContain(l.role);
-        });
+        expect(events[0]?.ixIndex).toBe(0);
+        for (const e of events.slice(1)) {
+          expect(e.kind).toBe("transfer_out");
+          expect(e.ixIndex).toBeGreaterThan(0);
+        }
+        for (const e of events) {
+          expect(e.signature).toBe(tx.transaction.signatures[0]);
+          expect(e.blockTime.getTime()).toBe((tx.blockTime ?? 0) * 1000);
+          e.legs.forEach((l, i) => {
+            expect(l.n).toBe(i);
+            expect(l.rawAmount).toMatch(/^[1-9]\d*$/);
+            expect(LEG_ROLES).toContain(l.role);
+          });
+        }
       }
     });
   }

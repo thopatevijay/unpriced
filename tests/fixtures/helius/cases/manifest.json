@@ -270,6 +270,22 @@
       "signature": "2QLRoengaBWxMEc74sQfqtX8fiUrM3BebEYJYG8gHUBNer7WEGUt2MMYSfzbNT98DLyGixbmeAwLnZn8b2Y5Qx4k",
       "source": null,
       "why": "Gasless (sponsored) Jupiter swap: a relayer (FHpcNSe6…, account 0) signs and pays the network fee and a tip; the wallet co-signs and sells 0.0054314 GOOGLx for 1.5636 USDC in one hop through the GOOGLx/USDC Raydium CLMM pool GxgCVo…, then pays USDC fees to the platform and the relayer. The wallet is not the fee payer, so it has no fee leg; found in a gTFA page of the relayer (2026-12-07)"
+    },
+    {
+      "case": "post-swap-transfer",
+      "file": "post-swap-transfer.json",
+      "owner": "3v1tQuLu9wPLqUg7NpwggLfmkgnCdx6nacZhPoQPvBNj",
+      "signature": "4pcL2Hj856jEEXpSM9bpZuZw5TUtgsmrw4maNixxsbgTp6anZwzTHuaJApMMbZtPUKB2Nd3MCYB82ofaqJoTzEWV",
+      "source": "pumpfun-trader/full-p2.json",
+      "why": "Gasless Jupiter swap of 0.099662295 SOL for 5.657899 USDC (instruction 3, CLMM pool 8sLbNZ…); instruction 4, a separate program, then sends 5.543721 USDC from the wallet's USDC account to another holder (5Zs2Gi…), and the wallet pays the relayer 0.004187 USDC at the top level (a platform fee). Netted per asset the swap's USDC leg was 0.114178 (BL-01 7468485849); M4-10 splits the send into its own transfer_out event at ixIndex 4"
+    },
+    {
+      "case": "swap-then-vault-deposit",
+      "file": "swap-then-vault-deposit.json",
+      "owner": "3MT4Sd5te3tQbo5GXBCB8ASceteC4RYgPB9v7ri5DgjY",
+      "signature": "5uKNTbVYJdtJrBqdZyQjcYfo3nhzPqkgDjLwudjtR5EoJqjx89tMK66UDqNSxEprZ97vQ5QKY3dPwEyMZCQ9jPHg",
+      "source": "pre-dec-2022/full-p1.json",
+      "why": "Jupiter swap of 27G8Mt… for 20.458170 USDC (instruction 4, Orca Whirlpool), then instruction 5 (program 6LtLpn…) takes 20.418338 USDC and 0.408357 27G8Mt… from the wallet and mints it 585,338,303 FVk7ho… vault shares in the same instruction. The USDC send is a deposit for shares, not an onward transfer: the event keeps 3 trade mints (multi_asset)"
     }
   ]
 }
