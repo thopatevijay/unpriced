@@ -56,7 +56,8 @@ cd "$(git rev-parse --show-toplevel)"
 make down || true
 APP_PORT=$((3000 + ${PORT_OFFSET:-0}))   # make up serves on this port (BL-01)
 make up >"$TMPDIR/m3-gate-up.log" 2>&1 &          # docker Postgres + pnpm dev (M0-02)
-until curl -fsS localhost:$APP_PORT/api/health >/dev/null; do sleep 2; done
+for _ in $(seq 150); do curl -fsS localhost:$APP_PORT/api/health >/dev/null && break; sleep 2; done
+curl -fsS localhost:$APP_PORT/api/health >/dev/null   # fail after 5 min, never hang (BL-01)
 pnpm db:migrate                                    # drizzle migrations (M1-01)
 export TEST_DATABASE_URL="postgres://postgres:postgres@localhost:$((5432 + ${PORT_OFFSET:-0}))/unpriced" VITEST_REQUIRE_DB=1  # DB tests fail, never skip (BL-01)
 ./scripts/landing-checks.sh

@@ -126,3 +126,13 @@ targetRules = ["generic-api-key"]
 regexTarget = "match"
 paths = ['''^tests/fixtures/records/dead-records\.json$''', '''^tests/fixtures/coingecko/records/manifest\.json$''']
 regexes = ['''^"?token"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']
+
+# The M3-GATE wallet list names the ground-truth dead-token wallet (`pre-dec-2022`) by its public Solana address,
+# which generic-api-key reads as "...token... = <secret>". Only that label and a base58 pubkey, only in that file.
+[[allowlists]]
+description = "Public dead-token wallet address in the M3-GATE wallet list"
+condition = "AND"
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+paths = ['''^tests/fixtures/wallets\.json$''']
+regexes = ['''^dead_token_wallet"\s*:\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"$''']
