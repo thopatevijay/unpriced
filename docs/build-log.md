@@ -5,7 +5,7 @@ carries the build's commit history, filtered ([ADR 0016](adr/0016-public-snapsho
 the pull requests and issues stay private, so they are listed here. PR numbers and commit ids quoted in this
 repository refer to the private build repository.
 
-87 merged pull requests, 2026-12-05 to 2026-12-09; 6 milestone gate issues. Times are UTC.
+88 merged pull requests, 2026-12-05 to 2026-12-09; 6 milestone gate issues. Times are UTC.
 
 ## Milestone M0
 
@@ -128,6 +128,7 @@ repository refer to the private build repository.
 | 2026-12-09 09:18 | chore: backlog sweep M5 (3 fixed, 4 need a decision) | #151 |
 | 2026-12-09 09:35 | fix(csp-spec): ignore only BotID's local MIME refusal; drop private issue links (BL-01 7519459332) | #152 |
 | 2026-12-09 09:38 | fix: FX-status race + token movements priced {priced} of {total} (BL-01) | #153 |
+| 2026-12-09 10:22 | docs(public): filtered build history + build log (ADR 0016 amendment 2) | #154 |
 
 ## Milestone gates
 
