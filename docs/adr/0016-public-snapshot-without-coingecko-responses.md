@@ -24,3 +24,39 @@ In the snapshot, path 3 behaves as follows:
 
 ## Consequences
 The public e2e is weaker until the judge records. Helius fixtures stay public (no such request). Cost to reverse: Low.
+
+## Amendment 2026-12-09: every excluded path, and how the snapshot is made (BL-01 7543964588, 7543965168)
+The decision above named only `tests/fixtures/coingecko/`. A search of every tracked file for CoinGecko response shapes
+(JSON keys such as `ohlcv_list`, `total_volumes`, `market_caps`, `reserve_in_usd`, `price_from_in_usd`,
+`last_trade_timestamp`) found raw response bodies in two folders and nowhere else: no test, doc, evidence file, export
+golden or Helius fixture embeds one (code and docs name single fields or quote single values with their source).
+
+Excluded from the snapshot:
+- `tests/fixtures/coingecko/`: 278 recorded responses (plus its manifests' validation suites `fixtures.test.ts`,
+  `findings.test.ts` and `schemas.ts`), replayed by the unit, integration, records and e2e tests.
+- `tests/fixtures/ground-truth/coingecko/`: 496 recorded responses (wallet trades, pool lists, OHLCV, coin charts)
+  that the accuracy eval (`pnpm eval:accuracy`, M2-08) scores against. The ground truth's Helius pages and its
+  `manifest.json` stay.
+- `.claude/settings.json`: local agent settings. Its `claudeMdExcludes` entries are the owner's absolute home paths,
+  and no relative or `~` form is documented to match exactly the same files, so the file stays private rather than
+  being rewritten.
+
+The snapshot is made by `scripts/make-public-snapshot.sh <target-dir> [<ref>]`. It extracts the files of one commit
+(`git archive`, default `HEAD`, so no uncommitted change and no history) minus the excluded paths into a new directory
+outside the checkout, then fails if an excluded path exists there, or if any file holds a CoinGecko response shape or an absolute home
+path (`/Users/<name>/`, `/home/<name>/`).
+It runs `git init -b main` and stages every file with no commit and no remote; the owner makes the first public
+commit and creates the public repo at M5-SUBMIT. The script itself publishes nothing.
+
+In the snapshot, beyond path 3 above:
+- `pnpm test` (vitest): the suites listed in `tests/helpers/cg-fixtures.ts` are left out by `vitest.config.ts` and
+  reported as skipped tests by `tests/public-snapshot-skips.test.ts`, each with the message "CoinGecko response
+  fixtures are not in the public snapshot (ADR 0016); run in the private repo". Tests that need a recording in an
+  otherwise runnable suite skip themselves with the same message. With the recordings present nothing is left out,
+  and the same test checks that every listed suite still exists.
+- `pnpm eval:accuracy` prints `SKIPPED` with that message and exits 0 without writing `docs/evidence/accuracy.md`;
+  the published report is the private repo's last measured run.
+- `tests/eval/validate-manifest.ts` checks the ground truth's Helius half in full and prints `CoinGecko checks SKIPPED`
+  with that message for the other half.
+- Docs that cite a recorded file by path (for example ADR 0014, the design specs) keep the citation; the file is in
+  the private repo, and `pnpm fixtures:record` does not recreate those folders.

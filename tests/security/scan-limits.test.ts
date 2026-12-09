@@ -21,6 +21,7 @@ import * as schema from "@/db/schema";
 import { runPriceChunk } from "@/workflows/price";
 import { runReadChunk } from "@/workflows/read-history";
 import { scanReplayFetch } from "../helpers/coingecko-scan-replay";
+import { CG_FIXTURES_ABSENT, hasCgFixtures } from "../helpers/cg-fixtures";
 import { replayFetch, WALLET_SCRIPTS } from "../helpers/helius-replay";
 import { createScratch, resolveLocalDb } from "../helpers/local-db";
 import { randomWallet } from "../helpers/random-wallet";
@@ -109,7 +110,8 @@ describe.skipIf(!isLocal)("scan limits (M4-04)", () => {
     expect((await post(handlers(() => checkBot()), "198.51.100.21")).status).toBe(202);
   });
 
-  it("SCAN_MAX_CG_CALLS: an over-cap scan makes no call past the cap; its remaining legs are needs_review budget", async () => {
+  it("SCAN_MAX_CG_CALLS: an over-cap scan makes no call past the cap; its remaining legs are needs_review budget", async ({ skip }) => {
+    skip(!hasCgFixtures, CG_FIXTURES_ABSENT);
     const id = await readScan(RICH_WALLET.label, 20_000);
     const CAP = 10;
     const replay = scanReplayFetch(RICH_WALLET.fixtures);

@@ -18,6 +18,7 @@ import { newScanId } from "@/core/scans/ids";
 import type { JobRunner } from "@/core/scans/job-runner";
 import { getDb } from "@/db/client";
 import { fixture, replay } from "../helpers/coingecko-replay";
+import { CG_FIXTURES_ABSENT, hasCgFixtures } from "../helpers/cg-fixtures";
 import { randomWallet } from "../helpers/random-wallet";
 import { freshDb, isLocal, type BudgetDb } from "./db";
 
@@ -174,7 +175,8 @@ describe.skipIf(!isLocal)("scan budget (M4-05)", () => {
     expect(await capCount()).toBe(capBefore);
   });
 
-  it("counters.cgCacheHits counts an OHLCV answer served from the cache; cgCalls counts only the live call", async () => {
+  it("counters.cgCacheHits counts an OHLCV answer served from the cache; cgCalls counts only the live call", async ({ skip }) => {
+    skip(!hasCgFixtures, CG_FIXTURES_ABSENT);
     const id = newScanId();
     await insertScan(getDb(), { id, wallet: randomWallet(), status: "pricing" });
     const r = replay(fixture("pool-ohlcv/dead-pool-second.json"));

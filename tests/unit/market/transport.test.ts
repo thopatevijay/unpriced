@@ -9,6 +9,7 @@ import { createLogger } from "@/adapters/logging/logger";
 import { fullJitterDelayMs } from "@/adapters/http/retry";
 import { BudgetExceeded, CircuitOpen, isMarketError, MarketError } from "@/core/market/port";
 import { fixture, replay, status } from "../../helpers/coingecko-replay";
+import { CG_FIXTURES_ABSENT, hasCgFixtures } from "../../helpers/cg-fixtures";
 
 const KEY = "CG-unit-sentinel-key-000";
 const BASE = "https://pro-api.coingecko.com/api/v3";
@@ -35,7 +36,8 @@ function deps(fetch: typeof globalThis.fetch, over: Partial<TransportDeps> = {})
 }
 
 describe("retries", () => {
-  it("a 429 with Retry-After: 2 delays the retry by at least 2 s (wall clock)", async () => {
+  it("a 429 with Retry-After: 2 delays the retry by at least 2 s (wall clock)", async ({ skip }) => {
+    skip(!hasCgFixtures, CG_FIXTURES_ABSENT);
     const r = replay(status(429, "/key", { "retry-after": "2" }), fixture("key/key.json"));
     const d = deps(r.fetch, { sleep: (ms) => new Promise((ok) => setTimeout(ok, ms)), random: () => 0 });
     const started = performance.now();
@@ -54,7 +56,8 @@ describe("retries", () => {
     expect(fullJitterDelayMs(1, 2000, () => 0, cfg)).toBe(2000);
   });
 
-  it("a 4xx is not retried and surfaces CoinGecko's error code (401 / 10005 plan-restricted)", async () => {
+  it("a 4xx is not retried and surfaces CoinGecko's error code (401 / 10005 plan-restricted)", async ({ skip }) => {
+    skip(!hasCgFixtures, CG_FIXTURES_ABSENT);
     const r = replay(fixture("errors/plan-restricted-interval-5m.json"));
     const spec: CallSpec = { path: "/coins/solana/market_chart/range", params: {}, send: (sdk, o) => sdk.coins.marketChart.getRange("solana", { vs_currency: "usd", from: "1", to: "2" }, o) };
     const err = await execute(deps(r.fetch), spec).catch((e: unknown) => e);
@@ -90,7 +93,8 @@ describe("circuit breaker", () => {
     expect(breaker.isOpen()).toBe(false);
   });
 
-  it("a 4xx does not count towards opening it", async () => {
+  it("a 4xx does not count towards opening it", async ({ skip }) => {
+    skip(!hasCgFixtures, CG_FIXTURES_ABSENT);
     const r = replay(fixture("errors/404-unknown-pool.json"));
     const d = deps(r.fetch);
     for (let i = 0; i < 6; i++) await execute(d, unknownPoolSpec).catch(() => undefined);
@@ -106,7 +110,8 @@ const unknownPoolSpec: CallSpec = {
 };
 
 describe("budget and key hygiene", () => {
-  it("a spent scan cap throws BudgetExceeded before any network attempt", async () => {
+  it("a spent scan cap throws BudgetExceeded before any network attempt", async ({ skip }) => {
+    skip(!hasCgFixtures, CG_FIXTURES_ABSENT);
     const r = replay(fixture("key/key.json"));
     const d = deps(r.fetch, { budget: { scanId: "scan1", cap: 3, spend: async () => null } });
     const err = await execute(d, keySpec).catch((e: unknown) => e);
@@ -114,7 +119,8 @@ describe("budget and key hygiene", () => {
     expect(r.requests).toHaveLength(0);
   });
 
-  it("the key goes only in the x-cg-pro-api-key header, never in a URL, log line or error", async () => {
+  it("the key goes only in the x-cg-pro-api-key header, never in a URL, log line or error", async ({ skip }) => {
+    skip(!hasCgFixtures, CG_FIXTURES_ABSENT);
     const r = replay(fixture("errors/401-bad-key.json"));
     const d = deps(r.fetch);
     const err = await execute(d, keySpec).catch((e: unknown) => e);

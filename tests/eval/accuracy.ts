@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { CANDLE_REF_BOUND } from "@/core/pricing/bounds";
 import { TIER_CHAIN } from "@/core/pricing/tiers";
+import { CG_FIXTURES_ABSENT, GT_CG_FIXTURES_DIR, hasGtCgFixtures } from "../helpers/cg-fixtures";
 import { loadManifest } from "./dataset";
 import { loadEvidence } from "./evidence";
 import { candleRefCases, ceilSig, coverage, percentile, ratioCases, runSwaps, usdCases } from "./metrics";
@@ -24,6 +25,11 @@ function commit(): string {
 }
 
 function main(): number {
+  if (!hasGtCgFixtures) {
+    // ADR 0016: the CoinGecko trades it scores against are not published; nothing is measured, so nothing is written.
+    console.log(`eval:accuracy: SKIPPED. ${CG_FIXTURES_ABSENT} (${GT_CG_FIXTURES_DIR}). ${REPORT} is the private repo's last measured run.`);
+    return 0;
+  }
   const manifest = loadManifest();
   const rec = loadEvidence(manifest);
   const runs = runSwaps(manifest, rec);

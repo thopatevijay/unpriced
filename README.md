@@ -168,6 +168,11 @@ The test injects a few vendor outages on purpose, so the log shows some expected
 
 Other checks: `make check` (lint, including the `src/core` import boundary, typecheck and unit tests) and `pnpm test:chain` (LiteSVM).
 
+What skips in this public repository, and why: it has no CoinGecko responses ([ADR 0016](docs/adr/0016-public-snapshot-without-coingecko-responses.md)), and these checks replay them, so each says it skipped with the message "CoinGecko response fixtures are not in the public snapshot (ADR 0016); run in the private repo":
+- `pnpm test`: the 35 test files listed in `tests/helpers/cg-fixtures.ts` and 12 single tests in other files (`pnpm exec vitest run --reporter=verbose` lists each). Lint, typecheck, the other unit tests and `pnpm test:chain` run in full.
+- `pnpm eval:accuracy` prints `SKIPPED` and exits 0; the [accuracy report](docs/evidence/accuracy.md) is the last run measured in the private build repo, whose CI runs all of these.
+- `pnpm test:e2e`, as described above (`pnpm fixtures:record` brings back the e2e only).
+
 ## What's new since 1 Dec 2026
 Everything in this repository was built from 1 Dec 2026 for the Long Tail hackathon.
 

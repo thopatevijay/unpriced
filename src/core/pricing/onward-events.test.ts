@@ -3,6 +3,7 @@
 // USDC leg is priced by the normal chain: stable_reference, from the recorded usd-coin hourly chart.
 import { describe, expect, it } from "vitest";
 import { onwardEvents, onwardPrices, USD_COIN_CHART_WINDOW } from "../../../tests/helpers/onward-events";
+import { CG_FIXTURES_ABSENT, hasCgFixtures } from "../../../tests/helpers/cg-fixtures";
 import { coinChartRequest, eventKey, planRequests, type DoneRequest } from "./plan-requests";
 import { USDC_MINT } from "./reference-assets";
 
@@ -15,7 +16,8 @@ describe("two events, one signature: pricing (M4-10)", () => {
     expect(events.map(eventKey)).toEqual([`${swap!.signature}:0`, `${swap!.signature}:4`]);
   });
 
-  it("the transfer_out's USDC leg is priced by stable_reference with a receipt; every leg gets exactly one assignment", () => {
+  it("the transfer_out's USDC leg is priced by stable_reference with a receipt; every leg gets exactly one assignment", ({ skip }) => {
+    skip(!hasCgFixtures, CG_FIXTURES_ABSENT);
     const priced = onwardPrices();
     const sendPrice = priced[1]!.prices;
     expect(sendPrice).toHaveLength(1);

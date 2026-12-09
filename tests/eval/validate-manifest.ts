@@ -3,6 +3,7 @@
 // problem. No network, no keys.
 //   pnpm tsx tests/eval/validate-manifest.ts
 import { existsSync, readFileSync } from "node:fs";
+import { CG_FIXTURES_ABSENT, GT_CG_FIXTURES_DIR, hasGtCgFixtures } from "../helpers/cg-fixtures";
 import { loadManifest, readJson, readPage, type GtManifest, type RawCgTrade } from "./dataset";
 import { SWAP_SHAPES } from "./shapes";
 
@@ -25,12 +26,13 @@ function problems(m: GtManifest): string[] {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(s.recordedAt)) out.push(`${s.signature}: no recorded date`);
     if (!existsSync(s.helius)) out.push(`${s.signature}: Helius fixture ${s.helius} missing`);
     else if (!readPage(s.helius).response.result.data.some((t) => t.transaction.signatures[0] === s.signature)) out.push(`${s.signature}: not in ${s.helius}`);
-    if (s.coingecko !== null) {
+    if (s.coingecko !== null && hasGtCgFixtures) {
       const rows = existsSync(s.coingecko) ? ((readJson(s.coingecko) as { data?: RawCgTrade[] }).data ?? []) : [];
       if (!rows.some((r) => r.attributes.tx_hash === s.signature)) out.push(`${s.signature}: no row in ${s.coingecko}`);
     }
   }
-  const files = [...m.wallets.flatMap((w) => [...w.helius, ...w.coingecko]), ...m.referenceCandles, ...m.tokenPools, ...(m.coinCharts ?? [])];
+  const cg = [...m.wallets.flatMap((w) => w.coingecko), ...m.referenceCandles, ...m.tokenPools, ...(m.coinCharts ?? [])];
+  const files = [...m.wallets.flatMap((w) => w.helius), ...(hasGtCgFixtures ? cg : [])];
   for (const f of files) {
     if (!existsSync(f)) out.push(`missing fixture ${f}`);
     else if (KEY_PATTERN.test(readFileSync(f, "utf8"))) out.push(`${f}: looks like it carries an API key`);
@@ -39,6 +41,8 @@ function problems(m: GtManifest): string[] {
 }
 
 const m = loadManifest();
+// ADR 0016: the public snapshot has the Helius half only; the CoinGecko half is checked in the private repo.
+if (!hasGtCgFixtures) console.log(`CoinGecko checks SKIPPED: ${CG_FIXTURES_ABSENT} (${GT_CG_FIXTURES_DIR})`);
 const bad = problems(m);
 console.log(`ground truth: ${m.swaps.length} swaps, ${new Set(m.swaps.map((s) => s.wallet)).size} wallets, every swap has a Helius fixture: ${bad.every((p) => !p.includes("Helius") && !p.includes("not in")) ? "yes" : "no"}`);
 for (const w of m.wallets) {

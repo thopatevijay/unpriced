@@ -17,6 +17,7 @@
  */
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
@@ -27,7 +28,8 @@ import { getDb } from "@/db/client";
 import * as schema from "@/db/schema";
 import { DEAD_FX_SERIES_DIR, DEAD_FX_SERIES_MINTS, DEAD_FX_THAD_DIR, deadFxWindow, seriesFxWindowsOf, thadFxWindow } from "../../tests/helpers/dead-fx";
 
-const SPEND_LOG = "~/hackathons/unpriced/docs/recon/coingecko-calls.jsonl";
+// The gitignored spend log under docs/recon/, resolved from this file (the repo root is ../../).
+const SPEND_LOG = fileURLToPath(new URL("../../docs/recon/coingecko-calls.jsonl", import.meta.url));
 const THAD = process.env.DEAD_FX_WINDOW === "thad";
 const SERIES = process.env.DEAD_FX_WINDOW === "series";
 const OUT_DIR = SERIES ? DEAD_FX_SERIES_DIR : THAD ? DEAD_FX_THAD_DIR : "fx-dead-records";

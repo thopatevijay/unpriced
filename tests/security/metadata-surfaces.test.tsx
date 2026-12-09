@@ -11,6 +11,7 @@ import type { ExportScan } from "@/core/exports/types";
 import { displaySymbol, sanitiseSymbol, shortenMiddle } from "@/core/ledger/symbol";
 import { isReferenceMint } from "@/core/pricing/reference-assets";
 import type { EventResponse } from "@/core/scans/api-schemas";
+import { CG_FIXTURES_ABSENT, hasCgFixtures } from "../helpers/cg-fixtures";
 import { exportFixtureScan } from "../helpers/export-scan";
 
 const MINT = "5EAsWQaw1NeWxYVoxb4fVf8hGB1Z5qXGbnn3Lpump";
@@ -67,7 +68,8 @@ describe("hostile metadata in the UI (fix list)", () => {
 });
 
 describe("hostile metadata in the exports", () => {
-  it.each(Object.entries(HOSTILE))("%s: the generic CSV and the CoinTracker checklist carry only the sanitised, guarded symbol", (_name, raw) => {
+  it.for(Object.entries(HOSTILE))("%s: the generic CSV and the CoinTracker checklist carry only the sanitised, guarded symbol", ([, raw], { skip }) => {
+    skip(!hasCgFixtures, CG_FIXTURES_ABSENT);
     const clean = sanitiseSymbol(raw)!;
     for (const file of [genericCsv(scanWithSymbol(raw)), checklistCsv(scanWithSymbol(raw))]) {
       const text = file.body;

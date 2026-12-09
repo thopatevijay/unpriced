@@ -12,6 +12,7 @@ import type { MarketData } from "@/core/market/port";
 import { newScanId } from "@/core/scans/ids";
 import type { ScanStatus } from "@/core/scans/types";
 import * as schema from "@/db/schema";
+import { hasCgFixtures } from "../helpers/cg-fixtures";
 import { createScratch } from "../helpers/local-db";
 
 export const FIXTURES = "records";
@@ -26,10 +27,15 @@ export const SOL = "So11111111111111111111111111111111111111112";
 export const SENTINEL_KEY = "m301-sentinel-key-not-real";
 export const log = createLogger({ level: "silent" });
 
-/** The time the fixtures were recorded: the rule is evaluated at it, as it was live. */
-export const RECORDED_AT = new Date(
-  (JSON.parse(readFileSync(`tests/fixtures/coingecko/${FIXTURES}/manifest.json`, "utf8")) as { recordedAt: string }[])[0]!.recordedAt,
-);
+/**
+ * The time the fixtures were recorded: the rule is evaluated at it, as it was live. Invalid in the public snapshot,
+ * which has no recordings (ADR 0016): every suite that uses it is skipped there; `scratchDb` users still run.
+ */
+export const RECORDED_AT = hasCgFixtures
+  ? new Date(
+      (JSON.parse(readFileSync(`tests/fixtures/coingecko/${FIXTURES}/manifest.json`, "utf8")) as { recordedAt: string }[])[0]!.recordedAt,
+    )
+  : new Date(Number.NaN);
 
 /** A fresh, migrated per-run database `<base>_<time>_<hex>` (BL-01 7477073734). */
 export async function scratchDb(base: string, baseUrl: string): Promise<{ admin: Pool; probe: Pool }> {

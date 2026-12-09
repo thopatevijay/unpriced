@@ -11,6 +11,7 @@
  */
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
@@ -28,7 +29,8 @@ import { runReadChunk } from "@/workflows/read-history";
 import { scanReplayFetch } from "../../tests/helpers/coingecko-scan-replay";
 import { replayFetch, WALLET_SCRIPTS } from "../../tests/helpers/helius-replay";
 
-const SPEND_LOG = "~/hackathons/unpriced/docs/recon/coingecko-calls.jsonl";
+// The gitignored spend log under docs/recon/, resolved from this file (the repo root is ../../).
+const SPEND_LOG = fileURLToPath(new URL("../../docs/recon/coingecko-calls.jsonl", import.meta.url));
 const LABEL = "pumpfun-trader";
 const PRICE_DIR = "price-scan-3v1tqulu";
 const OUT_DIR = "fx-scan-3v1tqulu";
