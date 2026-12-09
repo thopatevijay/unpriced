@@ -53,10 +53,31 @@ The scale: CoinGecko's own research found that 68.67% of about 18.67M pump.fun t
 - **2026 reporting rules.** From 1 Jan 2026, crypto exchanges in the EU ([DAC8, European Commission](https://taxation-customs.ec.europa.eu/taxation/tax-transparency-cooperation/administrative-co-operation-and-mutual-assistance/directive-administrative-cooperation-dac/dac8_en)) and the UK ([Cryptoasset Reporting Framework, GOV.UK](https://www.gov.uk/government/publications/cryptoasset-reporting-framework/implementation-of-the-cryptoasset-reporting-framework-carf)) collect user and transaction data for tax authorities. Self-custody wallets are still declared by the user, with whatever prices they can find.
 
 ## Architecture
+```mermaid
+flowchart TB
+  subgraph Browser
+    UI["Next.js pages"]
+    Wallet["Your wallet"]
+  end
+  subgraph Vercel
+    Api["Next.js API"]
+    Wf["Scan workflow"]
+    Cron["Daily crons"]
+  end
+  Helius["Helius RPC"]
+  CG["CoinGecko API"]
+  PG[("Neon Postgres")]
+  UI -->|"scan, polling, fix list"| Api
+  Api -->|"start scan"| Wf
+  Api -->|"read-only RPC"| Helius
+  Wf -->|"wallet history"| Helius
+  Wf -->|"trades, OHLCV, FX"| CG
+  Api --> PG
+  Wf --> PG
+  Cron --> PG
+  Cron -->|"credit check"| CG
 ```
-Browser ─► Next.js (Vercel) ─► Vercel Workflow scan ─► Helius RPC · CoinGecko API
-                     └──────► Neon Postgres
-```
+Text version: the browser talks to the Next.js API on Vercel, which starts a Vercel Workflow scan (read, price, record) that reads wallet history from Helius, prices it with CoinGecko and writes to Neon Postgres; your own wallet signs and sends cleanup transactions. Detail: [system design](docs/architecture.md).
 - **A pure core.** All pricing, ledger and record logic lives in `src/core` with no framework, SDK or I/O imports (an ESLint rule enforces it). Vendors sit behind adapters, so the core is tested on recorded real data.
 - **Durable scan steps.** A scan runs as at most 10 checkpointed Vercel Workflow steps, never inside a web request. A vendor outage parks the scan in `waiting_for_data`, and it resumes where it stopped.
 - **USD stored, your currency at read time.** Prices are stored in USD. Your currency comes from an hourly CoinGecko rate when you view the results ("FX: hourly, CoinGecko"), so switching currency is instant and makes no new market call.

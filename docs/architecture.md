@@ -68,15 +68,55 @@ Modules are bounded contexts in `src/core` (pure; no framework, SDK or I/O impor
 | `inactive_source` | Only for events after the token's `last_trade_timestamp`. Labelled "last market price, N days before" |
 | `needs_review` | No reliable price, with a reason: `multi_asset`, `scaled_token`, `budget`, `no_market`, `history_gap`, … |
 
+The order the pricing engine tries them (`TIER_CHAIN` in `src/core/pricing/tiers.ts`, run by `assignPrice` in `engine.ts`). The first tier that prices a leg wins; `stable_reference` appears twice because USDC/USDT run before the pool tiers and SOL runs after `candle`:
+
+```mermaid
+flowchart TD
+  Leg["A leg of a wallet event"] --> Spam{"Spam event?"}
+  Spam -->|"yes"| NRSpam["needs_review: spam_excluded"]
+  Spam -->|"no"| Multi{"Trade leg of a multi-asset swap?"}
+  Multi -->|"yes"| NRMulti["needs_review: multi_asset"]
+  Multi -->|"no"| T1["own_fill"]
+  T1 -->|"no price"| T2["own_fill_candle_ref"]
+  T2 -->|"no price"| T3["implied_fill"]
+  T3 -->|"no price"| T4["stable_reference: USDC, USDT"]
+  T4 -->|"no price"| T5["same_block"]
+  T5 -->|"no price"| T6["candle"]
+  T6 -->|"no price"| T7["stable_reference: SOL"]
+  T7 -->|"no price"| T8["inactive_source"]
+  T8 -->|"no price"| NR["needs_review, with a reason"]
+```
+Text version: spam legs and multi-asset trade legs go straight to `needs_review`; every other leg tries own_fill, own_fill_candle_ref, implied_fill, stable_reference (USDC/USDT), same_block, candle, stable_reference (SOL), inactive_source, and ends in `needs_review` if none prices it. A priced Token-2022 scaled leg whose multiplier is unknown is then moved to `needs_review` `scaled_token`.
+
 A token is **dead** when it has had no non-anomalous trade for ≥ 30 days, or its total reserve across all pools is below $100.
 
 ### Scan state machine
+The legal transitions are `canTransition` in `src/core/scans/state.ts`; the workflow (`src/workflows/scan.ts`) checks it before every write.
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued: POST /api/scans
+  queued --> reading: readStep
+  reading --> pricing: priceStep
+  pricing --> recording: recordStep
+  recording --> complete
+  recording --> partial: a record request failed
+  reading --> waiting_for_data: circuit open
+  pricing --> waiting_for_data: circuit open
+  recording --> waiting_for_data: circuit open
+  waiting_for_data --> reading: resume at checkpoint
+  waiting_for_data --> pricing: resume at checkpoint
+  waiting_for_data --> recording: resume at checkpoint
+  queued --> failed
+  reading --> failed
+  pricing --> failed
+  recording --> failed
+  waiting_for_data --> failed
+  complete --> [*]
+  partial --> [*]
+  failed --> [*]
 ```
-queued ─► reading ─► pricing ─► recording ─► complete | partial (a recording request failed; records name the gaps)
-   │         │          │           │
-   └─────────┴──────────┴───────────┴──► waiting_for_data (circuit open) ─► resumes at checkpoint
-                                     └──► failed (after retries; ranges marked, never silent)
-```
+Text version: queued → reading → pricing → recording → complete or partial. Any running state may park in `waiting_for_data` and resume in the state it left. Any non-terminal state may end `failed` (`error_code`: `start_failed`, `scan_not_found`, `step_ceiling`, `illegal_transition`, `step_failed`). Today only the price step parks a scan, and a price step that still fails after its retries does not fail the scan: `priceFallbackStep` marks the unpriced legs `needs_review` `budget` and the scan goes on to recording. `reading` and `pricing` each run as several chunked steps under the same status.
 
 ## 3. Decisions
 
@@ -96,22 +136,191 @@ queued ─► reading ─► pricing ─► recording ─► complete | partial 
 | AI | None: deterministic and traceable | [0012](adr/0012-no-llm.md) |
 
 ## 4. System diagram
+
+**(a) Request and scan path**
+
+```mermaid
+flowchart TB
+  subgraph Browser
+    UI["Next.js pages"]
+    Poll["Polling client"]
+  end
+  subgraph Api["Next.js API on Vercel"]
+    Create["POST /api/scans"]
+    Status["GET /api/scans/:id"]
+    Events["GET .../events"]
+  end
+  subgraph Wf["Vercel Workflow scan"]
+    ReadS["readStep"]
+    PriceS["priceStep"]
+    RecordS["recordStep"]
+    Fallback["priceFallbackStep"]
+    Fail["failStep"]
+  end
+  PG[("Neon Postgres")]
+  UI -->|"wallet address"| Create
+  Create -->|"insert queued"| PG
+  Create -->|"start run"| ReadS
+  ReadS --> PriceS
+  PriceS --> RecordS
+  PriceS -.->|"retries spent"| Fallback
+  Fallback --> RecordS
+  ReadS -.->|"error"| Fail
+  RecordS -.->|"error"| Fail
+  ReadS -->|"events, legs"| PG
+  PriceS -->|"prices, receipts"| PG
+  RecordS -->|"dead records"| PG
+  Fail -->|"status failed"| PG
+  Poll -->|"every 2 to 10 s"| Status
+  Poll -->|"fix list pages"| Events
+  Status --> PG
+  Events --> PG
 ```
-Browser ─ Next.js UI · Wallet Standard (signs close txs locally) · parses the Koinly file locally
-  │ HTTPS: REST + polling · BotID
-  ▼
-Vercel ─ Next.js route handlers ──start──► Vercel Workflow (≤10 checkpointed steps per scan)
-  │  /api/rpc proxy (allowlist)               │
-  │                                           ├─► Helius RPC (wallet history)      [external, untrusted]
-  ▼                                           ├─► CoinGecko Pro API (Analyst)      [external, untrusted, zod-validated]
-Neon Postgres: scans · events · legs · price_assignments · receipts · fx_hourly · ohlc_cache · trade_price_cache · dead_records · rate_buckets
+Text version: the home page sends the wallet to `POST /api/scans`. That route validates it (zod), checks Vercel BotID and the per-IP limit, returns today's scan for the same wallet (dedupe, 24 h scan cache), enforces the daily cap, inserts the scan as `queued` and starts `scanWorkflow`. The workflow runs `readStep` (chunked; Helius history into events and legs), `priceStep` (chunked; price assignments and receipts; may park in `waiting_for_data`) and `recordStep` (dead-token records; ends `complete` or `partial`), checkpointing to Neon Postgres after each step. A price step that still fails after its retries goes to `priceFallbackStep` (unpriced legs become `needs_review` `budget`) and the scan continues. Any other step error goes to `failStep`, which marks the scan `failed`. The browser polls `GET /api/scans/:id` (every 2 s, backing off to 5 then 10 s) and reads the fix list from `GET /api/scans/:id/events`.
+
+**(b) Integrations and operations**
+
+```mermaid
+flowchart TB
+  subgraph Browser
+    Cleanup["Cleanup page and wallet"]
+  end
+  subgraph Vercel
+    Steps["Scan workflow steps"]
+    Rpc["POST /api/rpc"]
+    FxWf["fxWorkflow"]
+    CronB["Budget cron"]
+    CronR["Retention cron"]
+    HeliusAd["Helius adapter"]
+    CgAd["CoinGecko adapter"]
+  end
+  subgraph External["External services"]
+    Helius["Helius RPC"]
+    CG["CoinGecko Pro API"]
+    Sentry["Sentry"]
+    Solana["Solana network"]
+  end
+  Cleanup -->|"blockhash, simulate"| Rpc
+  Cleanup -->|"signs and sends"| Solana
+  Steps -->|"wallet history"| HeliusAd
+  Rpc -->|"allowlisted calls"| HeliusAd
+  HeliusAd -->|"shared limit"| Helius
+  Steps -->|"trades, OHLCV, facts"| CgAd
+  FxWf -->|"FX hourly"| CgAd
+  CronB -->|"credit usage"| CgAd
+  CgAd -->|"shared limit"| CG
+  CronB -->|"warms demo scan"| Steps
+  Steps -->|"failures, long waits"| Sentry
+  CronB -->|"credit alerts"| Sentry
+  CronR -->|"SLO breach"| Sentry
 ```
+Text version: the read step calls Helius `getTransactionsForAddress` through the Helius adapter. The `/api/rpc` proxy (method allowlist `getLatestBlockhash`, `getMultipleAccounts`, `getSignatureStatuses`, `simulateTransaction`; per-IP limit) goes through the same adapter and the same shared limit (`helius:global` in `rate_buckets`). The price and record steps, `fxWorkflow` (started in the background when a read asks for a currency whose hourly rates are missing) and the budget cron's `/key` credit reading all call CoinGecko through one adapter with the shared rate limit, a circuit breaker, a per-scan call cap and zod validation. On the cleanup page, the user's own Wallet Standard wallet signs and sends the close transactions (`/api/rpc` has no send method). The daily crons are `GET /api/cron/budget` (credit usage with 50% / 80% alerts; warms the demo scan) and `GET /api/cron/retention` (computes the scan SLO, then deletes expired scans from Neon Postgres). Sentry receives `scan_failed` events, waits over 10 minutes, SLO breaches and credit alerts.
+
 Trust boundaries:
 - browser ↔ API: the wallet address and Koinly rows are untrusted input
 - app ↔ vendors: responses are schema-validated
 - token metadata is attacker-controlled
 
 ## 5. Data model
+
+```mermaid
+erDiagram
+  scans ||--o{ events : "has"
+  events ||--o{ legs : "has"
+  legs ||--o| price_assignments : "priced by"
+  receipts |o--o{ price_assignments : "cited by"
+  scans ||--o{ dead_records : "has"
+  scans ||--o{ scan_market_requests : "logs"
+  receipts |o--o{ trade_price_cache : "cited by"
+  receipts ||--o{ ohlc_cache_windows : "cited by"
+  scans {
+    text id PK
+    text wallet
+    enum status
+    enum history_coverage
+    jsonb pricing_coverage
+    text dedupe_key UK
+    timestamptz expires_at
+  }
+  events {
+    bigint id PK
+    text scan_id FK
+    text signature
+    int ix_index
+    timestamptz block_time
+    enum kind
+  }
+  legs {
+    bigint id PK
+    bigint event_id FK
+    smallint n
+    text mint
+    numeric raw_amount
+    smallint decimals
+    enum direction
+  }
+  price_assignments {
+    bigint leg_id PK, FK
+    decimal usd_unit_price
+    enum tier
+    bigint receipt_id FK
+    text reason
+  }
+  receipts {
+    bigint id PK
+    text endpoint
+    jsonb params
+    text response_sha256
+    text pool
+    timestamptz fetched_at
+  }
+  dead_records {
+    text scan_id PK, FK
+    text mint PK
+    timestamptz last_trade_at
+    decimal reserve_usd_now
+    jsonb receipt_ids
+  }
+  scan_market_requests {
+    text scan_id PK, FK
+    text key PK
+    text kind
+    jsonb result
+  }
+  trade_price_cache {
+    text tx_signature PK
+    text pool
+    decimal from_token_usd
+    decimal to_token_usd
+    bigint receipt_id FK
+  }
+  ohlc_cache_windows {
+    text pool PK
+    text timeframe PK
+    text token PK
+    timestamptz before_ts PK
+    bigint receipt_id FK
+  }
+  ohlc_cache {
+    text pool PK
+    text timeframe PK
+    text token PK
+    timestamptz ts PK
+    decimal c
+  }
+  fx_hourly {
+    text fiat PK
+    timestamptz hour PK
+    decimal usd_to_fiat
+    text source_path
+  }
+  rate_buckets {
+    text key PK
+    decimal tokens
+    timestamptz_array grants
+  }
+```
+Text version: a scan has many events, an event has many legs, and each leg has at most one price assignment, which cites a receipt (required unless the tier is `needs_review`). A scan also has dead-token records and a log of its market requests; all of these are deleted with the scan. The shared caches (`trade_price_cache`, `ohlc_cache_windows` → receipts; `ohlc_cache`), `fx_hourly`, `rate_buckets` and `app_meta` (not drawn) outlive scans. Source: `src/db/schema.ts`.
 
 | Table | Key | Purpose |
 |---|---|---|
@@ -121,15 +330,62 @@ Trust boundaries:
 | `price_assignments` | `leg_id` | Tier, USD unit price, receipt, reason |
 | `receipts` | `id` | Request path/params, response hash, pool/DEX/block/candle |
 | `fx_hourly` | `(fiat, hour)` | USD→fiat ratio and its source |
-| `ohlc_cache` | `(pool, timeframe, ts)` | Normalised candles; immutable once older than 3 days |
+| `ohlc_cache` | `(pool, timeframe, token, ts)` | Normalised candles; immutable once older than 3 days |
+| `ohlc_cache_windows` | `(pool, timeframe, token, before_ts, lim)` | Which OHLCV request a set of cached candles answered, and its receipt |
 | `trade_price_cache` | `tx_signature` | USD prices of matched CoinGecko trades, with the mints they price (matched to legs by mint, as a live trade is) |
 | `dead_records` | `(scan_id, mint)` | Facts-only dead-market record |
+| `scan_market_requests` | `(scan_id, key)` | Normalised result of each CoinGecko request of a scan, so a resumed price step repeats none |
 | `rate_buckets` | `key` | Sliding-window logs for the CoinGecko and Helius limits (ADR 0017); token buckets for per-IP limits |
+| `app_meta` | `key` | Bootstrap key/value table written by the M0 hello workflow |
 
 Indexes cover the core reads: events by `(scan_id, block_time)`, assignments by tier, and the cache keys. Retention: a daily cron deletes expired scans together with their children.
 
 ## 6. Events and real-time
 State changes and progress counters are written to `scans` in the same transaction as each step's results, so a resumed step is idempotent (upserts on natural keys). The UI polls `GET /api/scans/:id` every 2 s while a scan runs, backs off to 5–10 s after 2 minutes, and stops when the scan is terminal or the tab is hidden.
+
+One scan, end to end:
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant Browser
+  participant Api as Next.js API on Vercel
+  participant Wf as Vercel Workflow
+  participant Helius as Helius RPC
+  participant CG as CoinGecko Pro API
+  participant DB as Neon Postgres
+  User->>Browser: paste a wallet address
+  Browser->>Api: POST /api/scans with the wallet
+  Api->>Api: zod, BotID, per-IP limit, dedupe, 24 h cache, daily cap
+  Api->>DB: insert scan, status queued
+  Api->>Wf: start scanWorkflow
+  Api-->>Browser: 202 with id and status
+  Browser->>Browser: open /scan/id
+  loop readStep chunks, status reading
+    Wf->>Helius: getTransactionsForAddress
+    Wf->>DB: upsert events and legs, checkpoint
+  end
+  loop priceStep chunks, status pricing
+    Wf->>CG: trades, OHLCV, pools, coin prices
+    Wf->>DB: price assignments and receipts, checkpoint
+    opt circuit open
+      Wf->>DB: status waiting_for_data
+      Wf->>Wf: durable sleep, then resume
+    end
+  end
+  Wf->>CG: token and pool facts for dead tokens
+  Wf->>DB: dead records, status complete or partial
+  loop every 2 s, backing off to 10 s, until terminal
+    Browser->>Api: GET /api/scans/id
+    Api->>DB: read status and counters
+    Api-->>Browser: status and progress
+  end
+  Browser->>Api: GET /api/scans/id/events
+  Api->>DB: fix-list page, fiat applied from fx_hourly
+  Api-->>Browser: events with tiers and receipts
+  Browser-->>User: fix list
+```
+Text version: the browser creates the scan with `POST /api/scans` (202 with its id), the Vercel Workflow reads history from Helius, prices from CoinGecko (parking in `waiting_for_data` if the circuit opens) and writes dead-token records, while the browser polls `GET /api/scans/:id` until the scan is terminal and then loads the fix list from `GET /api/scans/:id/events`.
 
 ## 7. Data and consistency
 Postgres is the system of record. Scan state and results are strongly consistent (CP). Caches are derived and rebuildable. Past-dated cache entries become immutable once they are older than 3 days.
