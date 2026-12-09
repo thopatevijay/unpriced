@@ -655,8 +655,8 @@
         "done": "Done",
         "doneLabel": "Done: {symbol} uploaded",
         "next": "Now import it in Koinly.",
-        "address": "Contract address",
-        "copyMint": "Copy contract address"
+        "address": "Token address",
+        "copyMint": "Copy token address"
       },
       "final": {
         "title": "Last step: apply the prices",
@@ -813,11 +813,14 @@
         "notReported": "Not reported by CoinGecko"
       },
       "chart": {
-        "label": "Daily traded volume in USD, {count, plural, one {# day} other {# days}} with trades: {firstValue} on {firstDate}, {lastValue} on {lastDate}.",
+        "label": "Daily traded volume in {fiat}, {count, plural, one {# day} other {# days}} with trades: {firstValue} on {firstDate}, {lastValue} on {lastDate}.",
         "loading": "Loading daily series…",
         "note": "Days with no trades have no point. CoinGecko keeps no history of the money left in a market, so the chart shows traded volume.",
+        "oneDay": "One day of trading data: the bar is that day's traded volume.",
+        "fx": "Each day's volume × the hourly USD to {fiat} rate at 00:00 UTC that day (FX: hourly, CoinGecko).",
+        "fxGap": "Some days in this series have no {fiat} rate stored yet, so the chart and table stay in US dollars until they load.",
         "colDay": "Day (UTC)",
-        "colVolume": "Traded volume (USD)"
+        "colVolume": "Traded volume ({fiat})"
       },
       "showTable": "Show as table",
       "gap": "CoinGecko had no data for {fact}.",

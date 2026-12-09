@@ -10,6 +10,10 @@
  *
  * BL-01 7482701452: with DEAD_FX_WINDOW=thad it records THAD's 2024 last-trade hour instead (2 calls, into
  * tests/fixtures/coingecko/fx-dead-thad): the window the dead pages' background load requests, replayed by the e2e.
+ *
+ * BL-01 7524241395: with DEAD_FX_WINDOW=series it records the INR hours at the start of each daily-series day of THAD
+ * and DINGER (the records the e2e opens in INR), one loader per window as the record page's background loads run them
+ * (into tests/fixtures/coingecko/fx-dead-series).
  */
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,16 +25,17 @@ import { createFxLoader } from "@/adapters/coingecko/fx-loader";
 import { createLogger } from "@/adapters/logging/logger";
 import { getDb } from "@/db/client";
 import * as schema from "@/db/schema";
-import { DEAD_FX_THAD_DIR, deadFxWindow, thadFxWindow } from "../../tests/helpers/dead-fx";
+import { DEAD_FX_SERIES_DIR, DEAD_FX_SERIES_MINTS, DEAD_FX_THAD_DIR, deadFxWindow, seriesFxWindowsOf, thadFxWindow } from "../../tests/helpers/dead-fx";
 
 const SPEND_LOG = "~/hackathons/unpriced/docs/recon/coingecko-calls.jsonl";
 const THAD = process.env.DEAD_FX_WINDOW === "thad";
-const OUT_DIR = THAD ? DEAD_FX_THAD_DIR : "fx-dead-records";
+const SERIES = process.env.DEAD_FX_WINDOW === "series";
+const OUT_DIR = SERIES ? DEAD_FX_SERIES_DIR : THAD ? DEAD_FX_THAD_DIR : "fx-dead-records";
 const TAG = process.env.SPEND_TAG ?? "M3-09";
 const base = process.env.DATABASE_URL ?? "";
 if (!/^postgres(ql)?:\/\/[^@]+@(localhost|127\.0\.0\.1)[:/]/.test(base)) throw new Error("DATABASE_URL must be a local Postgres");
 
-const DB = THAD ? "unpriced_record_bl01_fx_thad" : "unpriced_record_m309_fx";
+const DB = SERIES ? "unpriced_record_bl01_fx_series" : THAD ? "unpriced_record_bl01_fx_thad" : "unpriced_record_m309_fx";
 const admin = new Pool({ connectionString: base, max: 1 });
 await admin.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
 await admin.query(`CREATE DATABASE ${DB}`);
@@ -59,12 +64,13 @@ const recordingFetch = (async (input: string | URL | Request, init?: RequestInit
 }) as typeof fetch;
 
 const log = createLogger({ level: "info" });
-const w = THAD ? thadFxWindow() : deadFxWindow();
-// As the FX workflow builds it: no scanId (FX rows are global and count on no scan's cap).
+const windows = SERIES ? DEAD_FX_SERIES_MINTS.flatMap(seriesFxWindowsOf) : [THAD ? thadFxWindow() : deadFxWindow()];
+// As the FX workflow builds it: no scanId (FX rows are global and count on no scan's cap); one loader per window.
 const market = createCoingeckoMarket({ ...coingeckoEnv(process.env), db: getDb(), logger: log, fetch: recordingFetch });
-const result = await createFxLoader({ market, db: getDb(), logger: log }).ensureFx("inr", w.from, w.to);
+const results = [];
+for (const w of windows) results.push(await createFxLoader({ market, db: getDb(), logger: log }).ensureFx("inr", w.from, w.to));
 writeFileSync(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 1)}\n`);
-console.log(JSON.stringify({ window: w, result, liveCalls: manifest.length }));
+console.log(JSON.stringify({ windows, results, liveCalls: manifest.length }));
 await pool.end();
 await admin.end();
 process.exit(0);

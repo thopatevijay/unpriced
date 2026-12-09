@@ -4,11 +4,20 @@
 // in the request; the page shows the FX-gap text and re-reads itself until the rate is in. USD needs no rate.
 import { startFxWindows, type FxLoadDeps } from "@/adapters/workflow/fx-load";
 import type { Fiat } from "@/core/pricing/currencies";
-import { lastTradeFxWindows, type LastTradeFxNeed } from "@/core/records/fx-windows";
+import { lastTradeFxWindows, seriesFxWindows, type LastTradeFxNeed } from "@/core/records/fx-windows";
 
-/** Starts the loads a page needs; true while any of its last-trade hours has no rate yet (the page re-reads). */
-export async function loadMissingLastTradeFx(deps: FxLoadDeps, scanId: string, fiat: Fiat, needs: Iterable<LastTradeFxNeed>): Promise<boolean> {
-  const windows = lastTradeFxWindows(fiat, needs);
+/**
+ * Starts the loads a page needs; true while any of its last-trade hours, or any day start of the record's daily series
+ * (BL-01 7524241395, planned as their own windows so the list's last-trade start is shared), has no rate yet.
+ */
+export async function loadMissingLastTradeFx(
+  deps: FxLoadDeps,
+  scanId: string,
+  fiat: Fiat,
+  needs: Iterable<LastTradeFxNeed>,
+  seriesMissing: readonly Date[] = [],
+): Promise<boolean> {
+  const windows = [...lastTradeFxWindows(fiat, needs), ...seriesFxWindows(fiat, seriesMissing)];
   if (windows.length === 0) return false;
   try {
     await startFxWindows(deps, fiat, windows, { scanId, source: "dead-tokens" });

@@ -122,5 +122,32 @@ describe.skipIf(!isLocal)("dead-token read model (M3-02)", () => {
       expect(await loadMissingLastTradeFx(deps(), scanId, "gbp", listNeeds(gbp))).toBe(false);
       expect(starts).toEqual([]);
     });
+
+    it("BL-01 7524241395: the record's chart converts each day at its start's stored rate; missing days stay USD and start their window", async () => {
+      starts.length = 0;
+      // DINGER's five series days; JPY at 00:00 UTC of all but the last, and its last-trade hour.
+      const days = ["2025-10-31", "2026-05-18", "2026-06-30", "2026-08-25", "2026-10-06"];
+      const insert = (hours: string[]) =>
+        probe.query(
+          `INSERT INTO fx_hourly (fiat, hour, usd_to_fiat, source_path, source_params)
+           SELECT 'jpy', h::timestamptz, '150', '/coins/solana/market_chart/range', '{}' FROM unnest($1::text[]) h`,
+          [hours],
+        );
+      await insert([...days.slice(0, 4).map((d) => `${d}T00:00:00Z`), "2026-10-06T14:00:00Z"]);
+      const gap = (await loadDeadRecord(db(), scanId, MINTS.dinger, "jpy"))!.found!;
+      expect(gap.value.fx).toBe("ok");
+      expect(gap.series).toMatchObject({ fx: "fx_gap", fiat: "usd", asked: "jpy", missing: [new Date("2026-10-06T00:00:00Z")] });
+      expect(gap.series.points.map((p) => p.day)).toEqual(days);
+      expect(await loadMissingLastTradeFx(deps(), scanId, "jpy", [{ lastTradeAt: gap.record.lastTradeAt, value: gap.value }], gap.series.fx === "fx_gap" ? gap.series.missing : [])).toBe(true);
+      expect(starts).toEqual([{ fiat: "jpy", from: new Date("2026-10-06T00:00:00Z"), to: new Date("2026-10-06T00:00:00Z") }]);
+      // A rate 1 h before the day start counts (the 2-hour rule): the whole series is now in yen, exact.
+      await insert(["2026-10-05T23:00:00Z"]);
+      const ok = (await loadDeadRecord(db(), scanId, MINTS.dinger, "jpy"))!.found!;
+      expect(ok.series.fx).toBe("ok");
+      expect(ok.series.fiat).toBe("jpy");
+      const usd = (await loadDeadRecord(db(), scanId, MINTS.dinger))!.found!.series;
+      expect(usd).toMatchObject({ fx: "ok", fiat: "usd" });
+      expect(Number(ok.series.points[0]!.volume)).toBeCloseTo(Number(usd.points[0]!.volume) * 150, 9);
+    });
   });
 });

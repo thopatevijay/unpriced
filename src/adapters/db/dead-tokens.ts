@@ -8,6 +8,7 @@ import { deadRecords, type DeadRecordRow } from "@/db/schema";
 import type { Fiat } from "@/core/pricing/currencies";
 import { FX_MAX_AGE_MS, type FxRate } from "@/core/pricing/fx";
 import { lastTradeValue, type LastTradeValue } from "@/core/records/price";
+import { seriesInFiat, seriesRateTime, volumeDays, type SeriesInFiat } from "@/core/records/series-fx";
 import type { Scan } from "@/core/scans/types";
 import { getReceipts, type StoredReceipt } from "./fix-list";
 import { rowsOf } from "./fx";
@@ -35,6 +36,8 @@ export interface DeadTokenRecord {
   receipts: StoredReceipt[];
   held: HeldAmount | null;
   value: LastTradeValue;
+  /** The daily traded volume in the chosen fiat (BL-01 7524241395), or in USD with the day starts still unrated. */
+  series: SeriesInFiat;
 }
 
 const maxAge = sql.raw(`interval '${FX_MAX_AGE_MS / 1000} seconds'`);
@@ -53,6 +56,22 @@ async function lastTradeRates(db: AnyDb, scanId: string, fiat: Fiat, mint?: stri
     WHERE d.scan_id = ${scanId}::text ${mint === undefined ? sql`` : sql`AND d.mint = ${mint}::text`}`);
   type Row = { mint: string; hour: string | Date; usd_to_fiat: string };
   return new Map(rowsOf<Row>(result).map((r) => [r.mint, { hour: new Date(r.hour), usdToFiat: r.usd_to_fiat }]));
+}
+
+/** The stored `fiat` rate for each day start of a series (latest hour at or before it, at most 2 h old). */
+async function seriesRates(db: AnyDb, fiat: Fiat, days: readonly string[]): Promise<FxRate[]> {
+  if (fiat === "usd" || days.length === 0) return [];
+  const starts = `{${days.map((d) => seriesRateTime(d).toISOString()).join(",")}}`;
+  const result = await db.execute(sql`
+    SELECT DISTINCT fx.hour, fx.usd_to_fiat
+    FROM unnest(${starts}::timestamptz[]) AS t(at)
+    JOIN LATERAL (
+      SELECT f.hour, f.usd_to_fiat FROM fx_hourly f
+      WHERE f.fiat = ${fiat}::text AND f.hour <= t.at AND f.hour >= t.at - ${maxAge}
+      ORDER BY f.hour DESC LIMIT 1
+    ) fx ON true`);
+  type Row = { hour: string | Date; usd_to_fiat: string };
+  return rowsOf<Row>(result).map((r) => ({ hour: new Date(r.hour), usdToFiat: r.usd_to_fiat }));
 }
 
 /** A record's value at its last trade. No ledger row up to the last trade means the wallet held none then. */
@@ -127,11 +146,14 @@ export async function loadDeadRecord(
     .where(and(eq(deadRecords.scanId, scanId), eq(deadRecords.mint, mint), isNotNull(deadRecords.deadRule)))
     .limit(1);
   if (!record) return { scan };
-  const [receipts, held, rates] = await Promise.all([
+  const days = volumeDays(record.liquiditySeries);
+  const [receipts, held, rates, dayRates] = await Promise.all([
     getReceipts(db, record.receiptIds),
     heldAtLastTrade(db, scanId, mint),
     lastTradeRates(db, scanId, fiat, mint),
+    seriesRates(db, fiat, days.map((d) => d.day)),
   ]);
   const value = recordValue(record, held.get(mint), fiat, rates.get(mint));
-  return { scan, found: { scan, record, receipts, held: held.get(mint) ?? null, value } };
+  const series = seriesInFiat(days, fiat, dayRates);
+  return { scan, found: { scan, record, receipts, held: held.get(mint) ?? null, value, series } };
 }

@@ -8,6 +8,7 @@ import { Address } from "@/app/_components/Address";
 import { Banner } from "@/app/_components/Banner";
 import { Icon } from "@/app/_components/Icon";
 import { t } from "@/app/lib/messages";
+import { scanHref } from "@/app/lib/scan-links";
 import type { Fiat } from "@/core/pricing/currencies";
 import type { PriceTier } from "@/core/pricing/types";
 import type { EventResponse, FixSummary, ScanStatusResponse } from "@/core/scans/api-schemas";
@@ -27,11 +28,11 @@ import { useFixUrlState } from "./use-url-state";
  * Export links to the export screen (M3-04). Dead tokens (M3-02) is not built yet: shown disabled with the reason
  * beside it (README: a disabled control always says why), never as a link to a missing page.
  */
-export function NextSteps({ scanId, deadTokens }: { scanId: string; deadTokens: boolean }) {
+export function NextSteps({ scanId, fiat, deadTokens }: { scanId: string; fiat: Fiat; deadTokens: boolean }) {
   return (
     <ul className="grid gap-1 text-sm" aria-label={t("fixList.next.heading")} data-testid="next-steps">
       <li>
-        <Link href={`/scan/${encodeURIComponent(scanId)}/export`} className="inline-flex min-h-target items-center font-semibold text-link underline underline-offset-2 md:min-h-target-dense">
+        <Link href={scanHref(scanId, fiat, "export")} className="inline-flex min-h-target items-center font-semibold text-link underline underline-offset-2 md:min-h-target-dense">
           {t("fixList.next.export")}
         </Link>
       </li>
@@ -45,7 +46,7 @@ export function NextSteps({ scanId, deadTokens }: { scanId: string; deadTokens: 
   );
 }
 
-function BeforeAfter({ scanId, summary, koinly }: { scanId: string; summary: FixSummary; koinly: KoinlyMatch | null }) {
+function BeforeAfter({ scanId, fiat, summary, koinly }: { scanId: string; fiat: Fiat; summary: FixSummary; koinly: KoinlyMatch | null }) {
   let sentence;
   if (summary.events === 0) sentence = t("fixList.empty.noEvents");
   else if (summary.before === 0) sentence = t("fixList.empty.allPriced");
@@ -59,7 +60,7 @@ function BeforeAfter({ scanId, summary, koinly }: { scanId: string; summary: Fix
           {t("koinlyFile.beforeAfter", { koinlyRows: koinly.total, fixed: koinly.result.counts.matched })}
         </p>
       ) : null}
-      {summary.events > 0 && summary.before === 0 ? <NextSteps scanId={scanId} deadTokens /> : null}
+      {summary.events > 0 && summary.before === 0 ? <NextSteps scanId={scanId} fiat={fiat} deadTokens /> : null}
       <details className="text-sm">
         <summary className="inline-flex min-h-target cursor-pointer items-center text-link underline underline-offset-2 md:min-h-target-dense">
           {t("fixList.beforeAfter.how")}
@@ -155,7 +156,7 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
         </Banner>
       ) : null}
       <div className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-4">{summary ? <BeforeAfter scanId={id} summary={summary} koinly={koinly.match} /> : <Placeholder heading={t("fixList.beforeAfter.heading")} failed={fix.isError} />}</div>
+        <div className="lg:col-span-4">{summary ? <BeforeAfter scanId={id} fiat={state.fiat} summary={summary} koinly={koinly.match} /> : <Placeholder heading={t("fixList.beforeAfter.heading")} failed={fix.isError} />}</div>
         <div className="lg:col-span-8">
           {first ? (
             <PricingCoverageSummary coverage={first.coverage} activeReason={state.reason} onReason={setReason} onSpam={openSpam} />
@@ -199,7 +200,7 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
         ) : null}
         {fix.hasNextPage && !koinlyOnly ? <MoreButton loading={fix.isFetchingNextPage} onMore={more} /> : null}
         {summary ? <SpamRow id={id} count={first?.coverage?.spamExcluded ?? summary.spam} open={spamOpen} onToggle={toggleSpam} /> : null}
-        {summary && summary.events > 0 && summary.before > 0 ? <NextSteps scanId={id} deadTokens={false} /> : null}
+        {summary && summary.events > 0 && summary.before > 0 ? <NextSteps scanId={id} fiat={state.fiat} deadTokens={false} /> : null}
       </section>
       {state.receipt !== null && first ? <ReceiptDrawer scanId={id} legId={state.receipt} fiat={state.fiat} rowTier={rowTier} onClose={close} /> : null}
     </main>

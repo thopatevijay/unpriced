@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { HeldAmount } from "@/adapters/db";
 import { Address } from "@/app/_components/Address";
 import { t } from "@/app/lib/messages";
+import { scanHref } from "@/app/lib/scan-links";
 import type { Fiat } from "@/core/pricing/currencies";
 import type { LastTradeValue } from "@/core/records/price";
 import type { Scan } from "@/core/scans/types";
@@ -30,7 +31,6 @@ const NO_VALUE = (fiat: Fiat): LastTradeValue => ({ usd: null, fiat, value: null
 
 const TERMINAL = new Set(["complete", "partial", "failed"]);
 
-const recordHref = (scanId: string, mint: string) => `/scan/${encodeURIComponent(scanId)}/dead/${encodeURIComponent(mint)}`;
 
 /** The value at the last trade (or why there is none), with the amount held under it. */
 function Value({ row, held, value }: { row: DeadRecordRow; held: HeldAmount | undefined; value: LastTradeValue }) {
@@ -69,7 +69,7 @@ function Card({ scanId, row, held, value, fiat }: RowProps) {
           <Value row={row} held={held} value={value} />
         </dd>
       </dl>
-      <Link href={recordHref(scanId, row.mint)} className="inline-flex min-h-target items-center" aria-label={t("deadTokens.list.openLabel", { token: label })}>
+      <Link href={scanHref(scanId, fiat, "dead", row.mint)} className="inline-flex min-h-target items-center" aria-label={t("deadTokens.list.openLabel", { token: label })}>
         {t("deadTokens.list.open")}
       </Link>
     </li>
@@ -103,7 +103,7 @@ function Table({ scanId, records, held, values, fiat }: TableProps) {
               <td className="py-3 pr-4">{row.lastTradeAt ? <LocalTime iso={row.lastTradeAt.toISOString()} /> : "—"}</td>
               <td className="py-3 pr-4"><Value row={row} held={held.get(row.mint)} value={values.get(row.mint) ?? NO_VALUE(fiat)} /></td>
               <td className="py-3">
-                <Link href={recordHref(scanId, row.mint)} className="inline-flex min-h-target items-center whitespace-nowrap md:min-h-target-dense" aria-label={t("deadTokens.list.openLabel", { token: label })}>
+                <Link href={scanHref(scanId, fiat, "dead", row.mint)} className="inline-flex min-h-target items-center whitespace-nowrap md:min-h-target-dense" aria-label={t("deadTokens.list.openLabel", { token: label })}>
                   {t("deadTokens.list.open")}
                 </Link>
               </td>
@@ -115,22 +115,22 @@ function Table({ scanId, records, held, values, fiat }: TableProps) {
   );
 }
 
-function Empty({ scanId }: { scanId: string }) {
+function Empty({ scanId, fiat }: { scanId: string; fiat: Fiat }) {
   return (
     <section className="grid justify-items-start gap-2 rounded-md border border-line bg-surface p-4" data-testid="dead-empty">
       <p className="font-semibold">{t("deadTokens.empty")}</p>
-      <Link href={`/scan/${encodeURIComponent(scanId)}`} className="inline-flex min-h-target items-center">
+      <Link href={scanHref(scanId, fiat)} className="inline-flex min-h-target items-center">
         {t("deadTokens.emptyLink")}
       </Link>
     </section>
   );
 }
 
-function Running({ scanId }: { scanId: string }) {
+function Running({ scanId, fiat }: { scanId: string; fiat: Fiat }) {
   return (
     <section className="grid justify-items-start gap-2 rounded-md border border-line bg-surface p-4" data-testid="dead-running">
       <p>{t("deadTokens.list.running")}</p>
-      <Link href={`/scan/${encodeURIComponent(scanId)}`} className="inline-flex min-h-target items-center">
+      <Link href={scanHref(scanId, fiat)} className="inline-flex min-h-target items-center">
         {t("deadTokens.list.runningLink")}
       </Link>
     </section>
@@ -142,7 +142,7 @@ export function DeadList({ scan, records, held, values, fiat, ratesLoading = fal
   return (
     <main className="mx-auto grid max-w-content gap-6 px-4 pt-8 pb-12" data-testid="dead-list">
       <header className="grid gap-2">
-        <Link href={`/scan/${encodeURIComponent(scan.id)}`} className="inline-flex min-h-target items-center justify-self-start text-sm">
+        <Link href={scanHref(scan.id, fiat)} className="inline-flex min-h-target items-center justify-self-start text-sm">
           {t("deadTokens.list.back")}
         </Link>
         <h1 className="font-serif text-2xl lg:text-3xl">{t("deadTokens.list.title")}</h1>
@@ -153,9 +153,9 @@ export function DeadList({ scan, records, held, values, fiat, ratesLoading = fal
           <p className="max-w-measure lg:hidden">{t("deadTokens.list.intro")}</p>
           <ScanNotes scan={scan} />
           {!done && records.length === 0 ? (
-            <Running scanId={scan.id} />
+            <Running scanId={scan.id} fiat={fiat} />
           ) : records.length === 0 ? (
-            <Empty scanId={scan.id} />
+            <Empty scanId={scan.id} fiat={fiat} />
           ) : (
             <>
               <ul className="grid gap-4 md:hidden">

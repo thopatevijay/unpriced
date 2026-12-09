@@ -17,3 +17,11 @@ export function lastTradeFxWindows(fiat: Fiat, needs: Iterable<LastTradeFxNeed>)
   for (const n of needs) if (n.value.fx === "fx_gap" && n.lastTradeAt) hours.push(n.lastTradeAt);
   return planFxChunks(hours);
 }
+
+/**
+ * The request windows covering the day starts of a record's daily series with no stored `fiat` rate (BL-01
+ * 7524241395). Planned apart from the last-trade windows, so the list and the record page share the last-trade start.
+ */
+export function seriesFxWindows(fiat: Fiat, missingDayStarts: readonly Date[]): FxChunk[] {
+  return fiat === "usd" ? [] : planFxChunks(missingDayStarts);
+}

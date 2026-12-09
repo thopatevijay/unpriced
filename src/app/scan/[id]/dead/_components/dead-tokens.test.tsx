@@ -9,6 +9,7 @@ import type { DeadRecordRow } from "@/db/schema";
 import type { Fiat } from "@/core/pricing/currencies";
 import type { FxRate } from "@/core/pricing/fx";
 import { lastTradeValue, type LastTradeValue } from "@/core/records/price";
+import { seriesInFiat, volumeDays } from "@/core/records/series-fx";
 import { RECORD_FACTS } from "@/core/records/types";
 import { FX_REFRESH_MAX, FX_REFRESH_MS, fxRefreshTick } from "./DeadCurrency";
 import { DeadList, type DeadListProps } from "./DeadList";
@@ -46,7 +47,9 @@ const valueOf = (r: DeadRecordRow, held: HeldAmount | undefined, fiat: Fiat = "u
   lastTradeValue(held ?? { raw: "0", decimals: 0 }, r.lastTradePriceUsd, r.lastTradeAt, fiat, rates);
 const valuesOf = (held: ReadonlyMap<string, HeldAmount>, fiat: Fiat = "usd", rates: FxRate[] = []) =>
   new Map(dead.map((r) => [r.mint, valueOf(r, held.get(r.mint), fiat, rates)]));
-const record = (mint: string, held: HeldAmount | null = null, fiat: Fiat = "usd", rates: FxRate[] = []) =>
+/** The read side's series: each day's USD volume × the rate at that day's start (BL-01 7524241395). */
+const seriesOf = (r: DeadRecordRow, fiat: Fiat = "usd", rates: FxRate[] = []) => seriesInFiat(volumeDays(r.liquiditySeries), fiat, rates);
+const record =(mint: string, held: HeldAmount | null = null, fiat: Fiat = "usd", rates: FxRate[] = []) =>
   renderToStaticMarkup(
     <DeadRecordView
       scan={scan}
@@ -54,6 +57,7 @@ const record = (mint: string, held: HeldAmount | null = null, fiat: Fiat = "usd"
       receipts={receiptsOf(row(mint))}
       held={held}
       value={valueOf(row(mint), held ?? undefined, fiat, rates)}
+      series={seriesOf(row(mint), fiat, rates)}
       generatedAt={new Date("2026-12-07T12:00:00Z")}
     />,
   );
@@ -112,7 +116,7 @@ describe("dead-token list (M3-02)", () => {
     expect(text(loading)).not.toMatch(/₹/);
     expect(status(list(dead, held, "inr"))).toBe("");
     const rec = renderToStaticMarkup(
-      <DeadRecordView scan={scan} record={row(MINTS.thad)} receipts={receiptsOf(row(MINTS.thad))} held={null} value={valueOf(row(MINTS.thad), { raw: "1", decimals: 0 }, "inr")} generatedAt={new Date("2026-12-07T12:00:00Z")} ratesLoading />,
+      <DeadRecordView scan={scan} record={row(MINTS.thad)} receipts={receiptsOf(row(MINTS.thad))} held={null} value={valueOf(row(MINTS.thad), { raw: "1", decimals: 0 }, "inr")} series={seriesOf(row(MINTS.thad), "inr")} generatedAt={new Date("2026-12-07T12:00:00Z")} ratesLoading />,
     );
     expect(status(rec)).toBe("Updating values to INR…");
     expect(text(rec)).toContain("No INR rate is stored for the hour of the last trade, so no INR value is shown.");
@@ -263,5 +267,45 @@ describe("dead-token record page (M3-02)", () => {
     expect(endpointDocs("/onchain/networks/solana/pools/P/trades/range")).toMatch(/pool-trades-contract-address-range$/);
     expect(endpointDocs("/onchain/networks/solana/pools/P")).toMatch(/pool-address$/);
     expect(endpointDocs("/onchain/networks/solana/pools/P/ohlcv/day")).toMatch(/pool-ohlcv-contract-address$/);
+  });
+});
+
+describe("BL-01 sweep: links keep the shown currency, the chart follows it", () => {
+  const held = new Map<string, HeldAmount>();
+  /** A stored INR rate at 00:00 UTC of each of THAD's series days. */
+  const thadDayRates = volumeDays(row(MINTS.thad).liquiditySeries).map((p) => ({ hour: new Date(`${p.day}T00:00:00Z`), usdToFiat: "83" }));
+
+  it("7522801164: every link on the list carries the currency it shows, USD included", () => {
+    for (const fiat of ["usd", "inr"] as const) {
+      const html = list(dead, held, fiat);
+      for (const mint of Object.values(MINTS)) expect(html).toContain(`href="/scan/scan-m302-fixture/dead/${mint}?fiat=${fiat}"`);
+      expect(html).toContain(`href="/scan/scan-m302-fixture?fiat=${fiat}"`);
+    }
+  });
+
+  it("7522801164: the record's link back to the list carries its currency", () => {
+    expect(record(MINTS.thad, null, "inr")).toContain('href="/scan/scan-m302-fixture/dead?fiat=inr"');
+  });
+
+  it("7524241395: in INR the chart, its table and its label are in rupees, each day at the rate at its start", () => {
+    const html = record(MINTS.thad, null, "inr", thadDayRates);
+    expect(html).toContain('data-fiat="inr"');
+    expect(html).toMatch(/aria-label="Daily traded volume in INR, 17 days with trades: ₹/);
+    expect(text(html)).toContain("Traded volume (INR)");
+    expect(text(html)).toContain("Each day's volume × the hourly USD to INR rate at 00:00 UTC that day (FX: hourly, CoinGecko).");
+    // the stored 934.1152693253855 USD × 83 on 14 Mar 2024 = 77,531.5673…, exact until display
+    expect(text(html)).toMatch(/Mar 14, 2024 ₹77,531\.57/);
+    expect(html).not.toMatch(/<text[^>]*>\$/);
+  });
+
+  it("7524241395: a day without a stored rate keeps the chart in US dollars and says why", () => {
+    const html = record(MINTS.thad, null, "inr", thadDayRates.slice(1));
+    expect(html).toContain('data-fiat="usd"');
+    expect(text(html)).toContain("Some days in this series have no INR rate stored yet, so the chart and table stay in US dollars until they load.");
+    expect(text(html)).toContain("Traded volume (USD)");
+  });
+
+  it("7524241395: USD shows no FX note", () => {
+    expect(record(MINTS.thad)).not.toContain('data-testid="dead-chart-fx"');
   });
 });

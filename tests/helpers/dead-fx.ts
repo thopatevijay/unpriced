@@ -8,11 +8,28 @@ import type { AnyDb } from "@/adapters/db";
 import { createLogger } from "@/adapters/logging/logger";
 import { floorHour } from "@/core/pricing/fx";
 import { POOL_TRADES_FLOOR_MS } from "@/core/pricing/same-block";
+import { seriesFxWindows } from "@/core/records/fx-windows";
+import { seriesRateTime, volumeDays } from "@/core/records/series-fx";
+import type { LiquidityPoint } from "@/core/records/types";
 import { scanReplayFetch } from "./coingecko-scan-replay";
 
 export const DEAD_FX_DIR = "fx-dead-records";
 /** BL-01 7482701452: THAD's 2024 last-trade hour (usd + inr), the window the dead pages' background FX load requests. */
 export const DEAD_FX_THAD_DIR = "fx-dead-thad";
+/**
+ * BL-01 7524241395: the INR hours at the start of each daily-series day of the records the dead-value e2e opens in INR
+ * (THAD and DINGER), the windows the record page's background FX load requests for its chart.
+ */
+export const DEAD_FX_SERIES_DIR = "fx-dead-series";
+export const DEAD_FX_SERIES_MINTS = ["H8Cp2v6vpmPdbXapcPt3dkoBiKnK16KbGwRD4CjEPSj1", "6dY1p8rDdpUxuPvVHXg2WcASSPRAuVmJs1W6hma4pump"] as const;
+
+/** The record page's series windows for `mint` in INR when no series rate is stored (as the page plans them). */
+export function seriesFxWindowsOf(mint: string): { from: Date; to: Date }[] {
+  const { rows } = JSON.parse(readFileSync("tests/fixtures/records/dead-records.json", "utf8")) as { rows: { mint: string; liquiditySeries: LiquidityPoint[] }[] };
+  const row = rows.find((r) => r.mint === mint);
+  if (!row) throw new Error(`no fixture record for ${mint}`);
+  return seriesFxWindows("inr", volumeDays(row.liquiditySeries).map((p) => seriesRateTime(p.day)));
+}
 
 /** The hour of THAD's 2024 last trade (the M3-09 FX-gap case), as the dead pages' load window. */
 export function thadFxWindow(): { from: Date; to: Date } {

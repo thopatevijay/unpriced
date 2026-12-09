@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { Banner } from "@/app/_components/Banner";
 import { t } from "@/app/lib/messages";
+import { scanHref } from "@/app/lib/scan-links";
 import type { ChecklistRow } from "@/core/exports/cointracker-checklist";
 import type { Fiat } from "@/core/pricing/currencies";
 import type { HistoryCoverage } from "@/core/scans/types";
@@ -31,7 +32,7 @@ export function IncompleteHistoryBanner({ historyCoverage }: { historyCoverage: 
 }
 
 export function ExportView(p: ExportViewProps) {
-  const fixList = `/scan/${encodeURIComponent(p.scanId)}`;
+  const fixList = scanHref(p.scanId, p.fiat);
   return (
     <main className="mx-auto grid max-w-content gap-6 px-4 pt-8 pb-12">
       <header className="grid gap-2">

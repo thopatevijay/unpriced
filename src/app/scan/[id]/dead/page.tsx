@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { loadDeadTokens } from "@/adapters/db";
 import { logger } from "@/adapters/logging/logger";
+import { scanHref } from "@/app/lib/scan-links";
 import { scanIdSchema } from "@/core/scans/api-schemas";
 import { getDb } from "@/db/client";
 import { DeadList } from "./_components/DeadList";
@@ -29,7 +30,7 @@ export default async function DeadTokensPage({ params, searchParams }: Props) {
     list = await loadDeadTokens(getDb(), id, fiat);
   } catch (error) {
     logger.error({ err: error, scanId: id }, "dead-token list load failed");
-    return <LoadError title="deadTokens.list.title" retryHref={`/scan/${encodeURIComponent(id)}/dead`} />;
+    return <LoadError title="deadTokens.list.title" retryHref={scanHref(id, fiat, "dead")} />;
   }
   if (!list) notFound();
   const needs = list.records.map((r) => ({ lastTradeAt: r.lastTradeAt, value: list.values.get(r.mint) ?? { fx: null } }));

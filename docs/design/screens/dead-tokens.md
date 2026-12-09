@@ -70,7 +70,13 @@ needed to read anything. Size rule (owner decision 2026-12-07, M3-08):
   CoinGecko reports them (named, never scored).
 - `SeriesChart`: daily traded volume line (see README open question 3), single colour `--ink`, axis
   labels in the chosen fiat, one direct label at the last point; no gradient. Followed by a
-  `<details>` "Show as table" with date and value columns.
+  `<details>` "Show as table" with date and value columns. Fiat (BL-01 7524241395): volumes are stored
+  in USD; each day is converted at the stored hourly rate at 00:00 UTC that day (the 2-hour rule), with
+  the note `deadTokens.record.chart.fx`. The chart is one currency: while any day has no rate, the chart,
+  table and print list stay in USD with `deadTokens.record.chart.fxGap`, and the page loads the missing
+  day-start hours in the background (same re-read as the last-trade value). One day of data: one bar
+  from the axis, a single date label, no direct label (the top axis tick names the value), and
+  `deadTokens.record.chart.oneDay` in place of the "Days with no trades" note.
 - `SourcesList`: each fact links to the CoinGecko endpoint it came from (path + params) and the
   public GeckoTerminal / CoinGecko page.
 - `CoverageGap`: "CoinGecko had no data for {fact}." in place of any missing fact; never blank.
@@ -84,6 +90,7 @@ needed to read anything. Size rule (owner decision 2026-12-07, M3-08):
 | empty | "No tokens in this wallet stopped trading." with the rule shown underneath so the result is checkable, and a link back to the fix list. |
 | error | "Couldn't load the records. Try again." with retry. Unknown mint in the URL: "This scan has no record for this token." |
 | partial | `record_coverage` gaps: the missing fact shows `CoverageGap` text. History not complete: the `CoverageBanner` stays on the list and its one-line summary prints in the record footer. |
+| rates loading | A non-USD currency with hourly rates not yet stored: the currency status says "Updating values to {FIAT}…"; the last-trade value shows its FX-gap text and the chart stays in USD with `chart.fxGap` until the background load lands, then the page re-reads itself. |
 | success | All facts present, chart and table, print ready. |
 
 ## Interactions and keyboard path
@@ -119,6 +126,10 @@ needed to read anything. Size rule (owner decision 2026-12-07, M3-08):
 | `deadTokens.record.pool.graduated` | Graduated |
 | `deadTokens.record.top10` | Top 10 holders hold {share} |
 | `deadTokens.record.showTable` | Show as table |
+| `deadTokens.record.chart.colVolume` | Traded volume ({fiat}) |
+| `deadTokens.record.chart.fx` | Each day's volume × the hourly USD to {fiat} rate at 00:00 UTC that day (FX: hourly, CoinGecko). (non-USD only) |
+| `deadTokens.record.chart.fxGap` | Some days in this series have no {fiat} rate stored yet, so the chart and table stay in US dollars until they load. |
+| `deadTokens.record.chart.oneDay` | One day of trading data: the bar is that day's traded volume. |
 | `deadTokens.record.gap` | CoinGecko had no data for {fact}. |
 | `deadTokens.record.print` | Print or save as PDF |
 | `deadTokens.print.footer` | Scan {scanId}, generated {time} UTC |

@@ -225,9 +225,9 @@ test("owner decision #24: USDC is priced from CoinGecko, and a SOL/USDC-only wal
   await expect(next).toContainText("Export for your tax tool");
   await expect(next).toContainText("Tokens that stopped trading");
   await expect(next).toContainText("not available yet");
-  // Export links to the export screen (M3-04); dead tokens stays unavailable until M3-02.
+  // Export links to the export screen (M3-04) in the currency shown (BL-01 7522801164); dead tokens stays unavailable.
   await expect(next.getByRole("link")).toHaveCount(1);
-  await expect(next.getByRole("link", { name: "Export for your tax tool" })).toHaveAttribute("href", `/scan/${scans.stable}/export`);
+  await expect(next.getByRole("link", { name: "Export for your tax tool" })).toHaveAttribute("href", `/scan/${scans.stable}/export?fiat=usd`);
   await expect(page.locator("[data-testid=fix-row]:visible [data-testid=tier-badge][data-tier=stable_reference]").first()).toBeVisible();
 });
 

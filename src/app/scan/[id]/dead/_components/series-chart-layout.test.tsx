@@ -44,6 +44,25 @@ describe("dead chart label layout (BL-01 7521767641)", () => {
     expect(labelWidth("R$")).toBeGreaterThanOrEqual(Math.ceil((0.72 + 0.6) * 13));
   });
 
+  it("BL-01 polish: one day of data draws a bar from the axis with one date and its value, not a lone dot", () => {
+    const html = renderToStaticMarkup(createElement(SeriesChart, { points: [{ day: "2025-09-16", volume: "12.5" }] }));
+    expect(html).toContain('data-testid="dead-chart-bar"');
+    expect(html).not.toContain("<circle");
+    expect(html).not.toContain("<polyline");
+    const { width, items } = texts(html);
+    expect(items.filter((i) => i.text === "Sep 16, 2025")).toHaveLength(1);
+    expect(items.filter((i) => i.text === "$12.50")).toHaveLength(1);
+    expect(html).toContain("One day of trading data: the bar is that day&#x27;s traded volume.");
+    const bar = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/.exec(html)!.slice(1).map(Number);
+    expect(bar[3]).toBeGreaterThan(100);
+    expect(bar[0]! + bar[2]!).toBeLessThanOrEqual(width);
+  });
+
+  it("renders the y-axis labels in the chosen fiat", () => {
+    const html = renderToStaticMarkup(createElement(SeriesChart, { points: [{ day: "2024-03-14", volume: "77531.57" }, { day: "2024-03-15", volume: "5" }], fiat: "inr" }));
+    expect(texts(html).items.map((i) => i.text).filter((s) => /\d/.test(s) && !/2024/.test(s))).toEqual(["₹0.00", "₹77,531.57", "₹5.00"]);
+  });
+
   it("renders every label inside the viewBox for a seven-figure series", () => {
     const points: SeriesPoint[] = [
       { day: "2024-03-14", volume: "1234567.89" },

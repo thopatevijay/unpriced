@@ -4,10 +4,13 @@
 // picker re-renders from the database: the scan's CoinGecko counter stays unchanged. THAD's 2024 last trade has no INR
 // rate yet: the FX-gap text, never a number, while the page starts the background `fxWorkflow` for that hour (BL-01
 // 7482701452); the replay server answers it from tests/fixtures/coingecko/fx-dead-thad (held until the gap state is
-// captured), and the page then shows the value. Also writes the design-review evidence:
+// captured), and the page then shows the value. BL-01 7524241395: the record's daily-volume chart follows the chosen
+// currency; its day-start hours load in the background too (tests/fixtures/coingecko/fx-dead-series), the chart stays
+// in USD with a note until they are in. BL-01 7522801164: in-app links carry the currency shown. Also writes the
+// design-review evidence:
 // .review/M3-09/<screen>-<width>-<theme>.png and axe.json.
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
@@ -36,12 +39,24 @@ let cg: Awaited<ReturnType<typeof startScanReplayServer>> | undefined;
 let scanId = "";
 /** tests/helpers/dead-fx.ts DEAD_FX_THAD_DIR (not imported: it pulls in the app's adapters). */
 const DEAD_FX_THAD_DIR = "fx-dead-thad";
+/** tests/helpers/dead-fx.ts DEAD_FX_SERIES_DIR: the INR day-start hours of THAD's and DINGER's daily series. */
+const DEAD_FX_SERIES_DIR = "fx-dead-series";
 let release: () => void = () => undefined;
 const held = new Promise<void>((r) => (release = r));
 const THAD_FX_CALLS = [
   "/coins/solana/market_chart/range?from=1713762000&interval=hourly&to=1713765600&vs_currency=inr",
   "/coins/solana/market_chart/range?from=1713762000&interval=hourly&to=1713765600&vs_currency=usd",
 ];
+/** The replay keys of a recording folder whose window starts where `keep` says (THAD's series is 2024, DINGER's later). */
+function recordedCalls(dir: string, keep: (fromMs: number) => boolean): string[] {
+  const manifest = JSON.parse(readFileSync(resolve("tests/fixtures/coingecko", dir, "manifest.json"), "utf8")) as { path: string; params: Record<string, string> }[];
+  return manifest
+    .filter((e) => keep(Number(e.params.from) * 1000))
+    .map((e) => `${e.path}?${Object.entries(e.params).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => `${k}=${v}`).join("&")}`);
+}
+const IN_2024 = (ms: number) => new Date(ms).getUTCFullYear() === 2024;
+const THAD_SERIES_CALLS = recordedCalls(DEAD_FX_SERIES_DIR, IN_2024);
+const DINGER_SERIES_CALLS = recordedCalls(DEAD_FX_SERIES_DIR, (ms) => !IN_2024(ms));
 const serverLog: string[] = [];
 const axeRuns: Array<{ screen: string; width: number; theme: string; violations: unknown[]; passes: number }> = [];
 
@@ -94,10 +109,10 @@ test.beforeAll(async () => {
   scanId = seeded.scanId;
   const fx = JSON.parse(execFileSync("pnpm", ["exec", "tsx", "tests/helpers/seed-dead-fx.ts"], { encoding: "utf8", env }).trim().split("\n").pop()!) as { rowsWritten: number };
   expect(fx.rowsWritten).toBeGreaterThan(1000);
-  // Only THAD's 2024 INR hour is recorded: any other CoinGecko request would be a miss. Answers wait for `release()`
+  // Only THAD's 2024 INR hour and THAD's and DINGER's series day starts are recorded: any other request is a miss. Answers wait for `release()`
   // (at most 15 s, under the client's 20 s timeout) so the gap state can be captured first.
   rmSync(".next/workflow-data", { recursive: true, force: true });
-  cg = await startScanReplayServer([DEAD_FX_THAD_DIR], { hold: () => Promise.race([held, new Promise<void>((r) => setTimeout(r, 15_000))]) });
+  cg = await startScanReplayServer([DEAD_FX_THAD_DIR, DEAD_FX_SERIES_DIR], { hold: () => Promise.race([held, new Promise<void>((r) => setTimeout(r, 15_000))]) });
   server = spawn("pnpm", ["exec", "next", "dev", "--port", String(APP_PORT)], {
     detached: true,
     stdio: ["ignore", "pipe", "pipe"],
@@ -200,7 +215,11 @@ test("list: USD → INR with the picker; THAD's missing hour shows the FX-gap te
     await expect(page.getByTestId("currency-status")).toHaveText("Updating values to INR…");
     await shoot(page, "dead-record-dayclose-inr-gap-loading", width, "light");
   }
-  expect(cg!.calls.length, "the record page shares the list's window: no second start").toBe(2);
+  // The record page shares the list's last-trade window (no second start) and starts its chart's series window.
+  await expect.poll(() => [...cg!.calls].sort(), { timeout: 30_000 }).toEqual([...THAD_FX_CALLS, ...THAD_SERIES_CALLS].sort());
+  // Until the day-start rates are in, the chart stays in US dollars and says why.
+  await expect(page.getByTestId("dead-chart")).toHaveAttribute("data-fiat", "usd");
+  await expect(page.getByTestId("dead-chart-fx")).toHaveText("Some days in this series have no INR rate stored yet, so the chart and table stay in US dollars until they load.");
 
   // The recorded hour arrives: the open page re-reads itself (no navigation) and shows THAD's value; the status clears.
   const url = page.url();
@@ -208,6 +227,16 @@ test("list: USD → INR with the picker; THAD's missing hour shows the FX-gap te
   await expect(page.getByTestId("dead-fact-last-trade").getByTestId("dead-value")).toContainText(/Value at last trade \(INR\): ₹/, { timeout: 60_000 });
   await expect(page.getByTestId("currency-status")).toHaveText("", { timeout: 30_000 });
   expect(page.url(), "same page, re-read in place").toBe(url);
+  // BL-01 7524241395: the chart, its axis labels and its table are now in rupees, each day at its start's hourly rate.
+  const chart = page.getByTestId("dead-chart");
+  await expect(chart).toHaveAttribute("data-fiat", "inr");
+  await expect(chart.locator("text").first()).toHaveText(/^₹/);
+  await expect(page.getByTestId("dead-chart-fx")).toHaveText("Each day's volume × the hourly USD to INR rate at 00:00 UTC that day (FX: hourly, CoinGecko).");
+  await expect(page.getByTestId("dead-series-table").locator("th").nth(1)).toHaveText("Traded volume (INR)");
+  for (const width of [375, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await shoot(page, "dead-record-chart-inr", width, "light");
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/scan/${scanId}/dead?fiat=inr`);
   await expect(values.filter({ hasText: "₹" })).toHaveCount(4, { timeout: 60_000 });
@@ -216,7 +245,7 @@ test("list: USD → INR with the picker; THAD's missing hour shows the FX-gap te
 
   const after = { cgCalls: await cgCalls(), upstream: cg!.calls.length };
   expect(after.cgCalls, "FX calls count on no scan's cap").toBe(before.cgCalls);
-  expect([...cg!.calls].sort()).toEqual(THAD_FX_CALLS);
+  expect([...cg!.calls].sort()).toEqual([...THAD_FX_CALLS, ...THAD_SERIES_CALLS].sort());
   expect(cg!.misses).toEqual([]);
   writeFileSync(resolve(OUT, "currency-switch.json"), JSON.stringify({ scanId, before, after, fxCalls: cg!.calls, rowsWithInr: 4, gapRows: 0 }, null, 2));
 });
@@ -231,6 +260,8 @@ test("record: price, its source label and the value in INR; THAD's value after t
   await expect(facts.getByTestId("dead-value")).toContainText(/Value at last trade \(INR\): ₹/);
   await expect(facts.getByTestId("dead-value-basis")).toHaveText("Amount held × price of the last trade × the hourly USD to INR rate for that hour (FX: hourly, CoinGecko).");
   await expect(page.getByTestId("dead-source-hash").first()).toContainText(/[0-9a-f]{64}/);
+  // DINGER's chart: its series windows load in the background, then the chart is in rupees.
+  await expect(page.getByTestId("dead-chart")).toHaveAttribute("data-fiat", "inr", { timeout: 60_000 });
 
   await page.goto(`/scan/${scanId}/dead/${THAD}?fiat=inr`);
   const thad = page.getByTestId("dead-fact-last-trade");
@@ -242,7 +273,26 @@ test("record: price, its source label and the value in INR; THAD's value after t
   await page.evaluate(() => localStorage.setItem("unpriced.fiat", "inr"));
   await page.goto(`/scan/${scanId}/dead`);
   await expect(page).toHaveURL(/[?&]fiat=inr/, { timeout: 30_000 });
-  expect([...cg!.calls].sort(), "every rate is in: no further load").toEqual(THAD_FX_CALLS);
+  expect([...cg!.calls].sort(), "every rate is in: no further load").toEqual([...THAD_FX_CALLS, ...THAD_SERIES_CALLS, ...DINGER_SERIES_CALLS].sort());
+  expect(cg!.misses).toEqual([]);
+});
+
+test("BL-01 7522801164: a `?fiat=` page links on in the currency it shows, not the saved one", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => localStorage.setItem("unpriced.fiat", "brl"));
+  await page.goto(`/scan/${scanId}/dead?fiat=usd`);
+  const table = page.getByTestId("dead-table");
+  await expect(table.getByRole("columnheader", { name: "Value at last trade (USD)" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("link", { name: "Back to the fix list" })).toHaveAttribute("href", `/scan/${scanId}?fiat=usd`);
+  const open = table.getByRole("link", { name: /^Open record for / }).first();
+  await expect(open).toHaveAttribute("href", /\?fiat=usd$/);
+  await open.click();
+  await expect(page.getByTestId("dead-record")).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveURL(/\/dead\/[1-9A-HJ-NP-Za-km-z]+\?fiat=usd$/);
+  await expect(page.getByTestId("dead-fact-last-trade").getByTestId("dead-value")).toContainText("(USD)");
+  await expect(page.getByTestId("dead-chart")).toHaveAttribute("data-fiat", "usd");
+  await expect(page.getByRole("link", { name: "All tokens that stopped trading" })).toHaveAttribute("href", `/scan/${scanId}/dead?fiat=usd`);
 });
 
 const SCREENS: { name: string; url: () => string; ready: (p: Page) => Promise<void> }[] = [
@@ -275,3 +325,30 @@ for (const screen of SCREENS) {
     expect(errors).toEqual([]);
   });
 }
+
+// BL-01 polish: a series with one day of data. No recorded record has one, so GAZA's recorded series is cut to its
+// last real day in this e2e database only (its 30 Nov 2026 day start has a seeded INR rate: no load). Runs last.
+test("review shots + axe: one-day chart (bar, one date, its note) in USD and INR at 375 and 1440", async ({ page }) => {
+  test.setTimeout(120_000);
+  const GAZA = "EyN71efD7oUEFMGh48u8PGNAF5fTMgP4Mpb41iHWpump";
+  const pool = new Pool({ connectionString: dbUrl(E2E_DB), max: 1 });
+  try {
+    await pool.query("UPDATE dead_records SET liquidity_series = jsonb_build_array(liquidity_series -> -1) WHERE scan_id = $1 AND mint = $2", [scanId, GAZA]);
+  } finally {
+    await pool.end();
+  }
+  const calls = cg!.calls.length;
+  await page.addInitScript(() => localStorage.clear());
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  for (const fiat of ["usd", "inr"] as const) {
+    for (const width of [375, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/scan/${scanId}/dead/${GAZA}?fiat=${fiat}`);
+      await expect(page.getByTestId("dead-chart-bar")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("dead-chart")).toHaveAttribute("data-fiat", fiat);
+      await expect(page.getByTestId("dead-chart-one-day")).toHaveText("One day of trading data: the bar is that day's traded volume.");
+      await shoot(page, `dead-record-one-day-${fiat}`, width, "light");
+    }
+  }
+  expect(cg!.calls.length, "the day start's rate is stored: no load").toBe(calls);
+});

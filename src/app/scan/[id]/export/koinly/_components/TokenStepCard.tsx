@@ -1,5 +1,5 @@
 "use client";
-// `TokenStepCard` (export.md): one token's upload step. Number, symbol and contract address (copy), rows and value
+// `TokenStepCard` (export.md): one token's upload step. Number, symbol and token address (copy), rows and value
 // at stake, the download, the exact Koinly path, what to search for in Koinly and the address to match, and a "Done"
 // tick kept in local storage. A ticked card collapses to one line.
 import { useEffect, useRef, useState } from "react";

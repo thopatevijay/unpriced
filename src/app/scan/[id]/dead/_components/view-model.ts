@@ -4,6 +4,7 @@ import type { StoredReceipt } from "@/adapters/db";
 import { formatRawAmount } from "@/core/amount";
 import { displaySymbol, tokenLabel as coreTokenLabel } from "@/core/ledger/symbol";
 import type { LastTradeValue } from "@/core/records/price";
+import type { SeriesDay } from "@/core/records/series-fx";
 import type { RecordFact } from "@/core/records/types";
 import type { DeadRecordRow } from "@/db/schema";
 import { exactAmount, formatMoney, formatUnitPrice, shortenMiddle } from "@/app/lib/format";
@@ -109,16 +110,8 @@ export function heldAmountLine(held: { raw: string; decimals: number } | null | 
 /** A decimal string of a held amount, for tests and the print view. */
 export const heldDecimal = (held: { raw: string; decimals: number }): string => formatRawAmount(held.raw, held.decimals);
 
-export interface SeriesPoint {
-  day: string;
-  /** Decimal string as stored. */
-  volume: string;
-}
-
-/** The stored daily series, oldest first, days with a volume only. */
-export function seriesPoints(series: DeadRecordRow["liquiditySeries"]): SeriesPoint[] {
-  return series.filter((p) => p.volumeUsd !== null).map((p) => ({ day: p.day, volume: p.volumeUsd as string }));
-}
+/** One day of the series: its volume as a decimal string, in the currency the chart is drawn in. */
+export type SeriesPoint = SeriesDay;
 
 // CoinGecko API reference pages, by endpoint shape (checked 2026-12-07: each answers 200).
 const DOCS = "https://docs.coingecko.com/reference";
