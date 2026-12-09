@@ -223,12 +223,27 @@ test("owner decision #24: USDC is priced from CoinGecko, and a SOL/USDC-only wal
   await expect(page.getByTestId("before-after-sentence")).toHaveText("Nothing to fix. Every event in this wallet already has a reliable price.");
   const next = page.getByTestId("before-after").getByTestId("next-steps");
   await expect(next).toContainText("Export for your tax tool");
-  await expect(next).toContainText("Tokens that stopped trading");
-  await expect(next).toContainText("not available yet");
-  // Export links to the export screen (M3-04) in the currency shown (BL-01 7522801164); dead tokens stays unavailable.
-  await expect(next.getByRole("link")).toHaveCount(1);
+  await expect(next).not.toContainText("not available yet");
+  // Both link in the currency shown (BL-01 7522801164): export (M3-04) and the dead-token list (M3-02, BL-01 7543610484).
+  await expect(next.getByRole("link")).toHaveCount(2);
   await expect(next.getByRole("link", { name: "Export for your tax tool" })).toHaveAttribute("href", `/scan/${scans.stable}/export?fiat=usd`);
+  await expect(next.getByRole("link", { name: "Tokens that stopped trading" })).toHaveAttribute("href", `/scan/${scans.stable}/dead?fiat=usd`);
   await expect(page.locator("[data-testid=fix-row]:visible [data-testid=tier-badge][data-tier=stable_reference]").first()).toBeVisible();
+  // The link works: this wallet has no dead-token records, so the list shows its empty state with a way back.
+  await next.getByRole("link", { name: "Tokens that stopped trading" }).click();
+  await expect(page).toHaveURL(new RegExp(`/scan/${scans.stable}/dead\\?fiat=usd$`));
+  await expect(page.getByRole("heading", { level: 1, name: "Tokens that stopped trading" })).toBeVisible();
+  await expect(page.getByTestId("dead-empty")).toContainText("No tokens in this wallet stopped trading.");
+});
+
+test("BL-01 7543610484: a fix list with events to fix links to the dead-token list in the chosen currency", async ({ page }) => {
+  await page.goto(`/scan/${scans.pump}?fiat=inr`);
+  await expect(page.locator("[data-testid=fix-row]:visible").first()).toBeVisible();
+  const link = page.getByTestId("next-steps").getByRole("link", { name: "Tokens that stopped trading" });
+  await expect(link).toHaveAttribute("href", `/scan/${scans.pump}/dead?fiat=inr`);
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`/scan/${scans.pump}/dead\\?fiat=inr$`));
+  await expect(page.getByTestId("dead-list")).toBeVisible();
 });
 
 interface LegFull {
@@ -504,6 +519,8 @@ const SHOTS: Shot[] = [
   { state: "fix-partial-coverage", url: () => `/scan/${scans.pre2022}`, ready: rowsShown },
   { state: "fix-all-priced", url: () => `/scan/${scans.pump}`, ready: rowsShown },
   { state: "fix-empty-nothing-to-fix", url: () => `/scan/${scans.stable}`, ready: (p) => expect(p.getByTestId("next-steps").first()).toBeVisible() },
+  // Where "Tokens that stopped trading" leads for a scan with no dead-token records (BL-01 7543610484).
+  { state: "dead-empty-from-next-steps", url: () => `/scan/${scans.stable}/dead?fiat=usd`, ready: (p) => expect(p.getByTestId("dead-empty")).toBeVisible() },
   { state: "fix-needs-review-grouped", url: () => `/scan/${scans.pre2022}?tier=needs_review`, ready: (p) => expect(p.locator("[data-testid^=reason-group-]").first()).toBeVisible() },
   { state: "fix-currency-inr", url: () => `/scan/${scans.pump}?fiat=inr`, ready: (p) => expect(p.locator("[data-testid=fix-row]:visible").first()).toContainText("₹") },
   { state: "scan-waiting-for-data", url: () => `/scan/${scans.pump}`, setup: (p) => serveStatus(p, { status: "waiting_for_data" }), ready: (p) => expect(p.getByTestId("scan-waiting")).toBeVisible() },

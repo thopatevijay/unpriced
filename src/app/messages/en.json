@@ -387,8 +387,7 @@
     "next": {
       "heading": "Next steps",
       "export": "Export for your tax tool",
-      "deadTokens": "Tokens that stopped trading",
-      "unavailable": "not available yet"
+      "deadTokens": "Tokens that stopped trading"
     },
     "captionAll": "All events",
     "sort": {

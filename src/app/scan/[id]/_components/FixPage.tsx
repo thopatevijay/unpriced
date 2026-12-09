@@ -25,23 +25,23 @@ import { useFixEvents } from "./use-scan";
 import { useFixUrlState } from "./use-url-state";
 
 /**
- * Export links to the export screen (M3-04). Dead tokens (M3-02) is not built yet: shown disabled with the reason
- * beside it (README: a disabled control always says why), never as a link to a missing page.
+ * Links to the export screen (M3-04) and the dead-token list (M3-02), both in the currency shown (BL-01 7522801164).
+ * The dead-token list always exists for a scan: with no records it shows its own empty state (BL-01 7543610484).
  */
-export function NextSteps({ scanId, fiat, deadTokens }: { scanId: string; fiat: Fiat; deadTokens: boolean }) {
+export function NextSteps({ scanId, fiat }: { scanId: string; fiat: Fiat }) {
+  const link = "inline-flex min-h-target items-center font-semibold text-link underline underline-offset-2 md:min-h-target-dense";
   return (
     <ul className="grid gap-1 text-sm" aria-label={t("fixList.next.heading")} data-testid="next-steps">
       <li>
-        <Link href={scanHref(scanId, fiat, "export")} className="inline-flex min-h-target items-center font-semibold text-link underline underline-offset-2 md:min-h-target-dense">
+        <Link href={scanHref(scanId, fiat, "export")} className={link}>
           {t("fixList.next.export")}
         </Link>
       </li>
-      {deadTokens ? (
-        <li className="flex flex-wrap gap-x-2">
-          <span className="font-semibold text-ink-muted">{t("fixList.next.deadTokens")}</span>
-          <span className="text-ink-muted">({t("fixList.next.unavailable")})</span>
-        </li>
-      ) : null}
+      <li>
+        <Link href={scanHref(scanId, fiat, "dead")} className={link} data-testid="next-dead-tokens">
+          {t("fixList.next.deadTokens")}
+        </Link>
+      </li>
     </ul>
   );
 }
@@ -60,7 +60,7 @@ function BeforeAfter({ scanId, fiat, summary, koinly }: { scanId: string; fiat: 
           {t("koinlyFile.beforeAfter", { koinlyRows: koinly.total, fixed: koinly.result.counts.matched })}
         </p>
       ) : null}
-      {summary.events > 0 && summary.before === 0 ? <NextSteps scanId={scanId} fiat={fiat} deadTokens /> : null}
+      {summary.events > 0 && summary.before === 0 ? <NextSteps scanId={scanId} fiat={fiat} /> : null}
       <details className="text-sm">
         <summary className="inline-flex min-h-target cursor-pointer items-center text-link underline underline-offset-2 md:min-h-target-dense">
           {t("fixList.beforeAfter.how")}
@@ -200,7 +200,7 @@ export function FixPage({ id, scan }: { id: string; scan: ScanStatusResponse }) 
         ) : null}
         {fix.hasNextPage && !koinlyOnly ? <MoreButton loading={fix.isFetchingNextPage} onMore={more} /> : null}
         {summary ? <SpamRow id={id} count={first?.coverage?.spamExcluded ?? summary.spam} open={spamOpen} onToggle={toggleSpam} /> : null}
-        {summary && summary.events > 0 && summary.before > 0 ? <NextSteps scanId={id} fiat={state.fiat} deadTokens={false} /> : null}
+        {summary && summary.events > 0 && summary.before > 0 ? <NextSteps scanId={id} fiat={state.fiat} /> : null}
       </section>
       {state.receipt !== null && first ? <ReceiptDrawer scanId={id} legId={state.receipt} fiat={state.fiat} rowTier={rowTier} onClose={close} /> : null}
     </main>

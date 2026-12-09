@@ -30,7 +30,8 @@ with its evidence, or says plainly why it doesn't.**
 │ …                                        │
 │ [Show 50 more]                           │
 │ ▸ {n} spam tokens hidden                 │
-│ Export (link to export screen)           │
+│ Next steps: Export · Tokens that stopped │
+│   trading (links)                        │
 ├ footer: Data by CoinGecko API ───────────┤
 ```
 
@@ -79,7 +80,7 @@ sentence sit side by side above it (8/12 + 4/12). The receipt drawer opens over 
 | State | What the user sees |
 |---|---|
 | loading | Header, banner and summary placeholders with their labels; the table shows 5 rows of "Loading…" text in the token column. Switching currency keeps the rows and shows "Updating values to {fiat}…" next to the select until values arrive. |
-| empty | Every event already had a reliable price: "Nothing to fix. Every event in this wallet already has a reliable price." with links to Export and Dead tokens (until M3-02 and M3-03 build those screens, both are shown disabled with "(not available yet)" beside them, never as links to a missing page). A filter with no rows: "No events with this evidence. Clear filter." |
+| empty | Every event already had a reliable price: "Nothing to fix. Every event in this wallet already has a reliable price." with the "Next steps" links to Export and to the dead-token list (`/scan/[id]/dead`, "Tokens that stopped trading"), both carrying the shown currency. The dead-token link is always shown: a scan with no dead-token records opens that screen's empty state (BL-01 7543610484). A filter with no rows: "No events with this evidence. Clear filter." |
 | error | Events fail to load: `error` banner with "Couldn't load the prices. Try again." and a retry button; the coverage banner stays if known. A currency whose FX is missing for some hours: those values show the USD value labelled "USD" (never "—"), with the line "No {fiat} rate for {count} events; shown in USD." (owner decision 2026-12-08, BL-01 7472005503 item 3) |
 | partial | `pricing_coverage` has needs-review counts; history coverage is not `complete`; or a scan stopped at `budget`. All shown in the banner and summary with sizes; rows stay usable. |
 | success | All rows priced or explained; the summary reads "{priced} of {total} token movements have a price." |
@@ -88,7 +89,7 @@ sentence sit side by side above it (8/12 + 4/12). The receipt drawer opens over 
 
 Tab order: currency select → FX label link → coverage banner link → "How this is counted" → reason
 chips → tier filter buttons → table rows (each row: receipt button only; the row itself is not a
-tab stop) → "Show 50 more" → spam row "Show" → Export link → footer.
+tab stop) → "Show 50 more" → spam row "Show" → Export link → "Tokens that stopped trading" link → footer.
 - Enter or Space on a receipt button opens the drawer and puts `?receipt=<legId>` in the URL; closing
   returns focus to that button.
 - The filter updates the list in place and announces "{count} events shown" politely.
@@ -136,7 +137,9 @@ tab stop) → "Show 50 more" → spam row "Show" → Export link → footer.
 | `fixList.error.retry` | Try again |
 | `fixList.error.fxMissing` | No {fiat} rate for {count} events; shown in USD. |
 | `fixList.banner.truncated.title` | = `coverage.history.truncated.title` (shared key, not a copy) |
-| `fixList.export` | Export for your tax tool |
+| `fixList.next.heading` | Next steps (accessible name of the links list) |
+| `fixList.next.export` | Export for your tax tool |
+| `fixList.next.deadTokens` | Tokens that stopped trading (links to `/scan/[id]/dead?fiat=`) |
 | `fx.label` | FX: hourly, CoinGecko |
 | `attribution.text` | Data by CoinGecko API |
 

@@ -2,6 +2,8 @@
 
 Routes `/scan/[id]/dead` (list) and `/scan/[id]/dead/[mint]` (record). Built in M3-02 from M3-01's
 records. Language rules: [`../README.md`](../README.md) §8. Facts only.
+Reached from the fix list's "Next steps" link "Tokens that stopped trading" (both placements, with the shown
+`?fiat=`; BL-01 7543610484); the list's "Back to the fix list" link returns there.
 
 ## Purpose and five-second message
 
