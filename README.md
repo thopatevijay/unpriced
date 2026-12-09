@@ -175,6 +175,7 @@ What skips in this public repository, and why: it has no CoinGecko responses ([A
 
 ## What's new since 1 Dec 2026
 Everything in this repository was built from 1 Dec 2026 for the Long Tail hackathon.
+Its commit history is the build's, filtered ([ADR 0016](docs/adr/0016-public-snapshot-without-coingecko-responses.md)); the [build log](docs/build-log.md) lists every merged pull request and milestone gate by date.
 
 ## Licence
 MIT. See [LICENSE](LICENSE).

@@ -12,14 +12,10 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-# ADR 0016 (amended 2026-12-09): every tracked path holding a raw CoinGecko response body, plus files kept private.
-EXCLUDED=(
-  "tests/fixtures/coingecko"              # recorded CoinGecko responses (unit, integration, records, e2e replay)
-  "tests/fixtures/ground-truth/coingecko" # recorded CoinGecko responses scored by the accuracy eval (M2-08)
-  ".claude/settings.json"                 # local agent settings; holds the owner's absolute home path (BL-01 7543965168)
-)
-# JSON keys that only appear in CoinGecko response bodies (pools, trades, OHLCV, charts, token prices).
-SHAPES='"(ohlcv_list|total_volumes|market_caps|base_token_price_usd|quote_token_price_usd|price_from_in_usd|price_to_in_usd|reserve_in_usd|total_reserve_in_usd|last_trade_timestamp|volume_in_usd|from_token_amount)"[[:space:]]*:'
+# ADR 0016 (amended 2026-12-09): the excluded paths and the forbidden content, shared with make-public-history.sh.
+# shellcheck source=scripts/public-tree-rules.sh
+source scripts/public-tree-rules.sh
+EXCLUDED=("${PUBLIC_EXCLUDED[@]}")
 
 target="${1:-}"
 ref="${2:-HEAD}"
@@ -39,11 +35,10 @@ fail=0
 for p in "${EXCLUDED[@]}"; do
   if [ -e "$target/$p" ]; then echo "make-public-snapshot: FAIL: excluded path present: $p" >&2; fail=1; fi
 done
-if hits=$(grep -rlIE "$SHAPES" "$target"); then
+if hits=$(grep -rlIE "$PUBLIC_CG_SHAPES" "$target"); then
   echo "make-public-snapshot: FAIL: CoinGecko response shapes in:" >&2; echo "$hits" | sed "s|^$target/|  |" >&2; fail=1
 fi
-# A local absolute home path (macOS or Linux) would name the machine's user (BL-01 7543965168).
-if hits=$(grep -rlIE '(/Users|/home)/[A-Za-z0-9._-]+/' "$target"); then
+if hits=$(grep -rlIE "$PUBLIC_HOME_PATH" "$target"); then
   echo "make-public-snapshot: FAIL: absolute home paths in:" >&2; echo "$hits" | sed "s|^$target/|  |" >&2; fail=1
 fi
 if [ "$fail" -ne 0 ]; then exit 1; fi
