@@ -1,46 +1,71 @@
-# Evidence: user feedback from real traders, and the Koinly import check (M5-01)
+# Evidence: user feedback and the Koinly import check (M5-01)
 
-**Status: pending.** No tester has run a wallet yet and the Koinly import check has not been run.
-This file holds the method only. Do not cite anything here (README, demo, submission) until the
-sections below hold measured results.
+**Status: final (2026-12-09).** This file records one measured result, the Koinly import check. It
+contains **no external tester results**: no trader outside the project ran their wallet and answered
+the questions in time, so no tester numbers, quotes or counts appear here, and none are estimated.
 
-## What is measured
+## External tester results: none
 
-- **Testers (3–5):** Solana traders who scan their **own** public wallet on the live app, try one
-  export for their tax tool, and answer five questions:
-  1. Did your tax tool show missing/$0 prices?
-  2. How many of them did Unpriced price?
-  3. Was any price wrong? (tx link)
-  4. Could you follow the export steps without help?
-  5. Would you use this at filing time?
-- **Per tester:** country, tax tool, wallet size band (under 100 / 100–1,000 / over 1,000
-  transactions), unpriced events **before** (the tax tool's count, as the tester reports it) and
-  **after** (read from the tester's real scan in the app: "{priced} of {total} token movements have a
-  price" and the "need review" count), quotes (only with consent), and problems found.
-- **Koinly import check:** one Koinly Custom Prices file, made by Unpriced from a real scan of a public
-  wallet, imported into the owner's Koinly account (Free plan, timezone UTC, base currency USD).
-  Recorded: the error count, whether the extra `Source` column is accepted, the time per upload, the
-  Missing prices count before and after the force-update, and what Koinly does with a transaction
-  earlier than the file's first rate row.
-
-## Privacy rules for this file
-
-- No wallet address or handle unless the tester agreed; such a line ends with `(consent: yes)`.
-- Scan ids are kept privately on issue #44, not here.
-- Quotes are anonymous and used only with the tester's consent.
-- Screenshots are cropped so no email, account name, wallet name or address is visible.
-- Facts only: no tax advice and no claim about a tax outcome.
-
-## Results per tester
-
-Pending: no responses yet. Each tester gets one `## Tester <n>: <country>, <tax tool>, <size band>`
-section here (the Validation Gate counts those headings, so none is written before real answers exist).
+- **What was planned:** 3–5 Solana traders scan their own public wallet on the live app, try one
+  export for their tax tool and answer five questions (missing prices in their tax tool, how many
+  Unpriced priced, any wrong price, could they follow the export steps without help, would they use
+  it at filing time).
+- **What happened:** the invitation was posted as a call in the CoinGecko Builders Hub Telegram
+  group on 2026-12-08 at 13:13 UTC. It got no usable replies in time. Posting to an X Community was
+  skipped.
+- **Decision:** on 2026-12-09 the owner closed tester recruitment with no replies used and waived the
+  ticket's "≥ 3 tester sections" criterion
+  ([#44 comment](https://github.com/thopatevijay/unpriced/issues/44#issuecomment-7543323816)).
+- **Consequence for claims:** nothing in the README, demo or submission may say that users or traders
+  tested Unpriced, or quote a tester. The usefulness evidence is the ground-truth eval
+  (`docs/evidence/accuracy.md`) and the Koinly import result below.
 
 ## Koinly import result
 
-Pending: the owner has not run the Koinly import check yet. "Imports with 0 errors" may be claimed
-only after this section records 0 errors from a real import.
+A Koinly Custom Prices file made by Unpriced from a real production scan of a public wallet (the
+M0-06 test wallet, a public pump.fun trader) was imported into the owner's Koinly account. The check
+was run on 2026-12-08, about 12:15–12:40 UTC, by the project's agent in the owner's browser with the
+owner's authorisation. Account timezone: UTC for the check. The scan id and wallet address are kept
+privately on issue #44, not here.
+
+| What | Measured |
+|---|---|
+| Export page for the scan | 43 tokens to upload, 4 events need review |
+| Token tested | `BQPCOIN`, one of the tokens Koinly itself listed as missing a price |
+| File | header `Date,Rate,Source`, 2 data rows, 2026-12-05 12:19:05 and 12:20:13 UTC |
+| **Import errors** | **0.** Koinly added 2 custom price rows (Dec 5 2026 12:19 and 12:20) and showed no error |
+| Extra `Source` column | Accepted: the 3-column file imported as is |
+| Koinly "Missing prices" before the import | 14 |
+| Koinly "Missing prices" after the force-update | 12 (both `BQPCOIN` transactions priced) |
+| A transaction earlier than the file's first rate row | Stays missing. With the 12:19 rate deleted and a force-update, the 12:19 transaction went back to "No market price found" (count 13). Koinly does not back-fill an earlier transaction from a later custom price |
+| Time per upload | Not measured: the check was agent-driven, not a person's timing. The dialog (pick the token, choose the file, Import) took seconds |
+
+Scope of the claim: **one token, one file of 2 rows, 0 errors**, and Koinly's missing-price count fell
+from 14 to 12 for that token's 2 transactions. Other tokens of the same scan were not imported.
+
+Screenshot (Koinly → Settings → Custom prices after the import; cropped, no account details):
+
+![Koinly Custom prices list showing the two imported BQPCoin rows](m5-01/koinly-import.png)
+
+The list's Price column displays `$0.00` for both rows. That is Koinly's list display; the rate values
+in the file are not recorded in this check, so this file does not state them. Koinly treated both
+transactions as priced (missing count 14 → 12).
+
+**Cleanup after the check:** all custom prices deleted, the account timezone set back to the owner's
+own (saved and still shown after a reload), and the test wallet deleted from the Koinly account. No
+exported CSV left in the downloads folder.
+
+**Not checked:** a real Awaken or KoinX import (BL-01 7477073380, still waiting on the owner).
 
 ## Problems found
 
-Pending. Each problem a tester raises gets a BL-01 entry or a linked PR, listed here.
+| Problem | Where it is tracked |
+|---|---|
+| Our Koinly steps said to search the token by contract address; Koinly's import search returns "No options" for an address and matches symbol or name only | BL-01 [7517498793](https://github.com/thopatevijay/unpriced/issues/1#issuecomment-7517498793), fixed in [#140](https://github.com/thopatevijay/unpriced/pull/140) (steps now say search by symbol, then match the address) |
+| A transaction earlier than a token's first rate row stays missing in Koinly | BL-01 [7441501015](https://github.com/thopatevijay/unpriced/issues/1#issuecomment-7441501015) (updated with this result). The export writes a rate row at each event's own time, so every exported event has a rate at or before it |
+
+## Privacy rules for this file
+
+- No wallet address, token mint or personal handle appears here. Scan ids are kept on issue #44.
+- The screenshot is cropped so no email, account name, wallet name or address is visible.
+- Facts only: no tax advice and no claim about a tax outcome.
