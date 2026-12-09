@@ -1,5 +1,5 @@
 // M0-06 count script. Every row below is synthetic (made-up symbols, IDs and hashes): no real
-// Koinly export is ever committed. Layouts follow docs/research/notes/kickoff-tax-formats.md §1a/§1b.
+// Koinly export is ever committed. Layouts follow the private tax-format notes §1a/§1b.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

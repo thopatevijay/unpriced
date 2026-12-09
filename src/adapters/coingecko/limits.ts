@@ -1,4 +1,4 @@
-// CoinGecko limits (ADR 0006, ADR 0009, docs/budget.md): the shared Postgres token bucket every
+// CoinGecko limits (ADR 0006, ADR 0009): the shared Postgres token bucket every
 // function instance and scan draws from, and the per-scan call cap.
 import { takeWindow, windowBucket, type AnyDb } from "@/adapters/db";
 import { sleepReal } from "@/adapters/http/retry";

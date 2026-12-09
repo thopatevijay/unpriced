@@ -43,6 +43,9 @@ describe("Koinly Missing prices fixture → pumpfun-trader golden scan", () => {
 });
 
 // M3-08: the caps on real-length rows. The generator cycles this fixture's rows (real signatures) with distinct IDs.
+// Each case builds a 20–30 MiB file: about 1 s idle, over 5 s on a loaded machine (BL-01 7544097700).
+const BIG_FILE_TIMEOUT_MS = 30_000;
+
 describe("Koinly file caps on a generated 100,000-row file (M3-08)", () => {
   const sample = koinlySample();
 
@@ -55,12 +58,12 @@ describe("Koinly file caps on a generated 100,000-row file (M3-08)", () => {
     if (!r.ok) throw new Error(r.error);
     expect(r.read).toBe(KOINLY_MAX_ROWS);
     expect(r.rows.length + Object.values(r.skipped).reduce((a, n) => a + n, 0)).toBe(KOINLY_MAX_ROWS);
-  });
+  }, BIG_FILE_TIMEOUT_MS);
 
   it("refuses 100,001 rows", () => {
     const text = makeKoinlyFile(KOINLY_MAX_ROWS + 1, sample);
     expect(parseKoinlyMissingRates(text, Buffer.byteLength(text))).toEqual({ ok: false, error: "too_large" });
-  });
+  }, BIG_FILE_TIMEOUT_MS);
 
   it("refuses a file over 30 MiB by its size", () => {
     expect(KOINLY_MAX_BYTES).toBe(30 * 1024 * 1024);
@@ -69,5 +72,5 @@ describe("Koinly file caps on a generated 100,000-row file (M3-08)", () => {
     expect(bytes).toBeGreaterThan(KOINLY_MAX_BYTES);
     expect(parseKoinlyMissingRates(text, bytes)).toEqual({ ok: false, error: "too_large" });
     expect(parseKoinlyMissingRates(text)).toEqual({ ok: false, error: "too_large" });
-  });
+  }, BIG_FILE_TIMEOUT_MS);
 });

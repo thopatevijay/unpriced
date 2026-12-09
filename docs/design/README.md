@@ -13,7 +13,7 @@ approve this work; `ui-reviewer` judges it in a fresh context.
 
 | User | Device and context | Language | Skill | The one job |
 |---|---|---|---|---|
-| Self-custody trader with a tax tool full of errors | Laptop, 1280 to 1440 px, tax tool open in another tab, often near a filing deadline | English first; also Hindi, Portuguese, German, Indonesian, Nigerian English (PROJECT.md §2 countries) | Knows wallets and swaps; does not know how a tax tool prices a trade | Turn "Missing market price" rows into prices the tax tool accepts, with proof for each one |
+| Self-custody trader with a tax tool full of errors | Laptop, 1280 to 1440 px, tax tool open in another tab, often near a filing deadline | English first; also Hindi, Portuguese, German, Indonesian, Nigerian English (the target countries) | Knows wallets and swaps; does not know how a tax tool prices a trade | Turn "Missing market price" rows into prices the tax tool accepts, with proof for each one |
 | Casual holder with no tax tool | Phone, 375 px, a wallet app open, short sessions | Same spread | New to crypto beyond buying a few tokens | Find out what each trade was worth and which tokens stopped trading, in plain words, and keep a record |
 | Hackathon judge | Laptop, three minutes, scoring five criteria | English | Expert in crypto, zero time | Understand the product from the first screen, run one real wallet, open one receipt and see CoinGecko data driving it |
 | Later: crypto accountant | Desktop, many wallets | English | Expert in tax, not in Solana | Check evidence fast; out of scope for launch screens, but the receipt format serves them |

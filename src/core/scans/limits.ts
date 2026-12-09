@@ -1,7 +1,7 @@
-// Scan limits (ADR 0009, docs/budget.md). Pure constants plus parsers for the env overrides: the caller
+// Scan limits (ADR 0009). Pure constants plus parsers for the env overrides: the caller
 // reads the environment and passes the raw value in.
 
-/** Global cap on new scans per UTC day (CLAUDE.md `SCAN_DAILY_CAP = 100`). */
+/** Global cap on new scans per UTC day (`SCAN_DAILY_CAP = 100`, docs/security.md threat 3). */
 export const SCAN_DAILY_CAP = 100;
 
 /** New scans one IP may start per hour (token bucket, capacity = this, refilled over an hour). */

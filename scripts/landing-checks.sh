@@ -78,11 +78,6 @@ fi
 # Project-specific checks below. Guard a check that a later ticket creates with `if [ -x … ]; then …; fi` (never `[ … ] && …`: a false test as the last command fails the script) and say so.
 # Put slow checks (emulators, e2e, full-stack runs) inside `if [ "$FAST" = 0 ]; then … fi`.
 
-# Unpriced: the plan stays mechanically valid (cheap; always on while the plan is tracked).
-if [ -d .github/plan ]; then
-  python3 scripts/check-plan.py >/dev/null || { python3 scripts/check-plan.py; exit 1; }
-fi
-
 # Unpriced: core purity is enforced by the ESLint boundary rule (M0-02 adds it to `pnpm run lint`).
 
 # Unpriced: slow suites (full level only). Each is created by a later ticket, hence the guards.

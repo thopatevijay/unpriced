@@ -12,7 +12,7 @@ import {
 
 /**
  * Transaction budget, in close units: a plain `closeAccount` costs 1, a Token-2022 account with withheld fees
- * costs 2 (`harvestWithheldTokensToMint` + `closeAccount`). Measured by tests/chain/batch-size.chain.test.ts
+ * costs 2 (`harvestWithheldTokensToMint` + `closeAccount`). Measured by tests/chain/batch-size.test.ts
  * with the real builder (src/adapters/solana/cleanup-tx.ts), v0 message, no lookup tables, both ComputeBudget
  * instructions, SPL Token and Token-2022 mixed:
  *   - 25 plain closes (SPL + Token-2022 mixed)                         = 1227 bytes; 26 = 1266 bytes (refused)

@@ -132,7 +132,7 @@ FX is a global cache, so it adds about 0 per scan.
 | `2CgZUD…` | 330 | 243 | 96 | 89 (26) | 3 | 1 | 11 | 43 | 52 | **110** |
 | `2DZUS7…` | 180 | 154 | 86 | 66 (5) | 2 | 1 | 20 | 28 | 10 | **61** |
 
-Scaled linearly to the 500-transaction median, that is about **167–170 calls**, against the 150 assumed in `docs/architecture.md` §1. 500k / 170 ≈ 2.9k uncached scans/month, against 3.3k. The December budget (`docs/budget.md`) moves from about 171k to about 190k calls, 38% of 500k, so it still fits. Correction logged to BL-01. Swaps without a matching CoinGecko row (`own_fill_candle_ref`) add one SOL/USDC second-candle call per 1,000-second cluster. These swaps are not in the counts above because every replayed swap came from a CoinGecko row. M2-08 measures the real unmatched share.
+Scaled linearly to the 500-transaction median, that is about **167–170 calls**, against the 150 assumed in `docs/architecture.md` §1. 500k / 170 ≈ 2.9k uncached scans/month, against 3.3k. The December call budget moves from about 171k to about 190k calls, 38% of 500k, so it still fits. Correction logged to BL-01. Swaps without a matching CoinGecko row (`own_fill_candle_ref`) add one SOL/USDC second-candle call per 1,000-second cluster. These swaps are not in the counts above because every replayed swap came from a CoinGecko row. M2-08 measures the real unmatched share.
 
 Most of the cost is dead-token records and inflow candles, not wallet trades: a whole wallet's trades took 2–3 calls.
 

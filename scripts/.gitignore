@@ -1,0 +1,5 @@
+# Milestone and kickoff tooling, untracked before the repo goes public (M5-CLEANUP). Kept on disk.
+/waves.py
+/bootstrap_github.py
+/check-prereqs.py
+/check-plan.py

@@ -3,7 +3,7 @@
  * by kind and count. Nothing here returns row contents: the result holds counts and column names
  * only, because a real export carries wallet IDs, signatures and descriptions that must stay local.
  *
- * Two header layouts are accepted (docs/research/notes/kickoff-tax-formats.md §1a, §1b):
+ * Two header layouts are accepted (private tax-format notes §1a, §1b):
  *   bulk-edit  "Bulk edit in Excel": ID (read-only), Date (UTC), Type, Tag, From Wallet ID,
  *              From Amount, From Currency, To Wallet ID, To Amount, To Currency, …, Deleted, TxHash
  *   universal  Date, Sent Amount, Sent Currency, Received Amount, Received Currency, …, TxHash

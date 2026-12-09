@@ -1,4 +1,4 @@
-// M2-GATE: storyboard scenes 3–4 against PRODUCTION (PROJECT.md §2). Tagged @prod: the normal suite runs
+// M2-GATE: storyboard scenes 3–4 against PRODUCTION. Tagged @prod: the normal suite runs
 // `playwright test --grep-invert @prod`, and without PROD_URL every test here is skipped.
 //
 //   PROD_URL=https://… DEMO_WALLET=<address> [GATE_SCAN_ID=<id>] \

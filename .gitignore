@@ -21,6 +21,16 @@ docs/outreach/
 docs/recon/
 .review/
 
+# build workflow: tracked during the build, untracked before the repo goes public (M5-CLEANUP).
+# Kept on disk for the owner; the GitHub issues and the history hold the same content.
+.github/plan/
+/PROJECT.md
+/WORKFLOW.md
+/CLAUDE.md
+.claude/commands/
+.claude/agents/
+# (plus the entries in scripts/.gitignore and docs/.gitignore)
+
 # build output
 node_modules/
 .next/

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Vercel build command (vercel.json). Production migrations run here and nowhere else: never by hand
-# from a laptop (CLAUDE.md standing approval 4). Preview builds have no env vars by design, so they
+# from a laptop. Preview builds have no env vars by design, so they
 # skip the migration and build only. Never prints a connection string.
 set -euo pipefail
 

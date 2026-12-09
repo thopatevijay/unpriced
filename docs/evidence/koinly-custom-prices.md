@@ -2,7 +2,7 @@
 
 Observed by the owner on 2026-12-05. The manager session ran the steps in the owner's Chrome, on the
 owner's own Koinly account, and the owner approved each irreversible step. The steps are in the M0-06
-runbook (gitignored); the raw notes are in `docs/recon/koinly.md` (gitignored). This file holds
+runbook (gitignored); the raw notes stay local (gitignored). This file holds
 counts and Koinly behaviour only: no wallet address, transaction hash, token name or description.
 
 Setup: Koinly **Free** plan, base currency USD, timezone UTC. The wallet was the public M0-03 fixture

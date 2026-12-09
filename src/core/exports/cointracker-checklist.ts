@@ -1,7 +1,7 @@
 // CoinTracker checklist (M3-04, ADR 0007): CoinTracker's CSV has no value column, so this is NOT an import file
 // but a list of manual edits (⋯ → "Edit cost basis" on a receive or buy, "Edit proceeds" on a sell; CoinTracker
-// asks for the price per unit and multiplies by the quantity). Source: docs/research/notes/kickoff-tax-formats.md
-// §2. Pure (ADR 0001).
+// asks for the price per unit and multiplies by the quantity). Source: the
+// private tax-format notes §2 (ADR 0007). Pure (ADR 0001).
 //
 // Rows: the wallet's trade legs in tokens other than SOL/USDC/USDT (CoinTracker prices those itself), spam
 // excluded. A needs_review leg is listed with its reason and empty price cells: no value is invented. USD, UTC.

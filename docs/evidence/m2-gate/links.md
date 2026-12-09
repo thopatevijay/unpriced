@@ -1,4 +1,4 @@
-# M2-GATE scenes 1–2: source links in PROJECT.md §2
+# M2-GATE scenes 1–2: source links of the problem statement (README, Problem)
 
 Checked 2026-12-07. Each link was checked three ways:
 - `curl -sIL -o /dev/null -w '%{http_code}'` (HEAD, following redirects);
@@ -7,7 +7,7 @@ Checked 2026-12-07. Each link was checked three ways:
 
 The quote column says where the quoted text was found on the page.
 
-| Source (PROJECT.md §2) | URL | curl | Browser | Quote found |
+| Source | URL | curl | Browser | Quote found |
 |---|---|---|---|---|
 | Koinly feedback, 2026-05-21 | https://feedback.koinly.io/bug-reports-public/p/solana-api-some-trades-with-fee-refunds-other-fees-are-not-merged-memecoins | 200 | 200 | yes, in the curl body: "show a lot of "Missing market price" errors", "manual workaround is not feasible" |
 | Koinly feedback, 2025-03-26 | https://feedback.koinly.io/feature-requests/p/koinly-significant-data-inaccuracies-time-spent-fixing-exceeds-tax-prep-benefit | 200 | 200 | yes, in the curl body: "over 30 pages of errors that require manual correction" |

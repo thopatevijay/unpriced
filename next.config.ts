@@ -12,8 +12,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // No floating dev badge over the UI (it would sit in every design-review screenshot).
   devIndicators: false,
-  // `next dev` would otherwise write an AGENTS.md into the repo root on every start; the project's
-  // agent instructions live in CLAUDE.md.
+  // `next dev` would otherwise write an AGENTS.md into the repo root on every start.
   agentRules: false,
   experimental: { agentUpgrade: false },
   // Browser Sentry (src/instrumentation-client.ts). The DSN is public by design; nothing secret goes here.

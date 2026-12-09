@@ -4,7 +4,7 @@ Status: accepted (2026-12-07, owner decision on #24, M2-07)
 
 ## Context
 USDC and USDT are reference assets (ADR 0005): in a swap they price the other side. A USDC or USDT leg that no swap tier prices (a transfer, a platform fee, a swap leg whose trade CoinGecko does not list) went down the long-tail chain instead: token pools, pool trades, pool candles. That chain cannot price a stablecoin:
-- CoinGecko's pool list for the USDC mint is led by pools with spoofed reserves (recorded 2026-12-07, `tests/fixtures/coingecko/price-scan-3v1tqulu/token-pools-006.json`: "MONERO / USDC" with `reserve_in_usd` 5.9 billion, "GRAM / USDC" 9.8 billion). Pool choice by reserve would pick one of them.
+- CoinGecko's pool list for the USDC mint is led by pools with spoofed reserves (recorded 2026-12-07, `tests/fixtures/ground-truth/coingecko/token-pools-EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v.json`: "MONERO / USDC" with `reserve_in_usd` 5.9 billion, "GRAM / USDC" 9.8 billion). Pool choice by reserve would pick one of them.
 - In almost every pool USDC is the quote token, so its candles price the other token.
 
 The result was `needs_review` "no market" on USDC (84 of the 174 unpriced legs in the ground-truth eval; every Needs review example on the pump.fun trader's scan). A judge reads that as a product failure. A hard-coded $1 would be a fabricated number.

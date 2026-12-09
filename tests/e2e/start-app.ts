@@ -41,6 +41,10 @@ const child = spawn("pnpm", ["exec", "next", "dev", "--port", String(APP_PORT)],
     E2E_NET_LOG: NET_LOG,
     NEXT_TELEMETRY_DISABLED: "1",
     npm_config_update_notifier: "false",
+    // `next dev` asks the npm registry for its latest version when the first HMR client connects (dev overlay
+    // staleness; it reads npm_config_registry first). A closed local port keeps the keyless e2e offline: the fetch
+    // fails at once and Next shows the version as "unknown" (BL-01 7513003174).
+    npm_config_registry: "http://127.0.0.1:9/",
     DATABASE_URL: url,
     DATABASE_URL_UNPOOLED: url,
     SOLANA_RPC_URL: `${REPLAY_URL}/solana`,

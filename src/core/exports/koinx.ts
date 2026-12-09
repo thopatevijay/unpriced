@@ -1,7 +1,7 @@
 // KoinX Custom File (M3-04, ADR 0007). Replaces the synced wallet in KoinX; the screen warns. Pure (ADR 0001).
 //
 // Format: https://www.koinx.com/guides/integrations/custom-file-deep-dive (read 2026-12-07). The 20 columns, in
-// the guide's order (docs/research/notes/kickoff-tax-formats.md §4): see KOINX_HEADER. Rules from the guide:
+// the guide's order (private tax-format notes §4, ADR 0007): see KOINX_HEADER. Rules from the guide:
 // `Date and Time (UTC)` is `YYYY-MM-DD HH:MM:SS`; Type ∈ Trade | Deposit | Withdrawal | Expense, and the Label must
 // match the Type ("Swap" only for Trade; "External Deposit", "Airdrop", "Refund" for Deposit; "External
 // Withdraw" for Withdrawal; "Brokerage or Gas Fee" for Expense); unused coin and address cells are "-", unused

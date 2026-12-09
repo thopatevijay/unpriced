@@ -121,7 +121,7 @@ Measured numbers only. Each links to the file that holds it.
   - Limits of this test: it replays one wallet only, and requests the recordings lack are answered 404 and counted, so its CoinGecko load is higher than a live run of the same scans.
   - Under a CoinGecko outage the 3-minute target is missed for 6 of 20 concurrent scans; they wait and finish, none fail.
 - **Keyless end-to-end test and run paths:** [run-path evidence](docs/evidence/run-paths.md).
-- **User feedback** from real traders, and a Koinly import of an Unpriced file, is collected in ticket M5-01 and is not in this README yet. The Koinly Custom Prices format and Koinly's matching rule were tested on a Koinly account ([Koinly evidence](docs/evidence/koinly-custom-prices.md)).
+- **Koinly import:** a Koinly Custom Prices file from Unpriced imported with **0 errors** (1 token, 2 rows); Koinly's missing-price count fell from **14 to 12** for that token's 2 transactions ([import result](docs/evidence/user-feedback.md#koinly-import-result)). No external user testing was done. The Koinly Custom Prices format and Koinly's matching rule were tested on a Koinly account ([Koinly evidence](docs/evidence/koinly-custom-prices.md)).
 
 ## Future vision
 - **Next:** an accountant workspace; tax-tool integrations (Unpriced as a price-provider plug-in); more chains through CoinGecko's onchain networks; DeFi events (liquidity pools, staking); year-end valuation statements.
