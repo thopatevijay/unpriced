@@ -151,7 +151,7 @@ Set in `.env` (names only; never commit values):
 - `DATABASE_URL` and `DATABASE_URL_UNPOOLED`: both `postgres://postgres:postgres@localhost:5432/unpriced` for the local Docker database.
 - Optional: `SOLANA_RPC_URL` (another mainnet RPC), `SOLANA_DEVNET_RPC_URL` (devnet close proofs only), `SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` (error tracking), `CRON_SECRET` (the daily jobs), `LOG_LEVEL`, and the limits `SCAN_MAX_CG_CALLS`, `SCAN_MAX_TRANSACTIONS`, `CG_RPM_LIMIT`, `HELIUS_RPS_LIMIT`, `SCAN_DAILY_CAP` (defaults are in code).
 
-`make down` stops both. `PORT_OFFSET=300 make up` shifts the ports (app 3300, Postgres 5732; use that port in the URLs above) so several checkouts can run side by side. Path 3 takes the same variable: `PORT_OFFSET=300 PG_PORT=5732 …` (the e2e replay server then listens on 4200, that is 3900 plus the offset).
+`make down` stops both. `make up` with `PORT_OFFSET` set to 300 shifts the ports (app 3300, Postgres 5732; use that port in the URLs above) so several checkouts can run side by side. Path 3 takes the same variable: `PORT_OFFSET` set to 300 (Postgres 5732; the e2e replay server then listens on 4200, that is 3900 plus the offset).
 
 **3. The end-to-end test, with no keys.**
 ```bash
