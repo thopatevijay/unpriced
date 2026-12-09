@@ -3,7 +3,11 @@
 #   PORT_OFFSET=300 make up  -> app on :3300, Postgres on :5732
 PORT_OFFSET ?= 0
 APP_PORT := $(shell echo $$((3000 + $(PORT_OFFSET))))
+# PG_PORT from the environment or the command line wins; otherwise it follows PORT_OFFSET (BL-01 7544370545:
+# a plain `:=` silently ignored `PG_PORT=6232 make db-up`).
+ifeq ($(origin PG_PORT),undefined)
 PG_PORT := $(shell echo $$((5432 + $(PORT_OFFSET))))
+endif
 export PG_PORT
 
 # Offset 0 is the ONE shared Postgres on :5432. Compose names a project after the directory, so `make db-up`

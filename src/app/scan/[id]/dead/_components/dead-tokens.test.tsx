@@ -139,6 +139,27 @@ describe("dead-token list (M3-02)", () => {
     expect(text(html2)).toContain("No price at the last trade was recorded, so no value is shown.");
   });
 
+  it("BL-01 7513620467: a token the wallet held none of at its last trade reads 0 tokens, never None", () => {
+    // Only SOLC is held in this map; the other three had no ledger row up to their last trade.
+    const t = text(html);
+    expect(t.match(/Amount held: 0 tokens/g)).toHaveLength(6); // 3 tokens × (card + table row)
+    expect(t).not.toContain("None");
+    const rec = text(record(MINTS.thad));
+    expect(rec).toContain("Held by this wallet at the last trade 0 tokens");
+    expect(rec).not.toContain("None");
+  });
+
+  it("BL-01 7488037551: while a rate loads, the record's gap fact says the rate is loading; once loading stops, it does not", () => {
+    const view = (ratesLoading: boolean) =>
+      renderToStaticMarkup(
+        <DeadRecordView scan={scan} record={row(MINTS.thad)} receipts={receiptsOf(row(MINTS.thad))} held={null} value={valueOf(row(MINTS.thad), { raw: "1", decimals: 0 }, "inr")} series={seriesOf(row(MINTS.thad), "inr")} generatedAt={new Date("2026-12-07T12:00:00Z")} ratesLoading={ratesLoading} />,
+      );
+    const loading = text(view(true));
+    expect(loading).toContain("No INR rate is stored for the hour of the last trade, so no INR value is shown. Loading the INR rate for that hour now.");
+    expect(view(true)).toContain('data-testid="dead-value-loading"');
+    expect(text(view(false))).not.toContain("Loading the INR rate");
+  });
+
   it("shows Data by CoinGecko API", () => {
     expect(text(html)).toContain("Data by CoinGecko API");
     expect(html).toContain('href="https://www.coingecko.com/en/api"');

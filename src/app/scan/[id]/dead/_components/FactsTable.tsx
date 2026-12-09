@@ -89,7 +89,7 @@ function Flags({ f }: { f: SecurityFlags }) {
 }
 
 /** The value of the amount held at the last trade's price in the chosen fiat, or why there is none. */
-function LastValue({ row, heldRaw, value }: { row: DeadRecordRow; heldRaw: string | null; value: LastTradeValue }) {
+function LastValue({ row, heldRaw, value, ratesLoading }: { row: DeadRecordRow; heldRaw: string | null; value: LastTradeValue; ratesLoading: boolean }) {
   const v = valueView(row, heldRaw === null ? null : { raw: heldRaw }, value);
   const fiat = value.fiat.toUpperCase();
   return (
@@ -99,6 +99,7 @@ function LastValue({ row, heldRaw, value }: { row: DeadRecordRow; heldRaw: strin
       ) : (
         <span className="text-ink-muted">{v.text}</span>
       )}
+      {v.kind === "gap" && ratesLoading ? <span className="text-sm text-ink-muted" data-testid="dead-value-loading">{t("deadTokens.value.fxGapLoading", { fiat })}</span> : null}
       {v.kind === "value" && row.lastTradePriceSource ? <span className="text-sm text-ink-muted" data-testid="dead-value-basis">{valueBasis(row.lastTradePriceSource, value.fiat)}</span> : null}
     </div>
   );
@@ -111,9 +112,11 @@ interface FactsTableProps {
   heldRaw: string | null;
   value: LastTradeValue;
   sources: readonly SourceView[];
+  /** A background FX load is running: the gap line says so (BL-01 7488037551). */
+  ratesLoading?: boolean;
 }
 
-export function FactsTable({ row, held, heldRaw, value, sources }: FactsTableProps) {
+export function FactsTable({ row, held, heldRaw, value, sources, ratesLoading = false }: FactsTableProps) {
   const h = held ?? heldView(null);
   return (
     <dl className="grid gap-4" data-testid="dead-facts">
@@ -136,7 +139,7 @@ export function FactsTable({ row, held, heldRaw, value, sources }: FactsTablePro
             </>
           ) : null}
         </OrGap>
-        <LastValue row={row} heldRaw={heldRaw} value={value} />
+        <LastValue row={row} heldRaw={heldRaw} value={value} ratesLoading={ratesLoading} />
       </Fact>
       <Fact id="held" heading={t("deadTokens.record.section.held")}>
         <span className={h.known ? "" : "text-ink-muted"}>{h.text}</span>

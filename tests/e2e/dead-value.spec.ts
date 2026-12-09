@@ -212,6 +212,8 @@ test("list: USD → INR with the picker; THAD's missing hour shows the FX-gap te
     // The loaded record in its gap state (not the route's loading skeleton): the gap sentence and the status.
     await expect(page.getByTestId("dead-record")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("dead-fact-last-trade").getByTestId("dead-value")).toHaveText(GAP);
+    // BL-01 7488037551: the gap fact itself says the rate is loading, not only the status by the currency picker.
+    await expect(page.getByTestId("dead-value-loading")).toHaveText("Loading the INR rate for that hour now. The value appears here when it is in.");
     await expect(page.getByTestId("currency-status")).toHaveText("Updating values to INR…");
     await shoot(page, "dead-record-dayclose-inr-gap-loading", width, "light");
   }
@@ -227,6 +229,7 @@ test("list: USD → INR with the picker; THAD's missing hour shows the FX-gap te
   await expect(page.getByTestId("dead-fact-last-trade").getByTestId("dead-value")).toContainText(/Value at last trade \(INR\): ₹/, { timeout: 60_000 });
   await expect(page.getByTestId("currency-status")).toHaveText("", { timeout: 30_000 });
   expect(page.url(), "same page, re-read in place").toBe(url);
+  await expect(page.getByTestId("dead-value-loading")).toHaveCount(0);
   // BL-01 7524241395: the chart, its axis labels and its table are now in rupees, each day at its start's hourly rate.
   const chart = page.getByTestId("dead-chart");
   await expect(chart).toHaveAttribute("data-fiat", "inr");

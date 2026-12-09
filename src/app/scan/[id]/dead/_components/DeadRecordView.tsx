@@ -84,7 +84,7 @@ export function DeadRecordView({ scan, record, receipts, held, value, series, ge
       </div>
       <div className="record-grid grid gap-6 lg:grid-cols-12">
         <div className="area-facts lg:col-span-7">
-          <FactsTable row={record} held={heldView(held)} heldRaw={held?.raw ?? null} value={value} sources={sources} />
+          <FactsTable row={record} held={heldView(held)} heldRaw={held?.raw ?? null} value={value} sources={sources} ratesLoading={ratesLoading} />
         </div>
         <div className="area-chart lg:col-span-5">
           <Section id="dead-series" heading={t("deadTokens.record.section.series")}>

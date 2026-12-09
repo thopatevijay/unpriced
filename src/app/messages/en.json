@@ -760,13 +760,14 @@
     },
     "held": {
       "amount": "{amount} {one, select, yes {token} other {tokens}}",
-      "none": "None",
+      "none": "0 tokens",
       "unknown": "Not known: this wallet's earlier history is incomplete, so the amount it held can't be counted.",
       "noPrice": "No price at the last trade was recorded, so no value is shown."
     },
     "value": {
       "fxGap": "No {fiat} rate is stored for the hour of the last trade, so no {fiat} value is shown.",
       "fxGapShort": "No {fiat} rate for that hour",
+      "fxGapLoading": "Loading the {fiat} rate for that hour now. The value appears here when it is in.",
       "unknown": "Not known: this wallet's earlier history is incomplete, so the amount it held can't be counted.",
       "held": "Amount held: {amount}"
     },

@@ -101,7 +101,7 @@ export function priceSourceLabel(source: NonNullable<DeadRecordRow["lastTradePri
   return t(source === "trade" ? "deadTokens.record.priceSource.trade" : "deadTokens.record.priceSource.dayClose");
 }
 
-/** "Amount held: 1 token" / "1,234.5 tokens" / "None" under a value; null when it is not known. */
+/** "Amount held: 1 token" / "1,234.5 tokens" / "0 tokens" under a value; null when it is not known. */
 export function heldAmountLine(held: { raw: string; decimals: number } | null | undefined): string | null {
   const h = heldView(held);
   return h.known ? t("deadTokens.value.held", { amount: h.text }) : null;
