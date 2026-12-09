@@ -1,6 +1,7 @@
 import type { Logger } from "pino";
 import {
   failScan,
+  countScanLegs,
   countTransactionsBeforeSlot,
   findCachedScan,
   findLiveScanByDedupeKey,
@@ -190,7 +191,7 @@ export function createScanHandlers(deps: ScanApiDeps) {
     const scan = await getScan(deps.db(), rawId);
     if (!scan) return notFound();
     const gap = scan.historyCoverage === "pre_2022_gap" ? await countTransactionsBeforeSlot(deps.db(), scan.id, PRE_2022_SLOT) : null;
-    return Response.json(toStatusResponse(scan, gap), { headers: { "cache-control": "no-store" } });
+    return Response.json(toStatusResponse(scan, gap, await legsTotalOf(deps.db(), scan)), { headers: { "cache-control": "no-store" } });
   }
 
   /**
@@ -225,6 +226,10 @@ export function createScanHandlers(deps: ScanApiDeps) {
     const page = rows.slice(0, q.limit);
     const leg = q.leg ? page[0]?.legs.find((l) => l.id === q.leg) : undefined;
     if (q.leg && !leg) return apiError(404, "not_found", "No token movement with that id in this scan.");
+    // Status BEFORE values: rates only ever get added, so a "ready" decided first means every value read
+    // after it has its rate. The other order let a load finish between the reads and answer "ready" with
+    // USD fallbacks, and the client stops polling on "ready" (BL-01 7545350077).
+    const fxStatus = fiat === "usd" ? "ready" : await fxStatusFor(db, rawId, fiat);
     const legIds = page.flatMap((e) => e.legs.map((l) => l.id));
     const fiatValues = fiatValueIndex(legIds.length > 0 ? await getFiatValues(db, rawId, fiat, { legIds }) : []);
     const lastRow = page.at(-1);
@@ -233,7 +238,7 @@ export function createScanHandlers(deps: ScanApiDeps) {
       nextCursor: rows.length > q.limit && lastRow ? encodeEventCursor({ ...lastRow, valueUsd: lastRow.sortValue }) : null,
       fiat,
       fxLabel: FX_LABEL,
-      fxStatus: fiat === "usd" ? "ready" : await fxStatusFor(db, rawId, fiat),
+      fxStatus,
       summary: !q.cursor && !q.leg ? toSummary(await fixSummary(db, rawId)) : null,
       coverage: toCoverageResponse(scan.pricingCoverage),
       receipt: leg && page[0] ? toLegReceipt(page[0], leg, await getReceipts(db, leg.receipt?.receiptIds ?? [])) : null,
@@ -244,7 +249,16 @@ export function createScanHandlers(deps: ScanApiDeps) {
   return { create, get, listEvents };
 }
 
-export function toStatusResponse(scan: Scan, historyGapTransactions: number | null = null): ScanStatusResponse {
+/**
+ * The token movements to price: fixed once the read has finished (pricing adds no legs). The finished price step
+ * stores it in its coverage; until then one indexed count. Null while reading: no total is estimated.
+ */
+async function legsTotalOf(db: AnyDb, scan: Scan): Promise<number | null> {
+  if (typeof scan.pricingCoverage.legsTotal === "number") return scan.pricingCoverage.legsTotal;
+  return scan.historyCoverage === null ? null : countScanLegs(db, scan.id);
+}
+
+export function toStatusResponse(scan: Scan, historyGapTransactions: number | null = null, legsTotal: number | null = null): ScanStatusResponse {
   const pricingCoverage: Record<string, number> = {};
   for (const [reason, n] of Object.entries(scan.pricingCoverage.needsReview ?? {})) if (typeof n === "number") pricingCoverage[reason] = n;
   return {
@@ -254,6 +268,7 @@ export function toStatusResponse(scan: Scan, historyGapTransactions: number | nu
     historyCoverage: scan.historyCoverage,
     historyCoverageReason: scan.historyCoverageReason,
     historyGapTransactions,
+    legsTotal,
     pricingCoverage,
     counters: scan.counters,
     errorCode: scan.errorCode,

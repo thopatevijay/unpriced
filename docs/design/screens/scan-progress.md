@@ -46,6 +46,12 @@ complete`, docs/architecture.md §2).
 - `ProgressCounter` × 3: transactions read / total (total from the pre-flight count); token
   movements priced / total; records written (shown only in `recording`). A bar is shown only when the
   total is known; before the pre-flight count returns, the line reads "Counting transactions…".
+- Token movements priced: `{priced}` is `counters.legsPriced` (movements given a price; those left for
+  review are not counted) and `{total}` is `legsTotal` from `GET /api/scans/:id`, the movements the read
+  stored (null until the read has finished). Both are real counts; nothing is estimated, so the value
+  can end below the total. "{priced} of {total}" and its bar appear only when `legsTotal` is known and
+  above 0; the bar shows only while pricing runs (`pricing`, or `waiting_for_data` after the read). In
+  `recording` and after, the row keeps "{priced} of {total}" without a bar.
 - `StepList`: ordered list; each step has an icon for done (`status-success`), current (state icon)
   and not started (empty circle) plus its label, so status is not colour alone.
 - `CoverageBanner` (README §7) as soon as `history_coverage` is known.
@@ -62,6 +68,7 @@ complete`, docs/architecture.md §2).
 | `queued` | State line "Waiting to start". Counters hidden; the steps list shows step 1 as next. |
 | `reading` | Transactions read {read} of {total}, bar filling. Event list fills page by page. |
 | `pricing` | Transactions read shows the final count with a check; Token movements priced {priced} of {total} with its bar. |
+| `pricing`, total unknown | `legsTotal` is null or 0: the "{priced} of {total}" value and its bar are hidden; the row reads "{priced} so far" (`scanProgress.counter.pricedSoFar`), never an estimated total. Before the read finishes it reads "Starts after reading". |
 | `recording` | Records written {written} of {dead}. |
 | `waiting_for_data` | Icon `state-paused`, label "Paused, will continue", sentence "A data source is busy. The scan will continue from where it stopped; nothing is lost." Counters stay at their last values, the bar keeps its fill (no animation), and a line shows "Checking again in {seconds} s". Not an error colour: uses `--warning-*` with the paused icon. |
 | empty | The wallet has no transactions: the scan completes at once and the page shows "This wallet has no transactions on Solana mainnet." with a link back to start. The event list's own empty state: "No events read yet." while reading. |
@@ -89,6 +96,11 @@ complete`, docs/architecture.md §2).
 | `scanProgress.counter.counting` | Counting transactions… |
 | `scanProgress.counter.priced` | Token movements priced |
 | `scanProgress.counter.pricedPending` | Starts after reading |
+| `scanProgress.counter.pricedValue` | {priced} of {total} |
+| `scanProgress.counter.pricedPercent` | Token movements priced: {percent}% |
+| `scanProgress.counter.pricedSoFar` | {priced} so far |
+| `scanProgress.counter.pricedNone` | Nothing priced |
+| `scanProgress.counter.pricedNotStarted` | Not started |
 | `scanProgress.counter.records` | Records written |
 | `scanProgress.updated` | Updated {seconds} s ago |
 | `scanProgress.hidden` | Paused while this tab is hidden |
@@ -118,7 +130,9 @@ Sample in the layout sketch: 8,622 is the large wallet's real count (`docs/evide
 - The state line is in an `aria-live="polite"` region. Counters are not live; instead the region
   announces state changes and each 25% step of the current counter ("Transactions read: 50%").
 - The bar is `role="progressbar"` with `aria-valuenow`, `aria-valuemax` and `aria-valuetext`
-  ("4,000 of 8,622").
+  ("4,000 of 8,622"). The token-movements bar has its own label ("Token movements priced") and
+  value text ("120 of 300"); while it shows, the live region announces its quarters
+  ("Token movements priced: 50%").
 - `failed` and unknown-scan errors use `role="alert"` once.
 - Event times use `<time datetime>`; the explorer links say "View transaction {shortId} on Solscan"
   in their accessible name.

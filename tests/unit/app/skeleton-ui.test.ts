@@ -6,7 +6,7 @@ import { hasMessage, t } from "@/app/lib/messages";
 import { retryAfterSeconds, startErrorFor } from "@/app/lib/start-errors";
 import { checkWallet, normaliseWalletInput } from "@/app/lib/wallet-input";
 import { pollInterval } from "@/app/scan/[id]/_components/polling";
-import { currentStepIndex, quarterPercent, stepStates, txCounter } from "@/app/scan/[id]/_components/view-model";
+import { currentStepIndex, pricedCounter, quarterPercent, stepStates, txCounter } from "@/app/scan/[id]/_components/view-model";
 import type { ScanStatusResponse } from "@/core/scans/api-schemas";
 
 const WALLET = "3v1tQuLu9wPLqUg7NpwggLfmkgnCdx6nacZhPoQPvBNj";
@@ -69,6 +69,7 @@ const scan = (over: Partial<ScanStatusResponse>): ScanStatusResponse => ({
   historyCoverage: null,
   historyCoverageReason: null,
   historyGapTransactions: null,
+  legsTotal: null,
   pricingCoverage: {},
   counters: { txTotal: 0, txRead: 0, legsPriced: 0, cgCalls: 0, cgCacheHits: 0, heliusCredits: 0, stepCount: 1 },
   errorCode: null,
@@ -95,6 +96,19 @@ describe("progress view model", () => {
     expect(stepStates(scan({ status: "complete", historyCoverage: "complete" }))).toEqual({ reading: "done", pricing: "noop", recording: "done" });
     const priced = { txTotal: 9, txRead: 9, legsPriced: 4, cgCalls: 2, cgCacheHits: 0, heliusCredits: 0, stepCount: 3 };
     expect(stepStates(scan({ status: "complete", historyCoverage: "complete", counters: priced }))).toEqual({ reading: "done", pricing: "done", recording: "done" });
+  });
+  it("shows token movements priced of the API's total, never an estimate", () => {
+    const counters = { txTotal: 9, txRead: 9, legsPriced: 120, cgCalls: 4, cgCacheHits: 0, heliusCredits: 0, stepCount: 2 };
+    expect(pricedCounter(scan({ status: "reading" }))).toEqual({ kind: "pending" });
+    expect(pricedCounter(scan({ status: "failed" }))).toEqual({ kind: "notStarted" });
+    const pricing = { status: "pricing" as const, historyCoverage: "complete" as const, counters };
+    expect(pricedCounter(scan({ ...pricing, legsTotal: 300 }))).toEqual({ kind: "value", priced: 120, total: 300, bar: true });
+    expect(pricedCounter(scan({ ...pricing, status: "waiting_for_data", legsTotal: 300 }))).toEqual({ kind: "value", priced: 120, total: 300, bar: true });
+    // Total unknown: the "of {total}" value and its bar are hidden.
+    expect(pricedCounter(scan({ ...pricing, legsTotal: null }))).toEqual({ kind: "soFar", priced: 120 });
+    expect(pricedCounter(scan({ ...pricing, status: "recording", legsTotal: 300 }))).toEqual({ kind: "value", priced: 120, total: 300, bar: false });
+    expect(pricedCounter(scan({ status: "complete", historyCoverage: "complete", legsTotal: 0 }))).toEqual({ kind: "none" });
+    expect(t("scanProgress.counter.pricedValue", { priced: 1200, total: 8622 })).toBe("1,200 of 8,622");
   });
   it("announces quarters only", () => {
     expect([0, 24, 49, 50, 99, 100].map((r) => quarterPercent(r, 100))).toEqual([0, 0, 25, 50, 75, 100]);

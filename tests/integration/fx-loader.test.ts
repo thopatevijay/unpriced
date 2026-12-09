@@ -4,8 +4,9 @@
 // Own database (`unpriced_fx_test_<time>_<hex>`, one per run (stale ones pruned)); fails (never skips) under VITEST_REQUIRE_DB=1.
 import { readFileSync } from "node:fs";
 import { Writable } from "node:stream";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, type SQL } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -17,7 +18,7 @@ import { createLogger } from "@/adapters/logging/logger";
 import { createScanHandlers } from "@/app/api/scans/handlers";
 import { mulDecimal } from "@/core/pricing/fx";
 import type { Fiat } from "@/core/pricing/currencies";
-import { eventsResponseSchema } from "@/core/scans/api-schemas";
+import { eventsResponseSchema, scanStatusResponseSchema } from "@/core/scans/api-schemas";
 import { newScanId } from "@/core/scans/ids";
 import * as schema from "@/db/schema";
 import { createScratch, resolveLocalDb } from "../helpers/local-db";
@@ -142,10 +143,10 @@ describe.skipIf(!isLocal)("FX hourly loader and read-time fiat (M2-03)", () => {
     return scanId;
   }
 
-  function api() {
+  function api(readDb: () => NodePgDatabase<typeof schema> = () => db) {
     const started = { scans: 0, fx: [] as { fiat: string; from: Date; to: Date }[] };
     const handlers = createScanHandlers({
-      db: () => db,
+      db: readDb,
       jobRunner: async () => ({ start: async () => (started.scans++, { runId: "scan-run" }) }),
       fxRunner: async () => ({ start: async (fiat, from, to) => (started.fx.push({ fiat, from, to }), { runId: "fx-run" }) }),
       checkBot: async () => "human",
@@ -154,7 +155,7 @@ describe.skipIf(!isLocal)("FX hourly loader and read-time fiat (M2-03)", () => {
       now: NOW,
     });
     const read = async (scanId: string, fiat?: string) => handlers.listEvents(scanId, new URL(`http://x/api/scans/${scanId}/events${fiat ? `?fiat=${fiat}` : ""}`));
-    return { started, read };
+    return { started, read, status: (scanId: string) => handlers.get(scanId) };
   }
 
   it("AC 4: reading one scan in inr then brl starts no scan and makes no CoinGecko call", async () => {
@@ -205,6 +206,78 @@ describe.skipIf(!isLocal)("FX hourly loader and read-time fiat (M2-03)", () => {
     expect(inr.events.map((e) => e.legs[0]?.price?.fx)).toEqual(["ok", "fx_gap"]);
     expect(cg.requests.length).toBe(before);
     expect(started.scans).toBe(0);
+  });
+
+  /**
+   * The db, except that right after the FIRST raw query whose SQL contains `marker` returns, `between` runs once:
+   * a background write landing between two reads of one request, at a fixed point (no timing involved).
+   */
+  function interleaved(marker: string, between: () => Promise<unknown>): NodePgDatabase<typeof schema> {
+    const dialect = new PgDialect();
+    let fired = false;
+    return new Proxy(db, {
+      get(target, prop, receiver) {
+        if (prop !== "execute") return Reflect.get(target, prop, receiver) as unknown;
+        return async (query: SQL) => {
+          const result = await target.execute(query);
+          if (!fired && dialect.sqlToQuery(query).sql.includes(marker)) {
+            fired = true;
+            await between();
+          }
+          return result;
+        };
+      },
+    });
+  }
+
+  // BL-01 7545350077: the client stops polling on "ready", so a "ready" page must never carry a value read before the
+  // rates were in. The "load" is the real loader on the recorded brl responses, finishing between two reads.
+  async function brlLoadPending(): Promise<() => Promise<unknown>> {
+    await db.delete(schema.fxHourly).where(eq(schema.fxHourly.fiat, "brl"));
+    return () => loader.ensureFx("brl", FROM, TO);
+  }
+  type Page = { fxStatus: string; events: { legs: { price?: { fx: string | null } | null }[] }[] };
+  const readyMeansConverted = (body: Page) => body.fxStatus !== "ready" || body.events.every((e) => e.legs.every((l) => l.price?.fx !== "fx_gap"));
+
+  it("race: rates landing after the values were read never answer ready with USD fallbacks", async () => {
+    const scanId = await seedScan([new Date("2026-11-01T05:30:00Z"), new Date("2026-11-02T10:59:00Z")]);
+    const load = await brlLoadPending();
+    const { read, started } = api(() => interleaved("fx.usd_to_fiat", load));
+    const body = eventsResponseSchema.parse(await (await read(scanId, "brl")).json());
+    expect(body.events.map((e) => e.legs[0]?.price?.fx)).toEqual(["fx_gap", "fx_gap"]);
+    expect(readyMeansConverted(body)).toBe(true);
+    expect(body.fxStatus).toBe("loading");
+    expect(started.fx).toHaveLength(1);
+    // The client keeps polling on "loading": the next read is ready, with every rate applied.
+    const next = eventsResponseSchema.parse(await (await api().read(scanId, "brl")).json());
+    expect(next.fxStatus).toBe("ready");
+    expect(next.events.map((e) => e.legs[0]?.price?.fx)).toEqual(["ok", "ok"]);
+  });
+
+  it("race: rates landing after the status check answer loading with converted values (polling goes on)", async () => {
+    const scanId = await seedScan([new Date("2026-11-01T05:30:00Z"), new Date("2026-11-02T10:59:00Z")]);
+    const load = await brlLoadPending();
+    const { read } = api(() => interleaved("NOT EXISTS", load));
+    const body = eventsResponseSchema.parse(await (await read(scanId, "brl")).json());
+    expect(readyMeansConverted(body)).toBe(true);
+    expect(body.fxStatus).toBe("loading");
+    expect(body.events.map((e) => e.legs[0]?.price?.fx)).toEqual(["ok", "ok"]);
+  });
+
+  // BL-01 7443773741 item 1: the denominator of "Token movements priced {priced} of {total}" during pricing.
+  it("status API: legsTotal is null while reading, the stored legs once read, then the price step's own total", async () => {
+    const scanId = await seedScan([new Date("2026-11-01T05:30:00Z"), new Date("2026-11-02T10:59:00Z")]);
+    const { status } = api();
+    const legsTotal = async () => scanStatusResponseSchema.parse(await (await status(scanId)).json()).legsTotal;
+    const setScan = (set: Partial<typeof schema.scans.$inferInsert>) => db.update(schema.scans).set(set).where(eq(schema.scans.id, scanId));
+
+    await setScan({ status: "reading" });
+    expect(await legsTotal()).toBeNull();
+    await setScan({ status: "pricing", historyCoverage: "complete", legsPriced: 1 });
+    expect(await legsTotal()).toBe(4); // 2 events × 2 legs, counted from the stored legs
+    // Once pricing has finished, its coverage total is used as is (no count in the request).
+    await setScan({ status: "recording", pricingCoverage: { legsTotal: 3 } });
+    expect(await legsTotal()).toBe(3);
   });
 
   it("AC 5: an unsupported fiat is 400 unsupported_fiat", async () => {

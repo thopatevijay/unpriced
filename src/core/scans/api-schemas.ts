@@ -80,6 +80,8 @@ export const scanStatusResponseSchema = z.object({
   historyCoverageReason: z.string().nullable(),
   /** For `pre_2022_gap` (M1-05): transactions read from before December 2022 (slot 111,491,819); else null. */
   historyGapTransactions: z.number().int().nullable(),
+  /** Token movements (legs) the scan read, once the read has finished; null before. Pairs with `counters.legsPriced`. */
+  legsTotal: z.number().int().nullable(),
   /** Needs-review counts keyed by reason. */
   pricingCoverage: z.record(z.string(), z.number()),
   counters: z.object({

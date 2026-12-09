@@ -6,7 +6,7 @@ import { Icon, type IconName } from "@/app/_components/Icon";
 import { t } from "@/app/lib/messages";
 import type { ScanStatusResponse } from "@/core/scans/api-schemas";
 import { formatCount } from "@/app/lib/format";
-import { pricedNothing, quarterPercent, STATE_ICON, STEPS, stepStates, txCounter, type StepState } from "./view-model";
+import { pricedCounter, quarterPercent, STATE_ICON, STEPS, stepStates, txCounter, type PricedCounter, type StepState } from "./view-model";
 
 const STATE_TONE: Partial<Record<ScanStatusResponse["status"], string>> = {
   complete: "text-success",
@@ -27,16 +27,16 @@ function Row({ label, children, testId, extra }: { label: string; children: Reac
   );
 }
 
-function Bar({ read, total }: { read: number; total: number }) {
+function Bar({ label, read, total, text }: { label: string; read: number; total: number; text: string }) {
   const pct = total > 0 ? Math.min(100, (read / total) * 100) : 0;
   return (
     <div
       role="progressbar"
-      aria-label={t("scanProgress.counter.transactions")}
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={read}
-      aria-valuetext={t("scanProgress.counter.transactionsValue", { read, total })}
+      aria-valuetext={text}
       className="h-2 w-full overflow-hidden rounded-full border border-line-strong bg-sunken"
     >
       <div className="h-full bg-primary transition-[width] duration-(--motion-base) ease-standard" style={{ width: `${pct}%` }} />
@@ -96,12 +96,27 @@ export interface PanelStatus {
   lineTestId: string;
 }
 
+const PRICED_WORDS: Record<Exclude<PricedCounter["kind"], "value" | "soFar">, string> = {
+  notStarted: "scanProgress.counter.pricedNotStarted",
+  pending: "scanProgress.counter.pricedPending",
+  none: "scanProgress.counter.pricedNone",
+};
+
+/** The value of the "Token movements priced" row: "{priced} of {total}" with the real total, else its words. */
+function pricedValue(c: PricedCounter): string {
+  if (c.kind === "value") return t("scanProgress.counter.pricedValue", { priced: c.priced, total: c.total });
+  if (c.kind === "soFar") return t("scanProgress.counter.pricedSoFar", { priced: c.priced });
+  return t(PRICED_WORDS[c.kind]);
+}
+
 export function ProgressPanel({ scan, status }: { scan: ScanStatusResponse; status: PanelStatus }) {
   const tx = txCounter(scan);
-  const readDone = scan.historyCoverage !== null;
+  const priced = pricedCounter(scan);
+  // The live region follows the current counter: transactions while reading, token movements while pricing.
   const announce = [
     t(`scanState.${scan.status}.label`),
     tx.kind === "value" ? t("scanProgress.counter.transactionsPercent", { percent: quarterPercent(tx.read, tx.total) }) : "",
+    priced.kind === "value" && priced.bar ? t("scanProgress.counter.pricedPercent", { percent: quarterPercent(priced.priced, priced.total) }) : "",
   ]
     .filter(Boolean)
     .join(". ");
@@ -117,7 +132,11 @@ export function ProgressPanel({ scan, status }: { scan: ScanStatusResponse; stat
           <Row
             label={t("scanProgress.counter.transactions")}
             testId="tx-counter"
-            extra={tx.kind === "value" ? <Bar read={tx.read} total={tx.total} /> : undefined}
+            extra={
+              tx.kind === "value" ? (
+                <Bar label={t("scanProgress.counter.transactions")} read={tx.read} total={tx.total} text={t("scanProgress.counter.transactionsValue", { read: tx.read, total: tx.total })} />
+              ) : undefined
+            }
           >
             {tx.kind === "counting" ? (
               t("scanProgress.counter.counting")
@@ -132,14 +151,16 @@ export function ProgressPanel({ scan, status }: { scan: ScanStatusResponse; stat
               t("scanProgress.counter.transactionsValue", { read: tx.read, total: tx.total })
             )}
           </Row>
-          <Row label={t("scanProgress.counter.priced")}>
-            {scan.status === "failed" && !readDone
-              ? t("scanProgress.counter.pricedNotStarted")
-              : !readDone
-              ? t("scanProgress.counter.pricedPending")
-              : pricedNothing(scan) && scan.status !== "pricing"
-                ? t("scanProgress.counter.pricedNone")
-                : t("scanProgress.counter.pricedSoFar", { priced: scan.counters.legsPriced })}
+          <Row
+            label={t("scanProgress.counter.priced")}
+            testId="priced-counter"
+            extra={
+              priced.kind === "value" && priced.bar ? (
+                <Bar label={t("scanProgress.counter.priced")} read={priced.priced} total={priced.total} text={pricedValue(priced)} />
+              ) : undefined
+            }
+          >
+            {pricedValue(priced)}
           </Row>
         </dl>
       ) : null}

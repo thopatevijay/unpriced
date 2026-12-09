@@ -260,7 +260,27 @@ const SCREENS: Screen[] = [
         route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...real, status: "pricing", finishedAt: null }) }),
       );
     },
-    ready: (p) => expect(p.getByTestId("scan-state")).toBeVisible(),
+    // The real counters of the finished scan: "{priced} of {total}" with its bar (BL-01 7443773741).
+    ready: async (p) => {
+      await expect(p.getByTestId("scan-state")).toBeVisible();
+      await expect(p.getByTestId("priced-counter")).toHaveText(/^[\d,]+ of [\d,]+$/);
+      await expect(p.getByRole("progressbar", { name: "Token movements priced" })).toBeVisible();
+    },
+  },
+  {
+    name: "progress-total-unknown",
+    url: () => `/scan/${scans.pump}`,
+    setup: async (p) => {
+      const real = await json<Record<string, unknown>>(p, `/api/scans/${scans.pump}`);
+      await p.route(STATUS_PATH, (route) =>
+        route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...real, status: "pricing", finishedAt: null, legsTotal: null }) }),
+      );
+    },
+    // No total from the API: no "of {total}" and no bar, never an estimate.
+    ready: async (p) => {
+      await expect(p.getByTestId("priced-counter")).toHaveText(/^[\d,]+ so far$/);
+      await expect(p.getByRole("progressbar", { name: "Token movements priced" })).toHaveCount(0);
+    },
   },
   { name: "fix-list", url: () => `/scan/${scans.pump}`, ready: rowsShown },
   { name: "fix-list-partial", url: () => `/scan/${scans.pre2022}`, ready: rowsShown },

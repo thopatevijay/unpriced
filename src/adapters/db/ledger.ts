@@ -127,6 +127,16 @@ export async function listEventsPage(
   }));
 }
 
+/** Token movements (legs) the scan read: the denominator of "Token movements priced {priced} of {total}". */
+export async function countScanLegs(db: AnyDb, scanId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(legs)
+    .innerJoin(events, eq(legs.eventId, events.id))
+    .where(eq(events.scanId, scanId));
+  return row?.n ?? 0;
+}
+
 /** Distinct transactions this scan stored below `slot` (M1-05: the size of a `pre_2022_gap`). */
 export async function countTransactionsBeforeSlot(db: AnyDb, scanId: string, slot: number): Promise<number> {
   const [row] = await db

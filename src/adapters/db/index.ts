@@ -17,7 +17,7 @@ export {
 } from "./scans";
 export { loadSloScans } from "./slo";
 export { incrementCapped, takeTokens, takeWindow, windowBucket, type BucketConfig, type TakeResult, type WindowLimit } from "./rate-bucket";
-export { countTransactionsBeforeSlot, listEventsPage, upsertEvents, upsertLegs, type EventKey, type EventPageCursor } from "./ledger";
+export { countScanLegs, countTransactionsBeforeSlot, listEventsPage, upsertEvents, upsertLegs, type EventKey, type EventPageCursor } from "./ledger";
 export { insertPriceAssignments, upsertPriceAssignments, type LegPriceAssignment } from "./pricing";
 export { upsertCandles, upsertFxHourly, upsertReceipt, upsertTradePrices } from "./market";
 export { listDeadRecords, listRecordMints, upsertDeadRecords } from "./records";

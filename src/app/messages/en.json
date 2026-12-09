@@ -127,6 +127,8 @@
       "counting": "Counting transactions…",
       "priced": "Token movements priced",
       "pricedPending": "Starts after reading",
+      "pricedValue": "{priced} of {total}",
+      "pricedPercent": "Token movements priced: {percent}%",
       "pricedSoFar": "{priced} so far",
       "pricedNone": "Nothing priced",
       "pricedNotStarted": "Not started"

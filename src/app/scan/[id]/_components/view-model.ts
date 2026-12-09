@@ -68,6 +68,27 @@ export function txCounter(scan: ScanStatusResponse): TxCounter {
   return { kind: "value", read: txRead, total: txTotal };
 }
 
+export type PricedCounter =
+  | { kind: "notStarted" }
+  | { kind: "pending" }
+  | { kind: "none" }
+  | { kind: "soFar"; priced: number }
+  | { kind: "value"; priced: number; total: number; bar: boolean };
+
+/**
+ * The "Token movements priced" row. "{priced} of {total}" only with the real total from the status API (known once
+ * the read has finished); the bar only while pricing runs or is paused. Without a total the row keeps its earlier
+ * words, never an estimate.
+ */
+export function pricedCounter(scan: ScanStatusResponse): PricedCounter {
+  if (scan.historyCoverage === null) return { kind: scan.status === "failed" ? "notStarted" : "pending" };
+  const priced = scan.counters.legsPriced;
+  if (pricedNothing(scan) && scan.status !== "pricing") return { kind: "none" };
+  if (scan.legsTotal === null || scan.legsTotal === 0) return { kind: "soFar", priced };
+  const running = scan.status === "pricing" || scan.status === "waiting_for_data";
+  return { kind: "value", priced, total: scan.legsTotal, bar: running };
+}
+
 /** The wallet had nothing to read: the scan completed with zero transactions. */
 export function isEmptyWallet(scan: ScanStatusResponse): boolean {
   return (scan.status === "complete" || scan.status === "partial") && scan.counters.txTotal === 0 && scan.counters.txRead === 0;
