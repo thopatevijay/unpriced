@@ -93,7 +93,7 @@ Data by CoinGecko API.
 ## Demo
 - Live app: https://unpriced-app.vercel.app (try the demo wallet `21Nhije5m5j9hCdwLiksG7kvz6QM2V5wD1z99VSxM2Hk`, a real public wallet)
 - A finished demo scan: https://unpriced-app.vercel.app/scan/tz4a7qqjad1frqk90pasqvyjkb0065cq
-- Video (≤ 3 min): *(M5-03)*
+- Video (2:40): https://youtu.be/RWT5NZzs_FA
 
 Screenshots from production, demo scan of the public wallet above:
 
