@@ -2,7 +2,7 @@
 
 Status: accepted (2026-12-07, owner decision on BL-01 7468402451, M3-10 #108)
 
-Extends [ADR 0014](0014-stablecoin-reference-tier.md). Fixes BL-01 [7468402451](https://github.com/thopatevijay/unpriced/issues/1#issuecomment-7468402451).
+Extends [ADR 0014](0014-stablecoin-reference-tier.md). Fixes BL-01 entry 7468402451 (private build log).
 
 ## Context
 SOL is a reference asset (ADR 0005). A SOL leg priced on its own (network fee, tip, rent, SOL transfer, the SOL side of a swap no swap tier priced) takes the close of the canonical SOL/USDC pool candle that contains its block time (`candle`, pool `58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2`).

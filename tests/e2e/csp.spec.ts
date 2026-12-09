@@ -21,6 +21,18 @@ const E2E_DB = "unpriced_e2e_csp";
 const DEV = process.env.CSP_E2E_DEV === "1";
 const OUT = resolve(".review/M4-01");
 
+// BL-01 7519459332 (owner decision 2026-12-09): off Vercel, `next start` serves BotID's challenge script
+// (`/<uuid>/<uuid>/a-4-a/c.js`, loaded on the cleanup page) as text/plain, so the browser refuses it under strict
+// MIME checking. That refusal is not a CSP violation and does not happen on Vercel (production verified, BL-01
+// 7506263906). Only that exact message for that exact path on this server is ignored, and only when not on Vercel:
+// every `securitypolicyviolation` event, every CSP console message and every other MIME refusal still fails.
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const BOTID_LOCAL_MIME_REFUSAL = new RegExp(
+  `^Refused to execute script from '${BASE_URL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/${UUID}/${UUID}/a-4-a/c\\.js(\\?[^']*)?' ` +
+    `because its MIME type \\('text/plain'\\) is not executable, and strict MIME type checking is enabled\\.$`,
+);
+const ignoreBotIdMimeRefusal = (text: string): boolean => !process.env.VERCEL && BOTID_LOCAL_MIME_REFUSAL.test(text);
+
 let server: ChildProcess | undefined;
 const serverLog: string[] = [];
 let scanId = "";
@@ -95,7 +107,8 @@ test.afterAll(async () => {
 async function visit(page: Page, path: string, dynamic: boolean): Promise<void> {
   const violations: string[] = [];
   page.on("console", (m) => {
-    if (/content security policy|refused to (load|execute|connect|apply)/i.test(m.text())) violations.push(`console: ${m.text()}`);
+    const text = m.text();
+    if (/content security policy|refused to (load|execute|connect|apply)/i.test(text) && !ignoreBotIdMimeRefusal(text)) violations.push(`console: ${text}`);
   });
   await page.addInitScript(() => {
     document.addEventListener("securitypolicyviolation", (e) => console.error(`Content Security Policy violation: ${e.violatedDirective} ${e.blockedURI} at ${e.sourceFile}:${e.lineNumber}:${e.columnNumber} ${e.sample}`));

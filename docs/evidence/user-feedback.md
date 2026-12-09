@@ -15,7 +15,7 @@ the questions in time, so no tester numbers, quotes or counts appear here, and n
   skipped.
 - **Decision:** on 2026-12-09 the owner closed tester recruitment with no replies used and waived the
   ticket's "≥ 3 tester sections" criterion
-  ([#44 comment](https://github.com/thopatevijay/unpriced/issues/44#issuecomment-7543323816)).
+  (owner decision recorded on the private M5-01 ticket, #44, comment 7543323816).
 - **Consequence for claims:** nothing in the README, demo or submission may say that users or traders
   tested Unpriced, or quote a tester. The usefulness evidence is the ground-truth eval
   (`docs/evidence/accuracy.md`) and the Koinly import result below.
@@ -61,8 +61,8 @@ exported CSV left in the downloads folder.
 
 | Problem | Where it is tracked |
 |---|---|
-| Our Koinly steps said to search the token by contract address; Koinly's import search returns "No options" for an address and matches symbol or name only | BL-01 [7517498793](https://github.com/thopatevijay/unpriced/issues/1#issuecomment-7517498793), fixed in [#140](https://github.com/thopatevijay/unpriced/pull/140) (steps now say search by symbol, then match the address) |
-| A transaction earlier than a token's first rate row stays missing in Koinly | BL-01 [7441501015](https://github.com/thopatevijay/unpriced/issues/1#issuecomment-7441501015) (updated with this result). The export writes a rate row at each event's own time, so every exported event has a rate at or before it |
+| Our Koinly steps said to search the token by contract address; Koinly's import search returns "No options" for an address and matches symbol or name only | BL-01 entry 7517498793 (private build log), fixed in PR #140 (private build repo) (steps now say search by symbol, then match the address) |
+| A transaction earlier than a token's first rate row stays missing in Koinly | BL-01 entry 7441501015 (private build log) (updated with this result). The export writes a rate row at each event's own time, so every exported event has a rate at or before it |
 
 ## Privacy rules for this file
 
